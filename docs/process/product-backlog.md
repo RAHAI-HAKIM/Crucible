@@ -87,6 +87,29 @@ RS-011 R3 gate evidence (interviews, letters of intent or simulated pilot)
 
 
 
+## Sprint 1 (restart) — new IDs
+
+Plan: [sprint-01](sprints/sprint-01.md). Full cards: [sprint-01-cards](sprints/sprint-01-cards.md).
+F4 stories keep their IDs (US-016..020, EN-013; text in [the bin](../bin/bin-product-backlog.md)).
+
+| ID | Item | Prio | Refs |
+|----|------|------|------|
+| EN-021 | Restart base | M | [cards](sprints/sprint-01-cards.md) |
+| EN-022 | Agent standards (AGENTS.md) | M | [cards](sprints/sprint-01-cards.md) |
+| EN-023 | API contract for F4 | M | [cards](sprints/sprint-01-cards.md) |
+| EN-024 | Seed data | M | [cards](sprints/sprint-01-cards.md) |
+| EN-025 | End-to-end check of the demo path | M | [cards](sprints/sprint-01-cards.md) |
+| EN-026 | Component set from the tokens | M | [cards](sprints/sprint-01-cards.md) |
+| RS-021 | Review the data model | M | [cards](sprints/sprint-01-cards.md) |
+| RS-022 | Redesign 1: flow and wireframes | M | [cards](sprints/sprint-01-cards.md) |
+| RS-023 | Redesign 2: visual system | M | [cards](sprints/sprint-01-cards.md) |
+| RS-024 | Design check: feasibility and RTL | M | [cards](sprints/sprint-01-cards.md) |
+| RS-025 | F4 acceptance cases | M | [cards](sprints/sprint-01-cards.md) |
+| RS-026 | Factory questions | S | [cards](sprints/sprint-01-cards.md) |
+| RS-027 | Redesign 3: mockups and handoff | M | [cards](sprints/sprint-01-cards.md) |
+| RS-028 | Demo script and fallback | M | [cards](sprints/sprint-01-cards.md) |
+| RS-029 | Team walkthrough | M | [cards](sprints/sprint-01-cards.md) |
+
 ## Icebox — optional extensions (spec §6.3)
 
 Started only once every Should item is done.

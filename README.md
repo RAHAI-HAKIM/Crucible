@@ -103,38 +103,9 @@ specification:
 
 ## Getting started
 
-### Running the prototype (F4 inspection)
-
-The app is **two programs running at the same time**, each in its own terminal:
-
-| | Backend (Django) | Frontend (React / Vite) |
-|---|---|---|
-| What it does | Stores lots, inspections and defects; computes sampling and the decision | The screens the user clicks |
-| Started with | `python manage.py runserver` | `npm run dev` |
-| Address | http://127.0.0.1:8000 (API only, no pages) | **http://localhost:5173/inspection** ← open this |
-
-The frontend forwards every `/api/...` call to the backend, so if the backend is not
-running the screen shows "Serveur injoignable".
-
-**When to do what**
-
-| When | Where | Command |
-|------|-------|---------|
-| Once, after cloning | `backend/` | `python -m venv .venv` then `.venv\Scripts\activate` then `pip install -r requirements.txt` |
-| Once, after cloning | `frontend/` | `npm install` |
-| After cloning, and after every pull that adds a file in `backend/inspections/migrations/` | `backend/` | `python manage.py migrate` (creates/updates `db.sqlite3` and the demo lots) |
-| Every time you work or demo | `backend/` (venv activated) | `python manage.py runserver` |
-| Every time you work or demo (second terminal) | `frontend/` | `npm run dev` |
-| Before a demo, or when every lot is already inspected | `backend/` | `python manage.py reset_demo` (dev only, erases inspections) |
-| Before pushing | `backend/` · `frontend/` | `python manage.py test` · `npm run build` and `npm run lint` |
-| After a pull that changes `requirements.txt` / `package.json` | `backend/` · `frontend/` | `pip install -r requirements.txt` · `npm install` |
-
-On macOS/Linux activate the venv with `source .venv/bin/activate`.
-
-**Showing it to others:** run both on your laptop and open `localhost:5173` (or project it).
-GitHub Pages cannot host this version: it only serves static files, and the app needs the
-Django server running. A public demo would need a small host for Django (later, with the
-Algerian-hosting decision R2).
+> `main` is being rebuilt from a clean base (Sprint 1, 30 Nov 2026); there is no application to
+> run yet. The first F4 prototype and its run guide are on branch `mvp-v1`
+> (`git switch mvp-v1`). Current plan: [sprint 1](docs/process/sprints/sprint-01.md).
 
 ### Prerequisites
 
@@ -143,7 +114,7 @@ Prerequisites for every developer:
 - Git ≥ 2.40, with `core.autocrlf` left at its default — the repo's `.gitattributes` handles line endings
 - Python 3.12 (the version used in CI and Docker)
 - Node.js 22 LTS or newer, npm
-- Docker Desktop (for PostgreSQL and the full stack, later); **not needed for the prototype**, which uses SQLite
+- Docker Desktop (for PostgreSQL and the full stack); a local PostgreSQL 16 works as a fallback
 - An editor that honours [`.editorconfig`](.editorconfig)
 
 ```bash
@@ -152,7 +123,7 @@ git clone https://github.com/RAHAI-HAKIM/G2-Team4.git
 
 ## How we work
 
-We follow **Scrum** with two-week sprints mapped onto the 14-week milestone plan.
+We follow **Scrum** with one-week sprints mapped onto the 14-week milestone plan.
 
 - Backlog and sprint board: **Trello** (single source of truth for work items)
 - Code, reviews and CI: **GitHub** (`main` is always demo-able; work happens on short-lived branches)
@@ -166,6 +137,8 @@ We follow **Scrum** with two-week sprints mapped onto the 14-week milestone plan
 | [Software Requirements Specification](docs/srs/SRS.md) | What the system must do — every feature, rule and quality target |
 | [Scrum working agreement](docs/process/scrum.md) | Roles, sprint calendar, ceremonies, DoR / DoD |
 | [Product backlog](docs/process/product-backlog.md) | User stories and enablers, by sprint |
+| [Data model (draft)](docs/architecture/data-model.md) | Working draft of EN-008, not agreed yet |
+| [Agent rules](AGENTS.md) | What every coding agent must follow |
 | [Trello setup](docs/process/trello-setup.md) | How the board is organised |
 | [Interview guide](docs/research/interview-guide.md) | Practitioner interviews (objective O5, risk R3) |
 
@@ -174,14 +147,11 @@ We follow **Scrum** with two-week sprints mapped onto the 14-week milestone plan
 | Member | Role (spec §14) |
 |--------|-----------------|
 | RAHAI Mohamed Abdelhakim | Project lead and product owner |
-| BENCHIBANE Mouminat | *to be assigned* |
-| ALLALI Bouchra | *to be assigned* |
-| HAMADACHE Thoraya | *to be assigned* |
-| MERAD Ouijdane | *to be assigned* |
-| RAHMANI Rania | *to be assigned* |
-
-Roles to fill: Backend lead · Frontend and PWA lead · UX, documentation and business plan ·
-QA, security and compliance · Data, analytics and DevOps.
+| BENCHIBANE Mouminat | QA, security and compliance |
+| ALLALI Bouchra | Frontend and PWA lead |
+| HAMADACHE Thoraya | UX, documentation and business plan |
+| MERAD Ouijdane | Backend lead |
+| RAHMANI Rania | Data, analytics and DevOps |
 
 ## License
 

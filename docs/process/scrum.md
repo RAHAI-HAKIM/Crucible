@@ -10,7 +10,7 @@ It is a living document: the retrospective may change it, and the change is comm
 | Scrum role | Who | Responsibilities |
 |------------|-----|------------------|
 | **Product Owner (PO)** | RAHAI Mohamed Abdelhakim | Owns the product backlog and its order, writes and accepts stories, owns the [SRS](../srs/SRS.md), decides what is "done enough" for the demo, talks to the supervisor and pilot plants. |
-| **Scrum Master (SM)** | *to be chosen at Sprint 0 planning* — recommended: **rotate every sprint** among the five other members | Runs the ceremonies and keeps them short, chases blockers, updates the burndown each week, makes sure every PR gets reviewed within a day, balances the weekly peer reviews. |
+| **Scrum Master (SM)** | ALLALI Bouchra | Runs the ceremonies and keeps them short, chases blockers, updates the burndown each week, makes sure every PR gets reviewed within a day, balances the weekly peer reviews. |
 | **Developers** | All six members (the PO included) | Estimate, pull work, build, test, review each other's work. Each also holds one *specialist lead role* from spec §14 below. |
 
 
@@ -21,12 +21,12 @@ area. Everyone still writes code everywhere.
 
 | Lead role | Owns | Member |
 |-----------|------|--------|
-| Project lead and product owner | Scope, deferred list, backlog, milestone reporting, go/no-go gates R1–R3, pilot-plant relations | RAHAI Mohamed Abdelhakim |
-| Backend lead | Data model, REST API, workflow engine (F5–F8), audit trail (F13), hosting decision (R2) | *TBD* |
-| Frontend and PWA lead | React app, shop-floor mode and offline queue (F4, F15), Arabic RTL (F14), performance budget (R5) | *TBD* |
-| UX, documentation and business plan | Interviews and usability tests (R4), user guide, brand identity, business-plan sections | *TBD* |
-| QA, security and compliance | Test plan and reference validation (R7), security tests, ANPDP enquiry and privacy documents (R1), DoD reviews | *TBD* |
-| Data, analytics and DevOps | Dashboard and control charts (F9, F10), PDF/Excel reports (F11), CI, Docker, backups (F18) | *TBD* |
+| Project lead and product owner | Scope, deferred list, backlog, milestone reporting, go/no-go gates R1–R3, pilot-plant relations, **first version of the data model** | RAHAI Mohamed Abdelhakim |
+| Backend lead | Data model after its first version, REST API, workflow engine (F5–F8), audit trail (F13), hosting decision (R2) | MERAD Ouijdane |
+| Frontend and PWA lead | React app, shop-floor mode and offline queue (F4, F15), Arabic RTL (F14), performance budget (R5) | ALLALI Bouchra |
+| UX, documentation and business plan | Screen design, user guide, brand identity, business-plan sections 9–12 | HAMADACHE Thoraya |
+| QA, security and compliance | Test plan and reference validation (R7), **user interviews and usability tests (R4)**, security tests, ANPDP enquiry and privacy documents (R1), DoD reviews | BENCHIBANE Mouminat |
+| Data, analytics and DevOps | Dashboard and control charts (F9, F10), PDF/Excel reports (F11), CI, Docker, backups (F18) | RAHMANI Rania |
 
 ## 2. Sprint calendar
 
@@ -37,7 +37,7 @@ area. Everyone still writes code everywhere.
 | Sprint | Week | Starts at | Sprint goal (draft — final wording agreed at planning) | Risk gates to clear |
 |--------|-------|-------|--------------------------------------------------------|---------------------|
 | **0** | 1 | 21-11 | repository, backlog, roles, interview guide; interviews started; reference product trialled; dev environment works for all the team, architecture + data model, CI green, final specification, plan for the two-industry demo (O7), ANPDP enquiry sent. | R1 enquiry sent · R3 evidence |
-| **1** | 2 | 18-11 | *A quality manager can configure the plant*: login and roles (F1), master data (F2), inspection plan builder (F3), Arabic PDF sample. | R2 hosting quotes + test deployment |
+| **1** | 2 | 28-11 (restart 30-11) | *F4 working end to end and presented on Wed 2 Dec, redesigned, on the agreed data model* — see [sprint-01](sprints/sprint-01.md). F1–F3 full scope to be re-planned by the PO. | R7 table source found |
 | **2** | 3 | 05-12 | *An inspector can inspect a lot end to end (UC1)*: AQL sampling and decision (F4), defect logging (F5), NCR and disposition (F6). | R7 ISO 2859-1 table tests green |
 | **3** | 4 | 12-12 | *MVP complete*: CAPA (F7), notifications (F8), offline prototype (F15), dashboard, control charts, reports, traceability (F9–F12). | Funding decision point |
 | **4** | 5 | 19-12 | *Proven with users and hardened*: pilot or realistic simulation, 5-user usability test, Arabic terminology review, security review, load and penetration tests. | R4 usability · R5 low-end device · R8 pilot signal · R10 security |

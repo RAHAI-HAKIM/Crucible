@@ -14,6 +14,10 @@ Requirements covered: <!-- SRS IDs, e.g. INSP-03, BR-04 -->
 
 <!-- 2–5 lines: what this PR changes and why. Screenshots for UI changes. -->
 
+## In my own words
+
+<!-- Written by the author, not the agent: how it works, and the choice you would be asked about. -->
+
 ## How to test
 
 <!-- Steps a reviewer can follow locally, or the test names that cover it. -->
@@ -32,6 +36,7 @@ Requirements covered: <!-- SRS IDs, e.g. INSP-03, BR-04 -->
 - [ ] Changes to records are written to the audit log (if the PR touches records)
 - [ ] Database migration included and reversible (if the model changed)
 - [ ] API schema / docs updated (if an endpoint changed)
+- [ ] `AGENTS.md` followed; I can explain every file in this PR
 - [ ] No secrets, real personal data or debug code committed
 
 ## Notes for the reviewer
