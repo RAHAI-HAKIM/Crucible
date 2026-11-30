@@ -3,7 +3,7 @@
 **Sprint goal:** present F4 (inspection execution) working end to end on Wednesday 2 Dec, on a
 redesigned interface and the agreed data model, with every member able to explain it.
 
-Cards to copy to Trello: [sprint-01-cards.md](sprint-01-cards.md). Roles: [scrum.md](../scrum.md#1-roles).
+To-do per role: [sprint-01-todo.md](sprint-01-todo.md). Cards to copy to Trello: [sprint-01-cards.md](sprint-01-cards.md). Roles: [scrum.md](../scrum.md#1-roles).
 Working rules: [AGENTS.md](../../../AGENTS.md).
 
 ## 1. Why a restart
