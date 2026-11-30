@@ -1,7 +1,18 @@
-# Rules for coding agents
+# Working rules
 
-Every member's agent follows this file. Draft until the team accepts it (EN-022).
-A person owns each change: the agent writes, the person understands, checks and answers for it.
+For every member and every coding tool they use. Draft until the team accepts it (EN-022).
+If your tool does not load this file by itself, tell it to read it before each task.
+A person owns each change: a tool may write it, the person understands, checks and answers for it.
+
+## The path of a change
+
+1. Take one card and move it to *In Progress* ([Scrum rules](docs/process/scrum.md)).
+2. Create its branch from an up-to-date `main` ([branches and commits](CONTRIBUTING.md)).
+3. Work by the rules below; commit as `type(scope): summary` with `Refs: <card ID>`.
+4. Open a pull request with the template filled in; move the card to *In Review*.
+5. Another member reviews it, checks pass, squash-merge; the card goes to *Done*.
+
+Never push to `main`, and never let a tool merge, push or approve on its own.
 
 ## Before writing code
 

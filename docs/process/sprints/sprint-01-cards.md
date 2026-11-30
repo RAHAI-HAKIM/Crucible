@@ -8,7 +8,7 @@ Copy the block, *Add a card* in **Sprint Backlog**, paste, create one card per l
 
 ```text
 EN-021 Restart base
-EN-022 Agent standards (AGENTS.md)
+EN-022 Working rules (AGENTS.md)
 EN-008 Data model v1
 RS-021 Review the data model
 EN-023 API contract for F4
@@ -58,7 +58,7 @@ Restart PR merged into main
 Roles and sprint docs up to date
 ```
 
-### EN-022 Agent standards (AGENTS.md)
+### EN-022 Working rules (AGENTS.md)
 
 ```text
 Owner role: Product owner
@@ -71,7 +71,7 @@ Why: Every agent follows the same rules, so the code does not drift.
 ```text
 Whole team has read AGENTS.md
 Objections answered
-Each member's agent loads it
+Each member's tool reads it
 ```
 
 ### EN-008 Data model v1
@@ -124,7 +124,7 @@ Frozen: later changes need both leads
 ### EN-002 Backend skeleton
 
 ```text
-Owner role: Backend lead
+Owner role: DevOps lead
 Labels: Must, Enabler, Backend
 Due: Tue morning
 Depends on: EN-021
@@ -174,7 +174,7 @@ Forbidden access tested
 ### EN-013 Sampling as pure functions
 
 ```text
-Owner role: Backend lead
+Owner role: Backend lead (code), QA lead (tests)
 Labels: Must, Enabler, Backend
 Due: Tue evening
 Depends on: RS-009
@@ -246,6 +246,8 @@ Why: A named person confirms the proposal.
 
 ```text
 Server computes the proposal from stored results
+Signer may decide otherwise; a reason is then required and marked
+Neither choice is pre-selected
 Wrong PIN refused
 Signed inspection cannot be changed
 ```

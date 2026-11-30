@@ -95,7 +95,7 @@ F4 stories keep their IDs (US-016..020, EN-013; text in [the bin](../bin/bin-pro
 | ID | Item | Prio | Refs |
 |----|------|------|------|
 | EN-021 | Restart base | M | [cards](sprints/sprint-01-cards.md) |
-| EN-022 | Agent standards (AGENTS.md) | M | [cards](sprints/sprint-01-cards.md) |
+| EN-022 | Working rules (AGENTS.md) | M | [cards](sprints/sprint-01-cards.md) |
 | EN-023 | API contract for F4 | M | [cards](sprints/sprint-01-cards.md) |
 | EN-024 | Seed data | M | [cards](sprints/sprint-01-cards.md) |
 | EN-025 | End-to-end check of the demo path | M | [cards](sprints/sprint-01-cards.md) |

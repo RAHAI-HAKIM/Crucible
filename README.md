@@ -137,8 +137,8 @@ We follow **Scrum** with one-week sprints mapped onto the 14-week milestone plan
 | [Software Requirements Specification](docs/srs/SRS.md) | What the system must do — every feature, rule and quality target |
 | [Scrum working agreement](docs/process/scrum.md) | Roles, sprint calendar, ceremonies, DoR / DoD |
 | [Product backlog](docs/process/product-backlog.md) | User stories and enablers, by sprint |
-| [Data model (draft)](docs/architecture/data-model.md) | Working draft of EN-008, not agreed yet |
-| [Agent rules](AGENTS.md) | What every coding agent must follow |
+| [Data model](docs/architecture/data-model.md) | Version 1, decided; backend lead review open (RS-021) |
+| [Working rules](AGENTS.md) | What every member and coding tool must follow |
 | [Trello setup](docs/process/trello-setup.md) | How the board is organised |
 | [Interview guide](docs/research/interview-guide.md) | Practitioner interviews (objective O5, risk R3) |
 

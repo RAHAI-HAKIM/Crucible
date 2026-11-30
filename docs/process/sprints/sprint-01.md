@@ -4,7 +4,7 @@
 redesigned interface and the agreed data model, with every member able to explain it.
 
 Cards to copy to Trello: [sprint-01-cards.md](sprint-01-cards.md). Roles: [scrum.md](../scrum.md#1-roles).
-Rules for coding agents: [AGENTS.md](../../../AGENTS.md).
+Working rules: [AGENTS.md](../../../AGENTS.md).
 
 ## 1. Why a restart
 
