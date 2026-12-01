@@ -1,0 +1,24 @@
+/* Prototype controls (mock mode only) — styled as the reference's prototype dock, outside the product UI. */
+.fab {
+  position: fixed; inset-block-end: 16px; inset-inline-end: 16px; z-index: 95;
+  display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; block-size: 36px;
+  background: rgba(18, 20, 23, .9); color: #ECE8E1; border: 1px dashed rgba(255, 255, 255, .35);
+  font: 600 10.5px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; cursor: pointer;
+}
+.fab svg { width: 15px; height: 15px; }
+.panel {
+  position: fixed; inset-block-end: 60px; inset-inline-end: 16px; z-index: 95;
+  inline-size: min(360px, calc(100vw - 32px)); max-block-size: calc(100dvh - 90px); overflow: auto;
+  background: rgba(18, 20, 23, .96); color: #ECE8E1; border: 1px solid rgba(255, 255, 255, .14);
+  padding: 16px; display: grid; gap: 14px; font: 500 12.5px var(--f-ui);
+}
+.panel h2 { font: 800 13px var(--f-ui); letter-spacing: .1em; text-transform: uppercase; margin: 0; }
+.panel p { color: #9AA0A6; font-size: 12px; margin: 0; }
+.row { display: grid; gap: 6px; }
+.row > span { font: 600 10px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: #8DBBEE; }
+.panel select { block-size: 34px; background: #1B1B1A; color: inherit; border: 1px solid rgba(255, 255, 255, .18); padding-inline: 8px; }
+.opts { display: flex; flex-wrap: wrap; gap: 4px; }
+.opts button { padding: 6px 10px; border: 1px solid rgba(255, 255, 255, .18); background: transparent; color: inherit; font: 600 11px var(--f-mono); cursor: pointer; }
+.opts button[aria-pressed='true'] { background: #ECE8E1; color: #0D0D0C; }
+.pin { font: 700 12px var(--f-mono); color: #8DBBEE !important; }
+@container app (max-width: 760px) { .fab { inset-block-end: 84px; } .panel { inset-block-end: 128px; } }

@@ -1,10 +1,21 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr" dir="ltr">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Crucible</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0b0b" />
+    <title>Crucible QMS</title>
+    <script>
+      // Apply the saved theme and language before first paint to avoid a flash.
+      try {
+        var t = localStorage.getItem('crucible.theme');
+        var l = localStorage.getItem('crucible.locale');
+        var dark = t ? t === '"dark"' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        if (l) { var v = JSON.parse(l); document.documentElement.lang = v; document.documentElement.dir = v === 'ar' ? 'rtl' : 'ltr'; }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
