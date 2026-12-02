@@ -1,0 +1,65 @@
+.id { font-family: var(--font-mono); font-weight: 600; direction: ltr; unicode-bidi: isolate; white-space: nowrap; letter-spacing:0; }
+a.id { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: var(--c-rule-soft); }
+a.id:hover { text-decoration-color: var(--c-brand); color: var(--c-brand); }
+
+.mock {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px;
+  border: var(--rule-hair) dashed var(--c-muted); color: var(--c-muted);
+  font: 600 var(--fs-micro) var(--font-mono); letter-spacing:0;  white-space: nowrap;
+}
+.server {
+  display: inline-flex; align-items: center; gap: 5px; font: 600 var(--fs-micro) var(--font-mono); letter-spacing:0; color: var(--c-info); white-space: nowrap;
+}
+
+/* ---- hold strip (global) and hold banner (lot page) ---------------- */
+.holdStrip {
+  display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap;
+  padding: 8px var(--sp-5); min-block-size: 44px;
+  background: var(--c-bad); color: #fff;
+  font: 700 var(--fs-xs) var(--font-sans); letter-spacing:0; 
+}
+.holdWord { padding: 3px 8px; background: #fff; color: var(--p-signal-700); font-weight: 900;  }
+.holdStrip a { color: #fff; }
+.holdStrip .sp { flex: 1; }
+.holdLots { display: flex; gap: 10px; flex-wrap: wrap; font-family: var(--font-mono); }
+
+.banner {
+  display: grid; grid-template-columns: auto 1fr auto; gap: var(--sp-5); align-items: center;
+  padding: var(--sp-6); color: #fff;
+  background: var(--c-bad) repeating-linear-gradient(-45deg, transparent 0 22px, rgba(0, 0, 0, 0.12) 22px 44px);
+}
+.bannerWord { font: 900 clamp(3rem, 8vw, 7rem) / 0.85 var(--font-sans);  letter-spacing:0;  }
+[lang='ar'] .bannerWord { font-family: var(--font-arabic); line-height: 1.2; }
+.bannerSub { font-weight: 700; margin-block-start: 8px; }
+.bannerId { font: 700 var(--fs-2xl) var(--font-mono); direction: ltr; text-align: end; }
+.banner.released { background: var(--c-ok); }
+@media (max-width: 760px) { .banner { grid-template-columns: 1fr; } .bannerId { text-align: start; } }
+
+/* ---- tolerance scale ------------------------------------------------ */
+.tol { inline-size: 100%; block-size: auto; overflow: visible; }
+.tol text { font: 600 10px var(--font-mono); fill: var(--c-ink-2); }
+.tolOk { fill: var(--c-ok-soft); }
+.tolOut { fill: var(--c-bad-soft); }
+.tolLimit { stroke: var(--c-ink); stroke-width: 2; }
+.tolNom { stroke: var(--c-muted); stroke-dasharray: 3 3; }
+.tolTick { stroke: var(--c-rule-soft); }
+.tolMark { fill: var(--c-ink); }
+.tolMark.bad { fill: var(--c-bad); }
+.tolMarkLine { stroke: var(--c-ink); stroke-width: 2; }
+.tolMarkLine.bad { stroke: var(--c-bad); }
+
+/* ---- connectivity chip ----------------------------------------------- */
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; min-block-size: 32px; padding: 0 10px;
+  border: var(--rule-hair) solid currentColor; background: transparent;
+  font: 700 var(--fs-micro) var(--font-mono); letter-spacing:0;  text-decoration: none; white-space: nowrap;
+}
+.chip[data-state='online'] { color: var(--c-ok); }
+.chip[data-state='offline'] { color: var(--c-ink); border-style: dashed; border-width: 2px; }
+.chip[data-state='queued'], .chip[data-state='syncing'] { color: var(--c-warn); }
+.chip[data-state='failed'] { color: var(--c-bad); }
+.count { padding: 1px 5px; background: currentColor; }
+.count > span { color: var(--c-bg); }
+
+.denied { max-inline-size: 760px; }
+.future { display: grid; gap: var(--sp-4); }

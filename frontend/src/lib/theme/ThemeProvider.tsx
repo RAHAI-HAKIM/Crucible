@@ -1,0 +1,33 @@
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+
+export type Theme = 'light' | 'dark';
+interface ThemeValue {
+  theme: Theme;
+  setTheme: (t: Theme) => void;
+  toggle: () => void;
+}
+const ThemeContext = createContext<ThemeValue | null>(null);
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  // The Crucible design system defines a light theme only; dark is kept as a type for later.
+  const [theme, setTheme] = useState<Theme>('light');
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    // The design reference scopes its palettes on `.light` / `.dark` classes.
+    document.body.classList.remove('light', 'dark');
+    document.body.classList.add(theme);
+  }, [theme]);
+  const value = useMemo(() => ({ theme, setTheme, toggle: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')) }), [theme]);
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
+export function useTheme(): ThemeValue {
+  const ctx = useContext(ThemeContext);
+  if (!ctx) throw new Error('useTheme must be used inside <ThemeProvider>');
+  return ctx;
+}
+
+/** Reads resolved CSS custom properties (used to theme ECharts canvases). */
+export function readCssVar(name: string): string {
+  return getComputedStyle(document.body).getPropertyValue(name).trim();
+}

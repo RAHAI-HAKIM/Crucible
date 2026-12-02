@@ -103,9 +103,23 @@ specification:
 
 ## Getting started
 
-> `main` is being rebuilt from a clean base (Sprint 1, 30 Nov 2026); there is no application to
-> run yet. The first F4 prototype and its run guide are on branch `mvp-v1`
-> (`git switch mvp-v1`). Current plan: [sprint 1](docs/process/sprints/sprint-01.md).
+### Running F4 (sprint 1)
+
+Two programs, two terminals. Python 3.12+ and Node 20.19+.
+
+| When | Where | Command |
+|------|-------|---------|
+| Once | `backend/` | `python -m venv .venv`, activate it, `pip install -r requirements.txt` |
+| Once, and to start over | `backend/` | delete `db.sqlite3`, then `python manage.py migrate` and `python manage.py seed_demo` |
+| Every time | `backend/` | `python manage.py runserver localhost:8000` |
+| Every time | `frontend/` | `npm install` once, then `npm run dev:live` → **http://localhost:5173** |
+| Sign in | browser | http://localhost:8000/api-auth/login/ with a seeded test user (below), then open the frontend |
+| Before pushing | both | `python manage.py test apps` · `npm run build` |
+
+Seeded test users (development data only, from `seed_demo`): `QI-0001` inspector, `QM-0001`
+quality manager, `AU-0001` auditor. Password `crucible-demo` (or `DEMO_PASSWORD`), PIN `2468`.
+`npm run dev` without `:live` runs the screens on fake in-browser data.
+No PostgreSQL installed? SQLite is used by default; set `DB_ENGINE=postgres` to switch.
 
 ### Prerequisites
 

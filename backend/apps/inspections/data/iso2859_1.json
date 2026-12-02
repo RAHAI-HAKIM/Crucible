@@ -1,0 +1,39 @@
+{
+  "version": "iso2859-1-reproductions-2026-11",
+  "status": "TO VERIFY against the standard (RS-009)",
+  "sources": [
+    "https://aqlchart.com/",
+    "https://tetrainspection.com/aql-chart/",
+    "https://quality.danmo.tech/aql-sampling-table"
+  ],
+  "note": "Only cells on which all three reproductions agree are listed. Letters A-E and P-R at AQL 2.5 are left out because the sources disagree; the service refuses them instead of guessing.",
+  "code_letters": [
+    {"max": 8, "I": "A", "II": "A"},
+    {"max": 15, "I": "A", "II": "B"},
+    {"max": 25, "I": "B", "II": "C"},
+    {"max": 50, "I": "C", "II": "D"},
+    {"max": 90, "I": "C", "II": "E"},
+    {"max": 150, "I": "D", "II": "F"},
+    {"max": 280, "I": "E", "II": "G"},
+    {"max": 500, "I": "F", "II": "H"},
+    {"max": 1200, "I": "G", "II": "J"},
+    {"max": 3200, "I": "H", "II": "K"},
+    {"max": 10000, "I": "J", "II": "L"},
+    {"max": 35000, "I": "K", "II": "M"},
+    {"max": 150000, "I": "L", "II": "N"},
+    {"max": 500000, "I": "M", "II": "P"},
+    {"max": null, "I": "N", "II": "Q"}
+  ],
+  "single_normal": {
+    "2.5": {
+      "F": [20, 1, 2],
+      "G": [32, 2, 3],
+      "H": [50, 3, 4],
+      "J": [80, 5, 6],
+      "K": [125, 7, 8],
+      "L": [200, 10, 11],
+      "M": [315, 14, 15],
+      "N": [500, 21, 22]
+    }
+  }
+}

@@ -7,6 +7,8 @@
 .env
 .env.*
 !.env.example
+# Live-mode settings for the frontend: no secrets, shared by the team
+!frontend/.env.live
 *.pem
 *.key
 *.crt
