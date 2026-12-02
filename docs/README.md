@@ -5,7 +5,8 @@
 | [`srs/`](srs/) | Software Requirements Specification — the source of truth for *what* we build | Product owner |
 | [`process/`](process/) | Scrum working agreement, product backlog, Trello guide, ceremony templates, sprint records | Product owner + Scrum Master |
 | [`research/`](research/) | Interview guide, anonymised interview summaries, competitor trial notes | UX, documentation and business plan |
-| `architecture/` | Architecture overview, data model, Architecture Decision Records (ADRs) — *Sprint 1* | Backend lead |
+| [`architecture/`](architecture/) | Data model; architecture overview and ADRs to come | Product owner, then backend lead |
+| [`brand/`](brand/) | Logo | UX, documentation and business plan |
 | `compliance/` | Processing register, privacy notice, breach procedure, ANPDP enquiry — *Sprint 1* | QA, security and compliance |
 | `user-guide/` | Inspector guide and admin guide in Arabic and French — *Sprint 6* | UX, documentation |
 

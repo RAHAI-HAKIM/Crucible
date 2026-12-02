@@ -6,7 +6,7 @@
 |---|---|
 | **Document** | Software Requirements Specification (SRS) |
 | **Product** | Crucible, version 1 |
-| **Version** | 0.1 — draft for team review |
+| **Version** | 0.2 — draft for team review |
 | **Date** | 16 November 2026 |
 | **Source** | *Crucible: Product Specification and Business Plan*, v1.1 (11 November 2026) |
 | **Owner** | Product owner — RAHAI Mohamed Abdelhakim |
@@ -367,7 +367,7 @@ flowchart LR
 3. For each unit of the sample, the inspector enters measurements and pass/fail marks.
 4. The system flags at once any value outside its specification limits.
 5. When all units are checked, the system compares the number of defective units with the acceptance number and **proposes** accept or reject.
-6. The inspector confirms the decision and signs with their PIN.
+6. The inspector chooses accept or reject, gives a reason if it differs from the proposal, and signs with their PIN.
 7. The system stores the inspection record, linked to the lot and the plan version.
 
 **Alternative and exception flows**
@@ -530,11 +530,11 @@ inspector signs.
 | INSP-03 | The inspector shall enter results **per unit and per characteristic**: pass/fail for attributes, a value for variables. |
 | INSP-04 | The system shall flag a variable value outside its specification limits **immediately** on entry, and request a photo when the characteristic has photo-on-fail. |
 | INSP-05 | When all sample units are checked, the system shall compare the number of defective units with the acceptance number and **propose** accept or reject. |
-| INSP-06 | The inspector shall **confirm** the decision and **sign with a PIN**. The record shall store: lot, plan version, inspector, station, shift, timestamps, results and decision. |
+| INSP-06 | The inspector shall **choose** accept or reject and **sign with a PIN**. A choice different from the proposal is allowed, requires a reason, and is marked on the record and audit-logged **[derived]**. The record shall store: lot, plan version, inspector, station, shift, timestamps, results and decision. |
 | INSP-07 | A **rejected** lot shall be put **on hold** (BR-08). |
 | INSP-08 | A failed check shall offer **Log defect**, pre-filled with the lot, station, shift and characteristic. |
 | INSP-09 | *(Could, with F17)* Selecting a gauge whose calibration is out of date shall raise a warning. |
-| INSP-10 | An inspection in progress shall be savable and resumable by the same inspector. **[derived]** |
+| INSP-10 | An inspection in progress shall be savable and resumable by its inspector, or by another authorised user when a **quality manager** hands it over with a reason. **[derived]** |
 
 ### 4.5 F5 — Defect logging (Must)
 
@@ -744,7 +744,8 @@ stateDiagram-v2
 stateDiagram-v2
     [*] --> AwaitingInspection
     AwaitingInspection --> UnderInspection: inspection started
-    UnderInspection --> Accepted: accept signed
+    UnderInspection --> Accepted: accept signed, last planned stage
+    UnderInspection --> AwaitingInspection: accept signed, another stage remains
     UnderInspection --> OnHold: reject signed (BR-08)
     AwaitingInspection --> OnHold: critical defect (BR-09)
     Accepted --> OnHold: critical defect found later (BR-09)
@@ -1217,4 +1218,5 @@ implements it. Proposed defaults are given so work is not blocked.
 
 | Version | Date | Author | Change |
 |---------|------|--------|--------|
+| 0.2 | 2026-11-30 | Product owner (with AI assistance) | INSP-06 decision may differ from the proposal; INSP-10 handover; lot status with several stages |
 | 0.1 | 2026-11-16 | Product owner (with AI assistance) | First draft derived from specification v1.1 |
