@@ -1,7 +1,21 @@
 # Backend — Django modular monolith
 
-> Status: empty on purpose. Rebuilt from zero in Sprint 1; the first prototype is on branch
-> `mvp-v1`. The structure below is the target.
+> Status: **F4 backend** (sprint 1). Run guide: root README, "Running F4".
+
+| Path | Role |
+|------|------|
+| `apps/core` | UUID base model, references (`INS-2026-0001`), settings, error format |
+| `apps/accounts` | User (work ID login, Argon2id, hashed PIN), roles, sites, permission matrix |
+| `apps/masterdata` | Sites, lines, stations, shifts, products, units, severities, work orders, lots, lot events |
+| `apps/plans` | Plans, versions, characteristics (seeded; no editing screens yet) |
+| `apps/inspections` | F4 services (rules), presenters (JSON for the frontend), views, sampling, seed |
+| `apps/audit` | Append-only audit events |
+
+- API: `/api/v1/...`, the paths the frontend already calls (see `apps/inspections/urls.py`).
+- Rules live in `apps/inspections/services.py`; the server evaluates every result and computes the proposal.
+- ISO 2859-1 values: `apps/inspections/data/iso2859_1.json`, only cells three published copies agree on;
+  QA must still verify them against the standard (RS-009). Other cells are refused, never guessed.
+- Inspection tasks are derived from lots with an approved plan; there is no task table yet.
 
 **Lead:** Backend lead · **Stack:** Python 3.12, Django, Django REST Framework,
 PostgreSQL 16, NumPy/SciPy, WeasyPrint.

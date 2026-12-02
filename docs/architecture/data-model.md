@@ -128,6 +128,24 @@ Notes:
 - `attempt` is 1 for a first inspection of a lot at a stage and grows on re-inspection; first-pass yield needs it.
 - `Inspection.stage`, `line` and the sampling values are copied so the record stays true if configuration changes.
 
+### 3.1 Added while building F4
+
+Small additions found while building the F4 backend, all in the spirit of §1:
+
+| Table | Addition | Why |
+|-------|----------|-----|
+| `Inspection` | `reference` (`INS-YYYY-NNNN`, from `ReferenceCounter`), `version` | Readable ID on screens; If-Match concurrency |
+| `Lot`, `Result` | `version` | If-Match concurrency on saves and release |
+| `Result` | `status` (pass, fail, not measured) and `not_measured_reason` instead of `passed` | The screens record "could not measure" with a reason |
+| `Result` | `attribute` (the answer given) | Keeps the inspector's answer apart from the server's evaluation |
+| `Characteristic` | `code` (`C-01`), unique per version | Short label on screens and in the audit log |
+| `WorkOrder` | `quantity`, `opened_at` | Shown when choosing a lot |
+| `LotEvent` | types `INSPECTION_STARTED`, `ACCEPTED` besides hold and release | Lot history |
+| `User` | `pin_failed_attempts` | Signature PIN locks after 3 wrong tries |
+| `ReferenceCounter`, `Setting` | built now | Needed by references |
+
+Inspection tasks are derived from lots and approved plans (no table) until scheduling (F3 frequency) is built.
+
 ## 4. Tables added later
 
 | Feature | Table | Columns |
