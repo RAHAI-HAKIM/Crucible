@@ -1,0 +1,155 @@
+/* =============================================================================
+   CRUCIBLE DESIGN SYSTEM — theme layer
+   Loaded after crucible.css. Maps the reference stylesheet onto the agreed design
+   system (Figma Make "Crucible", identity page): one light theme, IBM Plex Sans and
+   IBM Plex Sans Arabic, marking-blue structure, flat surfaces, 4 px radius.
+   Change a colour here, not in crucible.css.
+   ========================================================================== */
+
+:root {
+  /* Type: one family for both scripts; tabular figures replace the monospace face. */
+  --f-ui: "IBM Plex Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --f-ar: "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, sans-serif;
+  --f-ark: var(--f-ar);
+  --f-disp: var(--f-ui);
+  --f-cond: var(--f-ui);
+  --f-mono: var(--f-ui);
+
+  /* Shape */
+  --r1: 4px;
+  --r2: 4px;
+  --r3: 4px;
+
+  /* Design-system tokens (names from the identity page) */
+  --ds-ink: #16263D;
+  --ds-marking: #0B3A75;
+  --ds-action: #0062CC;
+  --ds-action-hover: #0052AB;
+  --ds-logo: #007BFF;
+  --ds-steel: #4A5A70;
+  --ds-edge: #7C8CA1;
+  --ds-bench: #F2F4F7;
+  --ds-paper: #FFFFFF;
+  --ds-line: #DCE3EB;
+  --ds-pass: #0B6B35;
+  --ds-pass-soft: #E6F7EC;
+  --ds-fail: #B3261E;
+  --ds-fail-soft: #FCEAE8;
+  --ds-hold: #7A4B00;
+  --ds-hold-soft: #FFF3D1;
+  --ds-action-soft: #E6F0FB;
+}
+
+/* Every palette the reference defines resolves to the design system (light only). */
+:root, body.light, body.dark, .light, .dark {
+  color-scheme: light;
+  --bg: var(--ds-bench); --bg2: #E9EEF3; --surface: var(--ds-paper); --surface2: var(--ds-paper);
+  --raised: var(--ds-paper); --sunk: var(--ds-bench);
+  --ink: var(--ds-ink); --ink2: var(--ds-steel); --muted: var(--ds-steel); --faint: var(--ds-edge);
+  --line: var(--ds-line); --line2: var(--ds-edge); --rule: var(--ds-line); --grid: transparent;
+  --brand: var(--ds-action); --brand-h: var(--ds-action-hover); --brand-ink: #FFFFFF;
+  --brand-soft: var(--ds-action-soft); --brand-line: #B9D4F2;
+  --slate: var(--ds-steel); --slate-soft: #E8EDF3; --navy: var(--ds-ink); --steel: var(--ds-steel);
+  --ok: var(--ds-pass); --ok-soft: var(--ds-pass-soft); --ok-line: #8CCBA5;
+  --warn: var(--ds-hold); --warn-fill: #E9B949; --warn-soft: var(--ds-hold-soft); --warn-line: #E9C46A;
+  --bad: var(--ds-fail); --bad-fill: var(--ds-fail); --bad-soft: var(--ds-fail-soft); --bad-line: #E8A39D;
+  --info: var(--ds-marking); --info-soft: var(--ds-action-soft); --info-line: #B9D4F2;
+  --neutral-soft: #EEF2F6;
+  --alert-crit: var(--ds-fail); --alert-warn: var(--ds-hold);
+  --glass: var(--ds-paper); --glass-line: var(--ds-line);
+  --sh1: none;
+  --sh2: 0 1px 2px rgba(22, 38, 61, .06);
+  --sh3: 0 12px 32px -12px rgba(22, 38, 61, .28);
+  /* Former dark "slate" panels become light, marking-tinted panels with ink text. */
+  --sl1: #EEF3F9; --sl2: #EEF3F9; --sl3: #EEF3F9; --slink: var(--ds-ink); --slmuted: var(--ds-steel);
+  --lp-ink2: var(--ds-steel); --lp-line: var(--ds-line); --lp-muted: var(--ds-steel);
+  --hero-dot: var(--ds-marking); --hero-line: var(--ds-line); --hero-tick: var(--ds-edge);
+  /* Sidebar: paper rail */
+  --sb-bg: var(--ds-paper); --sb-ink: var(--ds-ink); --sb-muted: var(--ds-steel); --sb-line: var(--ds-line);
+  --sb-hover: var(--ds-bench); --sb-active: var(--ds-action-soft);
+  --focus: var(--ds-action);
+  --hatch: none;
+  --canvas: var(--ds-bench);
+}
+
+/* ---------------------------------------------------------------------------
+   Overrides. The reference stacks several layers (some with !important), so every
+   rule below is scoped to `body.light` to win; keep that prefix when adding rules.
+   ------------------------------------------------------------------------- */
+body.light { background: var(--ds-bench); color: var(--ds-ink); font-size: 16px; line-height: 1.5; }
+body.light [lang=ar] { line-height: 1.65; }
+body.light .mono, body.light .id, body.light .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+body.light :focus-visible { outline: 3px solid var(--ds-action) !important; outline-offset: 2px; }
+body.light .app, body.light .main, body.light .pg { background: var(--ds-bench) !important; background-image: none !important; }
+
+/* Type scale of the design system: title 28, section 20, reading 56. */
+body.light h1.t, body.light [lang=ar] h1.t { font: 600 28px/1.25 var(--f-ui) !important; color: var(--ds-marking); text-wrap: balance; }
+body.light h1.t .t2, body.light .mega span, body.light .eyebrow { display: none !important; }
+body.light .mega { font: 600 28px/1.25 var(--f-ui) !important; color: var(--ds-marking) !important; }
+body.light h2, body.light h2.h, body.light .card-h h2, body.light .card-h h3 { font: 600 20px/1.4 var(--f-ui) !important; color: var(--ds-marking); }
+body.light .ch-name, body.light [lang=ar] .ch-name { font: 600 28px/1.25 var(--f-ui) !important; color: var(--ds-marking); }
+body.light .unitbig { font: 600 56px/1 var(--f-ui) !important; color: var(--ds-ink); }
+body.light .reco .big, body.light [lang=ar] .reco .big,
+body.light .holdhero .hh-word, body.light [lang=ar] .holdhero .hh-word,
+body.light .verdict, body.light .modal-h h3, body.light .empty h3 { font: 600 28px/1.25 var(--f-ui) !important; }
+body.light .confirm .cf-ref, body.light .dhead .ref, body.light .holdhero .hh-id { font: 600 28px/1.2 var(--f-ui) !important; }
+body.light .kv1, body.light .samp b, body.light .acre b { font: 600 40px/1.1 var(--f-ui) !important; }
+body.light .meas-in input { font: 600 56px/1 var(--f-ui) !important; }
+body.light .fsec-h .sn, body.light .nav-n { display: none !important; }
+body.light .pfb { font: 600 20px/1.2 var(--f-ui) !important; }
+body.light .lbl, body.light .nav-g, body.light th { font-weight: 600; }
+
+/* Flat surfaces: no decorative gradients, grid textures or glows. */
+body.light .blueprint, body.light .kpi.hero::before, body.light .kpi.hero::after, body.light .summ-h::after,
+body.light .ds-hero::before, body.light .mast::before, body.light .attn::before, body.light .chartwell::before,
+body.light .sb, body.light .kpi.hero, body.light .ctxbar .ci.lot, body.light .focus-h, body.light .samp .hl,
+body.light .inherit, body.light .summ-h, body.light .confirm .cf-l, body.light .dhead, body.light .attn,
+body.light .chartwell, body.light .card, body.light .mi:hover { background-image: none !important; }
+body.light .ruler { background: none !important; mask: none; }
+body.light .ctxbar .ci.lot, body.light .samp .hl, body.light .inherit, body.light .summ-h, body.light .confirm .cf-l,
+body.light .dhead, body.light .focus-h, body.light .kpi.hero {
+  background: #EEF3F9 !important; color: var(--ds-ink) !important; border: 1px solid var(--ds-line) !important;
+}
+body.light .ctxbar .ci.lot *, body.light .samp .hl *, body.light .summ-h *, body.light .confirm .cf-l *,
+body.light .dhead *, body.light .focus-h *, body.light .inherit * { color: inherit; }
+body.light .sb-site, body.light .av { background: var(--ds-bench) !important; color: var(--ds-ink) !important; border-color: var(--ds-line) !important; }
+body.light .focus.fail .focus-h { background: var(--ds-fail-soft) !important; color: var(--ds-fail) !important; }
+body.light .tb tbody tr:hover { background: var(--ds-bench) !important; }
+body.light .sk { background: var(--neutral-soft) !important; animation: none !important; }
+body.light .card, body.light .glass { box-shadow: none !important; border-color: var(--ds-line) !important; }
+
+/* Hold uses the hold colour (amber) with its padlock; red stays for failure and rejection. */
+body.light .b.hold, body.light .holdstrip, body.light .holdhero .hh-top, body.light .mi.alert {
+  background: var(--ds-hold-soft) !important; background-image: none !important;
+  color: var(--ds-hold) !important; border-color: #E9C46A !important;
+}
+body.light .holdstrip { border-bottom: 1px solid #E9C46A !important; }
+body.light .holdstrip *, body.light .holdhero .hh-top * { color: var(--ds-hold) !important; }
+body.light .holdstrip > svg { background: transparent !important; }
+body.light .holdstrip button, body.light .holdstrip .hs-btn { border: 1px solid var(--ds-hold) !important; background: transparent !important; }
+body.light .nav-c { background: var(--ds-hold-soft); color: var(--ds-hold); }
+
+/* Buttons and fields: 4 px radius, 48 px minimum target, action blue primary. */
+body.light .btn { min-height: 48px; border-radius: 4px !important; font: 600 16px/1 var(--f-ui) !important; box-shadow: none !important; }
+body.light .btn.p, body.light .btn.br { background: var(--ds-action) !important; border-color: var(--ds-action) !important; color: #fff !important; }
+body.light .btn.p:hover, body.light .btn.br:hover { background: var(--ds-action-hover) !important; }
+body.light .btn.s { background: var(--ds-paper) !important; border: 1px solid var(--ds-action) !important; color: var(--ds-action) !important; }
+body.light .btn.g { background: transparent !important; border-color: transparent !important; color: var(--ds-action) !important; }
+body.light .btn.d { background: var(--ds-fail) !important; border-color: var(--ds-fail) !important; color: #fff !important; }
+body.light .btn.ds { background: var(--ds-paper) !important; border: 1px solid var(--ds-fail) !important; color: var(--ds-fail) !important; }
+body.light .btn:disabled, body.light .btn.dis { background: #E8EDF3 !important; border-color: #E8EDF3 !important; color: var(--ds-steel) !important; }
+body.light input, body.light select, body.light textarea { border-radius: 4px; }
+
+/* Brand: symbol + "Crucible" in IBM Plex Sans SemiBold, sentence case (identity page). */
+body.light .wordmark { font: 600 22px/1 var(--f-ui) !important; color: var(--ds-ink) !important; }
+body.light .logo-mark { width: 28px; height: 28px; }
+body.light .sb { border-inline-end: 1px solid var(--ds-line) !important; }
+body.light .nav.on::before { background: var(--ds-action); }
+
+/* Read-only fields: bench, not hold. */
+body.light .locked { background: var(--ds-bench) !important; background-image: none !important; color: var(--ds-ink) !important; border-color: var(--ds-line) !important; }
+/* Segmented choices wrap instead of clipping long labels (French, Arabic). */
+body.light .seg { flex-wrap: wrap; height: auto; }
+body.light .seg button { white-space: normal; min-height: 44px; }
+/* Section numbers and letters (00, C, H) are not a sequence the user follows: hidden. */
+body.light .card-h h2.h .n { display: none !important; }

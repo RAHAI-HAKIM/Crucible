@@ -1,0 +1,81 @@
+import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
+import { createBrowserRouter, createHashRouter, Navigate } from 'react-router';
+import { FutureFeature, PageSkeleton } from '@/components';
+import type { Action } from '@/lib/permissions';
+import { AppShell } from './layout/AppShell';
+import { NotFoundPage } from './routes/NotFoundPage';
+import { Guard } from './routes/Guard';
+
+/** Feature pages are code-split; each feature exports its pages from its barrel. */
+const page = <K extends string>(loader: () => Promise<Record<K, ComponentType>>, name: K) =>
+  lazy(async () => ({ default: (await loader())[name] }));
+
+const inspections = () => import('@/features/inspections');
+const defects = () => import('@/features/defects');
+const dashboard = () => import('@/features/dashboard');
+const lots = () => import('@/features/lots');
+
+const DashboardPage = page(dashboard, 'DashboardPage');
+const KpiDrilldownPage = page(dashboard, 'KpiDrilldownPage');
+const InspectionSchedulePage = page(inspections, 'InspectionSchedulePage');
+const CreateInspectionPage = page(inspections, 'CreateInspectionPage');
+const SamplingPage = page(inspections, 'SamplingPage');
+const InspectionExecutionPage = page(inspections, 'InspectionExecutionPage');
+const ResultsMatrixPage = page(inspections, 'ResultsMatrixPage');
+const InspectionReviewPage = page(inspections, 'InspectionReviewPage');
+const InspectionCompletePage = page(inspections, 'InspectionCompletePage');
+const InspectionDetailPage = page(inspections, 'InspectionDetailPage');
+const SyncCenterPage = page(inspections, 'SyncCenterPage');
+const LotHoldPage = page(lots, 'LotHoldPage');
+const LotLookupPage = page(lots, 'LotLookupPage');
+const DefectInboxPage = page(defects, 'DefectInboxPage');
+const DefectReportPage = page(defects, 'DefectReportPage');
+const DefectSubmittedPage = page(defects, 'DefectSubmittedPage');
+const DefectDetailPage = page(defects, 'DefectDetailPage');
+
+const el = (node: ReactNode, action?: Action) => (
+  <Suspense fallback={<PageSkeleton />}>{action ? <Guard action={action}>{node}</Guard> : node}</Suspense>
+);
+
+/** Hash routing is used for the single-file preview build (no server-side history fallback there). */
+const createRouter = import.meta.env.VITE_ROUTER === 'hash' ? createHashRouter : createBrowserRouter;
+
+export const router = createRouter([
+  {
+    path: '/',
+    element: <AppShell />,
+    children: [
+      { index: true, element: <Navigate to="/inspections" replace /> },
+      // F9 — Quality dashboard
+      { path: 'dashboard', element: el(<DashboardPage />, 'dashboard.view') },
+      { path: 'dashboard/kpi/:kpi', element: el(<KpiDrilldownPage />, 'dashboard.view') },
+      // F4 — Inspection execution
+      { path: 'inspections', element: el(<InspectionSchedulePage />, 'inspection.view') },
+      { path: 'inspections/new', element: el(<CreateInspectionPage />, 'inspection.execute') },
+      { path: 'inspections/sync', element: el(<SyncCenterPage />) },
+      { path: 'inspections/:id', element: el(<InspectionDetailPage />, 'inspection.view') },
+      { path: 'inspections/:id/sampling', element: el(<SamplingPage />, 'inspection.view') },
+      { path: 'inspections/:id/execute', element: el(<InspectionExecutionPage />, 'inspection.execute') },
+      { path: 'inspections/:id/results', element: el(<ResultsMatrixPage />, 'inspection.view') },
+      { path: 'inspections/:id/review', element: el(<InspectionReviewPage />, 'inspection.execute') },
+      { path: 'inspections/:id/complete', element: el(<InspectionCompletePage />, 'inspection.view') },
+      { path: 'lots', element: el(<LotLookupPage />, 'lot.view') },
+      { path: 'lots/:code', element: el(<LotHoldPage />, 'lot.view') },
+      // F5 — Defect logging
+      { path: 'defects', element: el(<DefectInboxPage />, 'defect.view') },
+      { path: 'defects/new', element: el(<DefectReportPage />, 'defect.report') },
+      { path: 'defects/submitted/:key', element: el(<DefectSubmittedPage />, 'defect.report') },
+      { path: 'defects/:ref', element: el(<DefectDetailPage />, 'defect.view') },
+      // Future features: structure only (placeholders)
+      { path: 'inspection-plans/*', element: <FutureFeature code="F3" titleKey="nav.plans" /> },
+      { path: 'ncr/*', element: <FutureFeature code="F6" titleKey="future.ncr" /> },
+      { path: 'capa/*', element: <FutureFeature code="F7" titleKey="nav.capa" /> },
+      { path: 'my-actions', element: <FutureFeature code="F7" titleKey="future.myActions" /> },
+      { path: 'reports/*', element: <FutureFeature code="F11" titleKey="nav.reports" /> },
+      { path: 'analysis/*', element: <FutureFeature code="F10" titleKey="future.analysis" /> },
+      { path: 'notifications', element: <FutureFeature code="F12" titleKey="nav.notifications" /> },
+      { path: 'admin/*', element: <FutureFeature code="F13" titleKey="nav.admin" /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+]);

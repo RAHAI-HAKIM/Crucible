@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#16263D" />
+    <title>Crucible</title>
+    <script>
+      // Apply the saved theme and language before first paint to avoid a flash.
+      try {
+        var l = localStorage.getItem('crucible.locale');
+        document.documentElement.dataset.theme = 'light';
+        if (l) { var v = JSON.parse(l); document.documentElement.lang = v; document.documentElement.dir = v === 'ar' ? 'rtl' : 'ltr'; }
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,22 @@
+/* Crucible design system — domain-agnostic primitives. */
+export { Button, ButtonLink, IconButton } from './button/Button';
+export type { ButtonProps, ButtonVariant, ButtonSize } from './button/Button';
+export { Tag } from './tag/Tag';
+export type { Tone, TagProps } from './tag/Tag';
+export { Field, Input, Select, Textarea, Checkbox, NumberStepper, SegmentedControl, RadioCards } from './form/Form';
+export type { RadioCardOption, SegmentedOption } from './form/Form';
+export { DataTable, Pagination } from './table/DataTable';
+export type { Column, SortState } from './table/DataTable';
+export { FilterBar, FilterSelect, SearchInput, FilterCount, ClearFilters, FilterToggle } from './filters/Filters';
+export type { FilterOption } from './filters/Filters';
+export { Modal, ConfirmDialog, Drawer, Popover } from './overlay/Overlay';
+export { Skeleton, Spinner, StateBlock, Callout, ErrorIcon } from './feedback/Feedback';
+export type { CalloutTone, StateTone } from './feedback/Feedback';
+export { ToastProvider, useToast } from './feedback/Toast';
+export { Breadcrumbs, PageHeader, Eyebrow, Flag, Section, Panel, KeyValue, FactStrip, Stepper, Tabs, TabPanel, layoutStyles } from './layout/Layout';
+export { Icon, Logo } from './icons/Icon';
+export type { IconName } from './icons/Icon';
+export { buttonClass } from './button/Button';
+export type { Crumb, Fact, StepItem, TabItem, KeyValueItem } from './layout/Layout';
+export { MetricCell, MetricRow, Delta, BigNumber, Timeline, AttachmentTile, EmptyTile, TileGrid } from './data/Data';
+export type { TimelineEvent, AttachmentStatus, MetricTone } from './data/Data';
