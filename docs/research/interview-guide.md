@@ -38,15 +38,15 @@ Mark each one as confirmed, refuted or unclear in the summary of every interview
 | ID | Hypothesis | Source |
 |----|-----------|--------|
 | H1 | Inspections and defects are recorded on paper and individual spreadsheets. | AS-01 |
-| H2 | A quality manager spends about two days a month assembling a defect report. | Persona, SRS §2.3 |
+| H2 | A quality manager spends about two days a month assembling a defect report. | Working persona, specification §2.2 |
 | H3 | Inspectors need to log a defect in under a minute, at the line. | O3, NF5 |
 | H4 | Plants use (or are asked to use) AQL sampling — ISO 2859-1. | F4 |
 | H5 | Tracing a lot from inspection to corrective action is slow or impossible today. | O2, F12 |
 | H6 | Corrective actions are rarely checked for effectiveness. | F7 |
 | H7 | Arabic is needed for shop-floor staff; French for management and reports. | F14 |
 | H8 | Algerian hosting or on-premise installation matters to the plant. | DC-04 |
-| H9 | Connectivity on the shop floor is unreliable. | F15 |
-| H10 | A price of 6,000–35,000 DZD per month per site is acceptable. | spec §9.1 |
+| H9 | Connectivity on the shop floor is unreliable; validate whether post-project offline mode is valuable. | F15 (after Week 14) |
+| H10 | The proposed three price points and onboarding fee are acceptable. | Specification §9.1 |
 
 ## 3. Questions
 
@@ -72,7 +72,7 @@ Mark each one as confirmed, refuted or unclear in the summary of every interview
 
 - Tell me about **the last serious defect**. What happened, step by step, from discovery to closure?
 - Who decided what to do with the lot (rework, scrap, concession…)? How was it recorded?
-- Was a root cause found? With which method (5 Whys, Ishikawa, 8D…)?
+- Was a root cause found? With which method (5 Whys, 6M categories, 8D…)?
 - How did you know the corrective action **worked**? Who checked, and when?
 - If an auditor or a customer asked you tomorrow for everything about lot X, how long would it take? What would you look through?
 
@@ -94,7 +94,7 @@ Mark each one as confirmed, refuted or unclear in the summary of every interview
 ### Part 7 — Price and next step (5 min) — H10, R3
 
 - What do you spend today on quality tools, consultants or certification?
-- Plans would cost between 6,000 and 35,000 DZD per month per site, depending on users and features. At what point would that be **too expensive** to consider? At what point so cheap you would doubt it?
+- The proposed plans are 6,000, 15,000 and 35,000 DZD per site per month, billed yearly, plus a one-time 40,000 DZD onboarding fee. These are hypotheses. Which would you consider, and at what point would each be too expensive or so cheap that you would doubt it?
 - Would your plant be willing to **try it for three months as a free design partner**? Would you sign a short letter of intent?
 - Who else should we talk to?
 

@@ -22,8 +22,9 @@ assessment (spec §14).
 | `RS-###` | Research, documentation or compliance task | `RS-003` ANPDP enquiry |
 | `BUG-###` | Defect found after a story was marked Done | `BUG-007` |
 
-The master list lives in [docs/process/product-backlog.md](docs/process/product-backlog.md).
-New items get the next free number; numbers are never reused.
+Trello is the live source for cards, owners, priorities, and status. The
+[backlog guide](docs/process/product-backlog.md) records conventions, not a second card list.
+The PO assigns the next unused number on the board; numbers are never reused.
 
 ## 2. Branches
 
@@ -73,7 +74,7 @@ Refs: US-021
 | `plans` | F3 | `reports` | F11 PDF / Excel / CSV |
 | `inspections` | F4, AQL sampling | `audit` | F13 |
 | `defects` | F5 | `i18n` | F14 |
-| `ncr` | F6 | `offline` | F15 |
+| `ncr` | F6 | `offline` | F15 (after the project) |
 | `capa` | F7 | `suppliers`, `gauges`, `admin` | F16, F17, F18 |
 | `frontend`, `shopfloor` | UI shell / tablet mode | `infra`, `ci`, `deps` | DevOps |
 | `srs`, `process` | docs/srs, docs/process | `e2e` | Playwright |
@@ -96,7 +97,8 @@ the commit on `main`.
 3. Keep PRs small: aim for < 400 changed lines. Split big stories into several PRs.
 4. At least **one approving review** from someone other than the author; changes to a folder
    also request its lead automatically via [CODEOWNERS](.github/CODEOWNERS).
-5. CI must be green before merge.
+5. Required checks must be green before merge. Until CI is configured, run and record relevant
+   commands locally; the absence of CI is not a passed check.
 6. Merge with **Squash and merge**, then move the Trello card to *Done* (only if the DoD is met).
 
 ### Reviewing
@@ -110,12 +112,15 @@ the commit on `main`.
 
 ## 5. Code rules that come from the specification
 
-These are not style preferences; they are requirements (see the [SRS](docs/srs/SRS.md)).
+These are not style preferences. Check product behavior against the
+[specification](docs/specification/Crucible_Specification_v1.2.md) and implementation guidance
+in the [agent context](docs/Crucible_Agent_Context.md); the [SRS index](docs/srs/SRS.md)
+only provides stable IDs.
 
-- **No industry-specific code.** No sector names, field names or workflows in code — they are configuration data (SRS §2.1, BR-01).
+- **No industry-specific code.** No sector names, field names or workflows in code — they are configuration data (BR-01).
 - **Every user-visible string is translatable** (Arabic, French, English for development) — no literal UI text in components or API messages (I18N-*).
 - **Use CSS logical properties** (`margin-inline-start`, not `margin-left`) so right-to-left works everywhere.
-- **All quality calculations live in the backend** (sampling, indicators, SPC) and have reference tests (SRS §5.2 CAL-*, VER-02).
+- **All quality calculations live in the backend** (sampling, indicators, SPC) and have reference tests (CAL-*, VER-02).
 - **Permissions are checked on every API endpoint**, both by role and by site (SEC-03, SEC-04).
 - **Records are deactivated, never deleted**; closed records are immutable; every change is written to the audit log (BR-06, BR-07, AUD-*).
 - **No secrets in the repository.** Use environment variables; commit only `.env.example` (SEC-08).
@@ -124,19 +129,19 @@ These are not style preferences; they are requirements (see the [SRS](docs/srs/S
 
 ## 6. Code style
 
-| Area | Tooling (set up in Sprint 0) |
-|------|------------------------------|
-| Python | `ruff` (lint + format, line length 100), `mypy` with django-stubs, `pytest` |
-| TypeScript | ESLint, Prettier, `tsc --strict`, Vitest |
-| E2E | Playwright |
+| Area | Available checks |
+|------|-------------------|
+| Python | Django tests: `python manage.py test apps`; Ruff, mypy, and pytest are not configured |
+| TypeScript | `npm run typecheck` and `npm run build` in `frontend/` |
+| E2E | Playwright is a target; an E2E test project is not configured |
 | All files | [`.editorconfig`](.editorconfig) — UTF-8, LF, final newline |
 
-Run the linters before pushing; CI runs them anyway.
+Run the relevant checks before opening a pull request. CI workflows are not currently present.
 
 ## 7. Secrets and personal data
 
 - Never commit `.env`, keys, real customer data or real staff names. Use the seeded fake data.
 - Interview notes with personal data stay out of the repo; commit only anonymised summaries
-  (Law 18-07, see SRS §7.4).
+  (Law 18-07; see the specification's privacy section).
 - If you commit a secret by mistake, tell the team immediately — rotating the secret is
   required; deleting the commit is not enough.

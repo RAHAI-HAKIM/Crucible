@@ -15,7 +15,7 @@
 
 ### Committed stories
 
-| ID | Title | Points | Owner | SRS refs |
+| ID | Title | Points | Owner | Requirement IDs and specification sections |
 |----|-------|--------|-------|----------|
 | US-… | … | … | … | … |
 

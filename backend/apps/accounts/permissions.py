@@ -1,4 +1,4 @@
-"""Role matrix (SRS §2.4), same action names as the frontend (lib/permissions). The server decides."""
+"""Role matrix with action names shared by the frontend (lib/permissions). The server decides."""
 
 from apps.core.errors import ApiFailure
 

@@ -1,7 +1,7 @@
 # Data model v1 (EN-008)
 
-**Status:** decided by the product owner; backend lead review open (RS-021).
-**Source:** SRS §2.4, §4, §5, §8. Any change after the review needs a card and an update here first.
+**Status:** technical design derived from the adopted specification and agent context; backend lead review open (RS-021).
+**Sources:** [Specification v1.2](../specification/Crucible_Specification_v1.2.md) and [agent context](../Crucible_Agent_Context.md). The SRS is an ID index, not a requirements source. Any model change needs an approved card and an update here.
 
 - **Now** = built in sprint 1 for F4. **Later** = designed here, migrated with its feature.
 - Later tables only *add* tables or nullable columns; no table built now should need rework for them.
@@ -10,7 +10,7 @@
 
 | Topic | Rule |
 |-------|------|
-| Keys | UUID v4 primary keys, which a tablet can create offline (F15). Exceptions: `AuditEvent` (bigint, keeps order), `Setting` and `ReferenceCounter` (natural keys) |
+| Keys | UUID v4 primary keys. Offline mode is post-project (F15); UUIDs alone do not enable offline work. Exceptions: `AuditEvent` (bigint, keeps order), `Setting` and `ReferenceCounter` (natural keys) |
 | Time | `created_at`, `updated_at` in UTC on every business table |
 | Bilingual data | `name_fr` required, `name_ar` optional; the screen falls back to French |
 | Deactivation | `active` on master data; foreign keys protect against deletion (BR-06) |
@@ -117,7 +117,7 @@ erDiagram
 | `Characteristic` | plan_version, **stable_key**, position, kind (attribute, variable), names, instruction_fr?, instruction_ar?, severity, unit?, lsl?, usl?, target?, decimals, photo_on_fail, failure_instruction_fr?, failure_instruction_ar?, subgroup_size? |
 | `Inspection` | lot, plan_version, stage, line, station, shift, inspector (current), attempt, status (in_progress, signed), started_at, **lot_size, inspection_level, aql, code_letter, sample_size, ac, re, table_version** (copied), defective_units?, proposed_decision?, decision?, override_reason?, signed_by?, signed_at?, client_created_at? |
 | `InspectionUnit` | inspection, number, serial?, completed_at? |
-| `Result` | inspection_unit, characteristic, value?, passed, recorded_by, recorded_at, client_created_at? *(later: gauge?)* |
+| `Result` | inspection_unit, characteristic, value?, status (pass, fail, not measured), attribute?, not_measured_reason?, recorded_by, recorded_at, client_created_at? *(later: gauge?)* |
 | `AuditEvent` | id (bigint), occurred_at, actor?, actor_label, site?, action, entity, entity_id, old_values?, new_values?, reason? |
 | `Setting` | key, value (JSON): lockout, session time, retention, PIN length… |
 
@@ -204,7 +204,7 @@ Inspection tasks are derived from lots and approved plans (no table) until sched
 | S1 | A plan version and its characteristics cannot change once submitted; a rejection returns it to draft with a comment |
 | S2 | Lot product = work-order product = plan product; plan, lot, line, station and shift belong to one site |
 | S3 | A result's characteristic belongs to the inspection's plan version; unit number ≤ sample size |
-| S4 | The server sets `passed` for variables from the limits; attributes must be answered; missing is not a pass |
+| S4 | The server evaluates variable results against limits; attribute answers are recorded separately; missing is not a pass |
 | S5 | A unit is defective if any result failed. The proposal is made only when every unit is complete (INSP-05) |
 | S6 | The signer is free to accept or reject whatever the proposal. Going against it needs a reason, is marked on the record and is audited. The PIN is checked on the server |
 | S7 | Nothing in a signed inspection changes; corrections before signing are audited (BR-07) |
@@ -213,7 +213,7 @@ Inspection tasks are derived from lots and approved plans (no table) until sched
 | S10 | Accepting one stage does not block inspection at another. The lot becomes accepted only after its last planned stage (incoming, then in-process, then final); before that it returns to awaiting inspection |
 | S11 | Every write creates its audit event in the same transaction (AUD-01) |
 | S12 | Queries are filtered by the user's sites and roles |
-| S13 | Receiving the same UUID twice with the same content changes nothing; different content is a conflict (OFF-04) |
+| S13 | When F15 is implemented, receiving the same UUID twice with the same content changes nothing; different content is a conflict (OFF-04) |
 | S14 | An unfinished inspection is resumed by its current inspector. A quality manager of the site may hand it to another user allowed to inspect there. Results keep who recorded them; past handovers never change |
 
 ## 6. Does it support every feature?
@@ -259,11 +259,13 @@ Inspection tasks are derived from lots and approved plans (no table) until sched
 | D15 | An unfinished inspection can be continued by someone else when a quality manager grants it; there is no cancelling |
 | D16 | The proposal is advice: the signer may decide otherwise, with a reason (S6) |
 
-D13 to D16, S9, S10 and S14 come from the feature review: the SRS is silent or ambiguous there.
+D13 to D16, S9, S10 and S14 are derived model decisions. Revisit them only through an approved card and keep them consistent with the adopted specification.
 
-## 8. Open points (do not block F4)
+## 8. Open model decisions
 
-| Question | Who answers | If the answer changes |
+Resolve an item before starting a card that depends on it. Do not infer the business answer.
+
+| Question | Who decides | If the answer changes |
 |----------|-------------|-----------------------|
 | AQL and rejection per severity? | Factories | New table `PlanSamplingRule` (version, severity, level, AQL) and per-severity Ac / Re on the inspection: additive, but the decision service changes |
 | Should accepting a lot the sampling rejects need a quality manager? It avoids the hold that only they can release (BR-08, BR-10) | Product owner, factories | Nullable `override_approved_by` on the inspection |
