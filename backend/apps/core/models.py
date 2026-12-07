@@ -7,7 +7,7 @@ from django.utils import timezone
 
 
 class BaseModel(models.Model):
-    """UUID v4 key (a tablet can create records offline, F15) and UTC timestamps."""
+    """UUID v4 key (supports future offline mode, F15) and UTC timestamps."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)

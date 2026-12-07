@@ -1,19 +1,25 @@
 # Documentation
 
-| Folder | Contents | Owner |
-|--------|----------|-------|
-| [`srs/`](srs/) | Software Requirements Specification — the source of truth for *what* we build | Product owner |
-| [`process/`](process/) | Scrum working agreement, product backlog, Trello guide, ceremony templates, sprint records | Product owner + Scrum Master |
-| [`research/`](research/) | Interview guide, anonymised interview summaries, competitor trial notes | UX, documentation and business plan |
-| [`architecture/`](architecture/) | Data model; architecture overview and ADRs to come | Product owner, then backend lead |
-| [`brand/`](brand/) | Logo | UX, documentation and business plan |
-| `compliance/` | Processing register, privacy notice, breach procedure, ANPDP enquiry — *Sprint 1* | QA, security and compliance |
-| `user-guide/` | Inspector guide and admin guide in Arabic and French — *Sprint 6* | UX, documentation |
+## Authority
+
+- [Crucible Specification v1.2](specification/Crucible_Specification_v1.2.md) is the product and business baseline. The team adopted it for current work at the 6 December 2026 meeting; its cover still identifies it as a draft for team review.
+- [Crucible Agent Context](Crucible_Agent_Context.md) records the agreed working context, implementation guidance, and repository snapshot.
+- The [SRS index](srs/SRS.md), process documents, and architecture documents are derived references. They must be kept consistent with the specification and agent context.
+
+## Documents
+
+| Folder or file | Purpose |
+|----------------|---------|
+| [`specification/`](specification/) | Canonical product specification and business plan in Markdown |
+| [`srs/`](srs/) | Stable requirement-ID index for cards and code references; not a separate requirements source |
+| [`process/`](process/) | Scrum agreement, Trello guidance, templates, and historical sprint records |
+| [`architecture/`](architecture/) | Technical data model derived from the product baseline |
+| [`research/`](research/) | Practitioner interview guide and anonymised research |
+| [`brand/`](brand/) | Current brand assets |
 
 ## Writing rules
 
-- Markdown, one sentence per line where practical (cleaner diffs).
-- Diagrams in [Mermaid](https://mermaid.js.org/) inside the Markdown so GitHub renders them and they stay editable.
-- Refer to requirements by their SRS ID (`INSP-03`, `BR-04`), never by page number.
-- The original specification PDF (v1.1) is the input; the SRS supersedes it for requirements.
-  Business-plan content (market, finances, marketing) stays in the specification.
+- Use Markdown and Mermaid for editable diagrams.
+- Refer to requirements by stable IDs from the SRS index, and verify their meaning against the specification and agent context.
+- Do not duplicate product requirements, business rules, or backlog status in secondary documents.
+- Keep personal data and interview contact details out of the repository.

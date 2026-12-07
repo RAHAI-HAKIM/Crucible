@@ -74,7 +74,7 @@ Description:
 **I want** <capability>
 **So that** <benefit>
 
-**SRS:** INSP-03, BR-04
+**Requirement IDs:** INSP-03, BR-04
 **Branch:** feat/US-0xx-short-name
 **Notes / sketch:**
 ```
@@ -102,16 +102,14 @@ findable from GitHub.
 |  **Current sprint goal** | Sprint number, dates, goal sentence, Scrum Master of the sprint. Updated at each planning. |
 |  **Team and roles** | The roles table from [scrum.md §1](scrum.md#1-roles), with each member's GitHub handle. |
 |  **DoR / DoD** | The two checklists from [scrum.md §6–7](scrum.md#6-definition-of-ready-a-story-can-enter-a-sprint-when). |
-|  **Links** | GitHub repository, SRS, CONTRIBUTING, staging URL (once it exists), team chat, supervisor contact. |
+| **Links** | GitHub repository, specification, agent context, SRS index, CONTRIBUTING, staging URL (once it exists), team chat. |
 
-## 6. Seeding from the backlog file
+## 6. Adding cards
 
-1. Open [product-backlog.md](product-backlog.md). Each sprint section ends with a code block of card titles.
-2. Copy the block, click **Add a card** in the target list, paste. Trello asks whether to create
-   one card per line — choose that.
-3. Apply labels (priority / type / area). Tip: hover over a card and press `L` to open the label picker without opening the card.
-4. Copy the story sentence and acceptance criteria from the backlog file into the card
-   description for the **current** sprint's cards; later cards get them at refinement.
+The PO creates and orders cards directly in Trello, using the adopted specification and
+agent context. Assign IDs on the board; do not copy a static card list into this repository.
+At refinement, add testable acceptance criteria and link the relevant requirement IDs from
+the [SRS index](../srs/SRS.md).
 
 ## 7. What the Scrum Master checks every week
 

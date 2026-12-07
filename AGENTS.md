@@ -1,49 +1,33 @@
 # Working rules
 
-For every member and every coding tool they use. Draft until the team accepts it (EN-022).
-If your tool does not load this file by itself, tell it to read it before each task.
-A person owns each change: a tool may write it, the person understands, checks and answers for it.
+## Sources of truth
 
-## The path of a change
+- [Crucible Specification v1.2](docs/specification/Crucible_Specification_v1.2.md) is authoritative for product scope, priorities, and business requirements. Its cover still says “draft for team review”; the team adopted it as the working baseline at the 6 December 2026 meeting.
+- [Crucible Agent Context](docs/Crucible_Agent_Context.md) is authoritative for team workflow, implementation guidance, and the current repository baseline.
+- The [SRS index](docs/srs/SRS.md), process documents, and architecture documents are derived references. They must not introduce conflicting product requirements.
 
-1. Take one card and move it to *In Progress* ([Scrum rules](docs/process/scrum.md)).
-2. Create its branch from an up-to-date `main` ([branches and commits](CONTRIBUTING.md)).
-3. Work by the rules below; commit as `type(scope): summary` with `Refs: <card ID>`.
-4. Open a pull request with the template filled in; move the card to *In Review*.
-5. Another member reviews it, checks pass, squash-merge; the card goes to *Done*.
+## Change workflow
 
-Never push to `main`, and never let a tool merge, push or approve on its own.
+1. Work on one Trello card at a time. Move it to *In Progress* and create its branch from an up-to-date `main`, following [CONTRIBUTING.md](CONTRIBUTING.md).
+2. Read the card, relevant sections of the specification and agent context, and applicable derived references.
+3. Before writing code, state the intended change and wait for the person responsible for the card to approve it.
+4. Commit as `type(scope): summary` with `Refs: <card ID>`. Open a pull request using the repository template and move the card to *In Review*. Never push to `main`, merge, or approve a pull request on your own.
 
-## Before writing code
+Stop and ask the product owner when a required decision or standard value is absent or unclear; when the applicable data model, API contract, or design is missing or not agreed; when an endpoint, field, or screen is needed but not specified; when a change exceeds the card; or when it touches a folder owned by someone else.
 
-1. Work on **one card**, on one branch named as in [CONTRIBUTING.md](CONTRIBUTING.md).
-2. Read the card, its SRS IDs in [docs/srs/SRS.md](docs/srs/SRS.md), and what it depends on: the
-   [data model](docs/architecture/data-model.md), the API contract (`docs/architecture/api-contract.md`)
-   and the design (`docs/design/`).
-3. Say in a few lines what will change and wait for the person's approval.
+## Engineering rules
 
-## Stop and ask
+- Stack: Python 3.12, Django + DRF, PostgreSQL 16; React + strict TypeScript.
+- Keep business rules and calculations in backend services and test them. Never trust the browser for authorization or business rules.
+- Check role and site on every endpoint, with a test for forbidden access.
+- Every record change must write an audit event from the service layer. Nothing is deleted.
+- User-visible text belongs in French, Arabic, and English files. CSS uses logical properties only.
+- Use only agreed design tokens and components. Do not introduce industry terms into code.
+- Do not pre-fill or pre-select inspection answers. Do not copy code from `mvp-v1`.
+- Do not put credentials, real customer names, or personal data in code, fixtures, logs, or new documents. The canonical specification is preserved verbatim; do not copy its team roster elsewhere.
 
-- The data model, API contract or design is missing, not agreed, or does not fit the card.
-- A dependency, table, field, endpoint or screen is needed that is not written there.
-- A standard's value (AQL, constants) is unknown. **Never infer or invent it.**
-- The change touches a folder led by someone else, or goes beyond the card.
+## Before review
 
-## Always
-
-- Stack: Python 3.12, Django + DRF, PostgreSQL 16; React + TypeScript strict. No substitutes.
-- Business rules and calculations in backend services, with tests. The browser is never trusted.
-- Role and site checked on every endpoint, with a test for forbidden access.
-- Every change to a record writes an audit event from the service layer. Nothing is deleted.
-- No user-visible text in code: French, Arabic and English files. CSS logical properties only.
-- Only the agreed design tokens and components. No industry terms in code.
-- No pre-filled or pre-selected inspection answer.
-- No secrets, real people, customer names or foreign services.
-- Do not copy code from `mvp-v1`.
-
-## Before the pull request
-
-- Run lint, tests and build; report failures as they are. Never weaken a test to make it pass.
-- Say what was **not** verified.
-- Under 400 changed lines where possible; no unrelated changes.
-- The author writes the "In my own words" section of the PR themselves.
+- Run the relevant lint, tests, and build; report failures as they are and say what was not verified. Never weaken a test to make it pass.
+- Keep the change under 400 lines where possible and avoid unrelated changes.
+- The author writes the “In my own words” section of the pull request.

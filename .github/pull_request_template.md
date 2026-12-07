@@ -8,7 +8,7 @@ Example:       US-021 feat(inspections): measurement entry with limit check
 <!-- Link to the card. One PR may cover part of a story; say which part. -->
 Card: <!-- https://trello.com/b/RYd88pvR/mon-tableau-trello -->
 ID: <!-- US-### / EN-### / RS-### / BUG-### -->
-Requirements covered: <!-- SRS IDs, e.g. INSP-03, BR-04 -->
+Requirements covered: <!-- Stable IDs plus the relevant section of the adopted specification -->
 
 ## What and why
 
