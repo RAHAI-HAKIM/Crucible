@@ -8,7 +8,7 @@
 .dialog[open] { display: flex; flex-direction: column; animation: pop var(--dur) var(--ease); }
 @keyframes pop { from { transform: translateY(10px); opacity: 0; } }
 .head { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: start; padding: 18px 20px; border-block-end: var(--rule-strong) solid var(--c-rule); }
-.head h2 { font: 900 var(--fs-lg) / 1.15 var(--font-sans);   letter-spacing:0; }
+.head h2 { font: 900 var(--fs-lg) / 1.15 var(--font-sans); font-stretch: var(--stretch-expanded); text-transform: uppercase; letter-spacing: -0.01em; }
 .head p { margin-block-start: 6px; font-size: var(--fs-sm); color: var(--c-muted); }
 .badge { inline-size: 44px; block-size: 44px; display: grid; place-items: center; background: var(--c-ink); color: var(--c-bg); }
 .badge.bad { background: var(--c-bad); color: #fff; }
@@ -34,4 +34,4 @@
   background: var(--c-inverse); color: var(--c-on-inverse); font-size: var(--fs-sm); box-shadow: var(--shadow-pop);
 }
 .pop.start { inset-inline-end: auto; inset-inline-start: 0; }
-.pop h3 { font: 800 var(--fs-xs) var(--font-sans); letter-spacing: var(--tracking-label);  margin-block-end: 6px; }
+.pop h3 { font: 800 var(--fs-xs) var(--font-sans); letter-spacing: var(--tracking-label); text-transform: uppercase; margin-block-end: 6px; }

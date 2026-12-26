@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isApiError } from '@/lib/api';
+import { ApiError, isApiError, OFFLINE_QUEUE_ENABLED } from '@/lib/api';
 import { networkStore, syncQueue } from '@/lib/offline';
 import { newIdempotencyKey } from '@/lib/utils/id';
 import { lotKeys } from '@/features/lots/services/lotService';
@@ -30,17 +30,25 @@ export type CreateOutcome = { kind: 'created'; result: CreateDefectResult; key: 
 export function useCreateDefect(label: (p: CreateDefectPayload) => string) {
   const qc = useQueryClient();
   return useMutation({
+    // The function itself decides online/offline (it queues offline). React Query's default networkMode 'online'
+    // would instead pause it while the browser is offline, holding the report only in memory until reconnection, so
+    // closing the tab lost it. 'always' runs it at once, so an offline report is written to the queue immediately.
+    networkMode: 'always',
     mutationFn: async ({ payload, key }: { payload: CreateDefectPayload; key: string }): Promise<CreateOutcome> => {
       const enqueue = (): CreateOutcome => {
         syncQueue.enqueue({ id: key, kind: 'defect.create', label: label(payload), recordRef: payload.inspectionId ?? payload.lotCode ?? 'routine', payload });
         return { kind: 'queued', key };
       };
-      if (!networkStore.isOnline()) return enqueue();
+      if (!networkStore.isOnline()) {
+        // offline queue out of release scope (decision 52): fail visibly, never pretend the write is kept
+        if (!OFFLINE_QUEUE_ENABLED) throw new ApiError({ kind: 'network', status: 0, message: 'offline' });
+        return enqueue();
+      }
       try {
         const result = await defectService.create(payload, key);
         return { kind: 'created', result, key };
       } catch (e) {
-        if (isApiError(e) && e.kind === 'network') return enqueue();
+        if (isApiError(e) && e.kind === 'network' && OFFLINE_QUEUE_ENABLED) return enqueue();
         throw e;
       }
     },

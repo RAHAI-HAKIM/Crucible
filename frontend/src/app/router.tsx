@@ -45,19 +45,19 @@ export const router = createRouter([
     path: '/',
     element: <AppShell />,
     children: [
-      { index: true, element: <Navigate to="/inspections" replace /> },
+      { index: true, element: <Navigate to="/dashboard" replace /> },
       // F9 — Quality dashboard
       { path: 'dashboard', element: el(<DashboardPage />, 'dashboard.view') },
       { path: 'dashboard/kpi/:kpi', element: el(<KpiDrilldownPage />, 'dashboard.view') },
       // F4 — Inspection execution
       { path: 'inspections', element: el(<InspectionSchedulePage />, 'inspection.view') },
       { path: 'inspections/new', element: el(<CreateInspectionPage />, 'inspection.execute') },
-      { path: 'inspections/sync', element: el(<SyncCenterPage />) },
+      { path: 'inspections/sync', element: el(<SyncCenterPage />, 'inspection.execute') }, // retry/discard queued writes (Stage 6.1.1)
       { path: 'inspections/:id', element: el(<InspectionDetailPage />, 'inspection.view') },
       { path: 'inspections/:id/sampling', element: el(<SamplingPage />, 'inspection.view') },
       { path: 'inspections/:id/execute', element: el(<InspectionExecutionPage />, 'inspection.execute') },
       { path: 'inspections/:id/results', element: el(<ResultsMatrixPage />, 'inspection.view') },
-      { path: 'inspections/:id/review', element: el(<InspectionReviewPage />, 'inspection.execute') },
+      { path: 'inspections/:id/review', element: el(<InspectionReviewPage />, 'inspection.view') }, // read-only for the auditor (decision 22)
       { path: 'inspections/:id/complete', element: el(<InspectionCompletePage />, 'inspection.view') },
       { path: 'lots', element: el(<LotLookupPage />, 'lot.view') },
       { path: 'lots/:code', element: el(<LotHoldPage />, 'lot.view') },

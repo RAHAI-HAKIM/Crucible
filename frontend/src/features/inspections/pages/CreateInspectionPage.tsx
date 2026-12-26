@@ -4,8 +4,9 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Button, ButtonLink, Callout, Field, Icon, PageHeader, Select, Skeleton } from '@/design-system';
-import { ApiErrorState, LotStatusTag, MockDataPill, RecordId, ServerTag } from '@/components';
+import { ApiErrorState, LotStatusTag, MockDataPill, RecordId, ServerTag, Illustration, type IllustrationKind } from '@/components';
 import { useAuth } from '@/features/auth';
+import { useShiftLabel } from '@/features/defects/shiftLabel';
 import { useI18n } from '@/i18n';
 import { isApiError } from '@/lib/api';
 import { useFormat } from '@/lib/format';
@@ -18,8 +19,16 @@ import { inspectionService } from '../services/inspectionService';
 import type { Eligibility } from '../types';
 
 /** F4.1 — Inspection initiation and lot selection, with dependent selections. */
+/** Picks the technical drawing for a production line from its process name (fallback: position). */
+const LINE_ART: Array<[RegExp, IllustrationKind]> = [
+  [/usin|machin|تشغيل/i, 'mill'], [/assembl|تجميع/i, 'assembly'], [/therm|heat|حرار/i, 'furnace'], [/rev[êe]t|coat|طلاء/i, 'coating'],
+];
+const lineArt = (name: string, i: number): IllustrationKind =>
+  LINE_ART.find(([re]) => re.test(name))?.[1] ?? (['mill', 'assembly', 'furnace', 'coating'] as const)[i % 4]!;
+
 export function CreateInspectionPage() {
   const { t } = useI18n();
+  const shiftLabel = useShiftLabel();
   const f = useFormat();
   const nav = useNavigate();
   const qc = useQueryClient();
@@ -125,7 +134,7 @@ export function CreateInspectionPage() {
               {({ id, describedBy, invalid }) => (
                 <Select id={id} aria-describedby={describedBy} aria-invalid={invalid || undefined} {...register('shiftId')}>
                   <option value="">{t('common.select')}</option>
-                  {ctx.data?.shifts.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                  {ctx.data?.shifts.map((x) => <option key={x.id} value={x.id}>{shiftLabel(x.name)}</option>)}
                 </Select>
               )}
             </Field>
@@ -136,13 +145,13 @@ export function CreateInspectionPage() {
               {ctx.isPending ? (
                 <Skeleton height={58} />
               ) : (
-                <div className="tiles" role="radiogroup" aria-labelledby="line-l" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}>
-                  {ctx.data?.lines.map((l) => {
+                <div className="tiles" role="radiogroup" aria-labelledby="line-l" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))' }}>
+                  {ctx.data?.lines.map((l, li) => {
                     const [a, b] = lineName(l.name);
                     const n = ctx.data?.workOrders.filter((w) => w.lineId === l.id).length ?? 0;
                     return (
-                      <button key={l.id} type="button" role="radio" aria-checked={v.lineId === l.id} className={`tile${v.lineId === l.id ? ' on' : ''}`} onClick={() => change('lineId', l.id, ['workOrder', 'lotCode', 'station'])}>
-                        <span className="ti"><Icon name="line" /></span>
+                      <button key={l.id} type="button" role="radio" aria-checked={v.lineId === l.id} className={`tile art${v.lineId === l.id ? ' on' : ''}`} onClick={() => change('lineId', l.id, ['workOrder', 'lotCode', 'station'])}>
+                        <Illustration kind={lineArt(l.name, li)} />
                         <span>
                           <b>{a}</b>
                           <small>{b ? `${b} · ` : ''}{t('ui.f4.st.wos', { n })}</small>
@@ -172,7 +181,7 @@ export function CreateInspectionPage() {
             </div>
             <Field className="s3" label={t('ui.p.col_lot')} required error={err('lotCode')} help={t('ui.f4.st.lotsHelp')}>
               {({ id, describedBy, invalid }) => (
-                <Select id={id} aria-describedby={describedBy} aria-invalid={invalid || undefined} disabled={!v.workOrder || lots.isPending} {...register('lotCode')}>
+                <Select id={id} aria-describedby={describedBy} aria-invalid={invalid || undefined} disabled={!v.workOrder || lots.isPending} {...register('lotCode')} value={v.lotCode}>
                   <option value="">{lots.isFetching ? t('states.loading') : t('ui.f4.st.selLot')}</option>
                   {lots.data?.map((l) => <option key={l.code} value={l.code}>{l.code} · {f.number(l.quantity)} · {t(`enums.lotStatus.${l.status}`)}</option>)}
                 </Select>
@@ -208,7 +217,7 @@ export function CreateInspectionPage() {
             {lot && wo && (
               <div className="s6 card" style={{ boxShadow: 'none' }}>
                 <div className="card-h" style={{ padding: '12px 16px' }}>
-                  <h3 style={{ margin: 0, fontSize: 16 }}>
+                  <h3 style={{ margin: 0, fontSize: 14 }}>
                     {t('ui.f4.st.lotRec')} · <RecordId>{lot.code}</RecordId>
                   </h3>
                   <span className="sp" />
@@ -265,7 +274,7 @@ export function CreateInspectionPage() {
                   <dt>{t('ui.p.col_inspector')}</dt>
                   <dd>{user?.name ?? '—'}</dd>
                   <dt>{t('inspections.sampling.aql')}</dt>
-                  <dd className="num">{plan.aql} · {t('inspections.sampling.level')} {plan.inspectionLevel}</dd>
+                  <dd className="num">{plan.aql ? `${plan.aql} · ${t('inspections.sampling.level')} ${plan.inspectionLevel}` : '—'}</dd>
                   <dt>{t('ui.f4.st.planCopy')}</dt>
                   <dd>
                     <span style={{ color: online ? 'var(--ok)' : 'var(--warn)' }}>
@@ -275,7 +284,7 @@ export function CreateInspectionPage() {
                 </dl>
                 <hr className="r" style={{ margin: '4px 0' }} />
                 <span className="lbl">{t('ui.p.i_chars')}</span>
-                <p className="num" style={{ margin: 0, font: '600 20px var(--f-ui)' }}>{plan.characteristicsCount}</p>
+                <p className="num" style={{ margin: 0, font: '600 22px var(--f-mono)' }}>{plan.characteristicsCount}</p>
               </>
             ) : v.lotCode && elig.data && !plan ? (
               <Callout tone="warn" title={t('ui.f4.st.noPlanT')}>{t('ui.f4.st.noPlanB')}</Callout>

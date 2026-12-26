@@ -1,20 +1,29 @@
 import { useParams } from 'react-router';
-import { Breadcrumbs, DataTable, MetricRow, PageHeader, StateBlock, Tag, type Column } from '@/design-system';
+import { Breadcrumbs, Callout, DataTable, MetricRow, PageHeader, StateBlock, Tag, type Column } from '@/design-system';
 import { ApiErrorState, IntegrationQuestion, MockDataPill, PageSkeleton, RecordId } from '@/components';
 import { useI18n } from '@/i18n';
 import { useFormat } from '@/lib/format';
-import { KpiCell } from '../components/Kpi';
+import { KpiCell, NOT_BUILT } from '../components/Kpi';
+import { keepTogether } from '../components/keepTogether';
 import { useDashboardFilters, useDrilldown } from '../hooks/useDashboard';
 import type { DrillRecord, KpiId } from '../types';
 import s from '../components/dashboard.module.css';
+
+/** Identifiers in backend row titles are isolated (<bdi>) so the text around them keeps its order in RTL. */
+const isolateIds = (s: string) =>
+  keepTogether(s).split(/((?:LOT|DEF|INS|CA|NCR|IP)-[\w-]+)/g).map((p, i) => (i % 2 ? <bdi key={i}>{p}</bdi> : p));
 
 const KPIS: KpiId[] = ['defect_rate', 'first_pass_yield', 'open_ncrs', 'capa_on_time', 'inspections_today', 'held_lots', 'overdue_actions'];
 const ROUTE: Partial<Record<DrillRecord['kind'], string>> = { defect: '/defects/', inspection: '/inspections/', lot: '/lots/' };
 
 /** F9.1 — KPI drilldown: the records behind a number, in the same scope as the dashboard. */
+
+const STATUS_ENUM: Partial<Record<DrillRecord['kind'], string>> = { inspection: 'outcome', lot: 'lotStatus', defect: 'severity' };
 export function KpiDrilldownPage() {
   const { kpi = '' } = useParams();
-  const { t } = useI18n();
+  const { t, tDynamic } = useI18n();
+  // status codes shown in the user's language; an unknown code stays as sent
+  const statusLabel = (r: DrillRecord) => (STATUS_ENUM[r.kind] ? tDynamic(`enums.${STATUS_ENUM[r.kind]}.${r.status}`, r.status) : r.status);
   const f = useFormat();
   const { filters, search } = useDashboardFilters();
   const valid = (KPIS as string[]).includes(kpi);
@@ -35,8 +44,8 @@ export function KpiDrilldownPage() {
       },
     },
     { id: 'kind', header: t('dashboard.drill.kind'), hideOnMobile: true, cell: (r) => t(`dashboard.drill.kinds.${r.kind}`) },
-    { id: 'title', header: t('dashboard.drill.title'), cell: (r) => r.title },
-    { id: 'status', header: t('dashboard.drill.status'), cell: (r) => <Tag tone={r.statusTone}>{r.status}</Tag> },
+    { id: 'title', header: t('dashboard.drill.title'), cell: (r) => isolateIds(r.title) },
+    { id: 'status', header: t('dashboard.drill.status'), cell: (r) => <Tag tone={r.statusTone}>{statusLabel(r)}</Tag> },
     { id: 'line', header: t('common.filters.line'), hideOnMobile: true, cell: (r) => r.line },
     { id: 'at', header: t('dashboard.drill.when'), align: 'end', cell: (r) => f.dateTime(r.at) },
   ];
@@ -55,11 +64,17 @@ export function KpiDrilldownPage() {
         rows={q.data.records}
         rowKey={(r) => `${r.kind}-${r.ref}`}
         rowFlag={(r) => (r.statusTone === 'bad' ? 'bad' : undefined)}
-        empty={<StateBlock title={t('dashboard.drill.empty')} description={t('common.filters.emptyHelp')} />}
+        empty={
+          NOT_BUILT[id] ? (
+            <StateBlock title={t('dashboard.states.unavailable')} description={t(`dashboard.states.${NOT_BUILT[id]}`)} />
+          ) : (
+            <StateBlock title={t('dashboard.drill.empty')} description={t('common.filters.emptyHelp')} />
+          )
+        }
       />
       <span className={s.muted}>{t('dashboard.drill.count', { n: q.data.count })}</span>
       {unlinked && <IntegrationQuestion kind="contract">{t('dashboard.drill.unlinked')}</IntegrationQuestion>}
-      {!q.data.kpiValue.definition.formulaConfirmed && <IntegrationQuestion>{t('dashboard.drill.formula')}</IntegrationQuestion>}
+      {!q.data.kpiValue.definition.formulaConfirmed && <Callout tone="warn" role="note" title={t('dashboard.def.unconfirmed')}>{t('dashboard.drill.formula')}</Callout>}
     </div>
   );
 }

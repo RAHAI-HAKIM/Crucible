@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isApiError } from '@/lib/api';
+import { ApiError, isApiError, OFFLINE_QUEUE_ENABLED } from '@/lib/api';
 import { networkStore, syncQueue, useSyncQueue } from '@/lib/offline';
 import { newIdempotencyKey } from '@/lib/utils/id';
 import type { InspectionStage } from '@/types/domain';
@@ -15,6 +15,8 @@ export const useTask = (id: string | null) =>
   useQuery({ queryKey: ['inspections', 'task', id], queryFn: () => inspectionService.getTask(id as string), enabled: !!id });
 
 export const useStartContext = () => useQuery({ queryKey: inspectionKeys.startContext, queryFn: inspectionService.startContext, staleTime: 10 * 60e3 });
+/** Schedule filter options for every inspection viewer (inspection.view), the auditor included (Stage 6.2). */
+export const useScheduleFilters = () => useQuery({ queryKey: inspectionKeys.scheduleFilters, queryFn: inspectionService.scheduleFilters, staleTime: 10 * 60e3 });
 
 export const useLotsForWorkOrder = (wo: string | undefined) =>
   useQuery({ queryKey: inspectionKeys.lots(wo ?? ''), queryFn: () => inspectionService.lotsForWorkOrder(wo as string), enabled: !!wo });
@@ -50,13 +52,21 @@ export type SaveOutcome = { kind: 'saved' } | { kind: 'queued' };
 export function useSaveResult(inspectionId: string, label: (p: SaveResultPayload) => string) {
   const qc = useQueryClient();
   return useMutation({
+    // The function itself decides online/offline (it queues offline), as useCreateDefect does. React Query's default
+    // networkMode 'online' would pause it while the browser is offline, holding the result only in memory until
+    // reconnection, so closing the tab lost it. 'always' runs it at once, so an offline result is queued immediately.
+    networkMode: 'always',
     mutationFn: async (payload: SaveResultPayload): Promise<SaveOutcome> => {
       const key = newIdempotencyKey();
       const enqueue = () => {
         syncQueue.enqueue({ id: key, kind: 'inspection.result', label: label(payload), recordRef: inspectionId, payload: { inspectionId, payload } satisfies QueuedResult });
         return { kind: 'queued' } as const;
       };
-      if (!networkStore.isOnline()) return enqueue();
+      if (!networkStore.isOnline()) {
+        // offline queue out of release scope (decision 52): fail visibly, never pretend the write is kept
+        if (!OFFLINE_QUEUE_ENABLED) throw new ApiError({ kind: 'network', status: 0, message: 'offline' });
+        return enqueue();
+      }
       try {
         const res = await inspectionService.saveResult(inspectionId, payload, key);
         qc.setQueryData<ResultsMatrix>(inspectionKeys.results(inspectionId), (old) =>
@@ -73,7 +83,7 @@ export function useSaveResult(inspectionId: string, label: (p: SaveResultPayload
         );
         return { kind: 'saved' };
       } catch (e) {
-        if (isApiError(e) && e.kind === 'network') return enqueue();
+        if (isApiError(e) && e.kind === 'network' && OFFLINE_QUEUE_ENABLED) return enqueue();
         throw e;
       }
     },

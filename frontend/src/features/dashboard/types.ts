@@ -86,13 +86,10 @@ export interface AttentionResponse {
   criticalDefects: Array<{ ref: string; title: string; lotCode: string | null; detectedAt: string }>;
 }
 
-export interface CapaStatusResponse {
-  status: MetricStatus;
-  open: number;
-  dueSoon: number;
-  overdue: number;
-  completedOnTime: number;
-}
+/** NO_DATA (e.g. before CAPA exists) carries null counts, never zeros. */
+export type CapaStatusResponse =
+  | { status: 'NO_DATA'; open: null; dueSoon: null; overdue: null; completedOnTime: null }
+  | { status: 'OK' | 'INSUFFICIENT_DATA'; open: number; dueSoon: number; overdue: number; completedOnTime: number };
 
 export interface RecentInspection {
   id: string;

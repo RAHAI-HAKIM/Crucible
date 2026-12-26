@@ -7,7 +7,7 @@ import {
   Select, Tabs, Tag, Textarea, TileGrid, useToast,
 } from '@/design-system';
 import {
-  ApiErrorState, AuditTimeline, DefectStatusTag, HoldBanner, IntegrationQuestion, Measure, MockDataPill, OutcomeTag, PageSkeleton, PermissionDenied, RecordId,
+  ApiErrorState, AuditTimeline, DefectStatusTag, HoldBanner, Measure, MockDataPill, OutcomeTag, PageSkeleton, PermissionDenied, RecordId,
   RecurrenceTag, SeverityBadge, SourceTag, ToleranceScale, TriageTag,
 } from '@/components';
 import { useI18n } from '@/i18n';
@@ -22,6 +22,7 @@ import {
 import { usePhotoUploads } from '../hooks/usePhotoUploads';
 import { ncrSchema, triageSchema, type NcrForm, type TriageForm } from '../schemas/defectSchemas';
 import type { Attachment, DefectDetail, Recurrence } from '../types';
+import { useShiftLabel } from '../shiftLabel';
 
 type Tab = 'overview' | 'evidence' | 'triage' | 'ncr' | 'related' | 'history';
 const RECURRENCE: Recurrence[] = ['NOT_ASSESSED', 'NONE', 'POSSIBLE', 'CONFIRMED'];
@@ -51,6 +52,7 @@ function ConflictNotice({ error, onReload }: { error: unknown; onReload: () => v
 
 function DefectRecord({ d, refetch, refetching }: { d: DefectDetail; refetch: () => void; refetching: boolean }) {
   const { t } = useI18n();
+  const shiftLabel = useShiftLabel();
   const f = useFormat();
   const [tab, setTab] = useState<Tab>('overview');
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -129,10 +131,10 @@ function DefectRecord({ d, refetch, refetching }: { d: DefectDetail; refetch: ()
                 { label: t('defects.report.f.code'), value: <RecordId>{d.code}</RecordId> },
                 { label: t('defects.report.f.quantity'), value: f.number(d.quantity) },
                 { label: t('defects.filters.category'), value: d.category?.name ?? t('defects.unclassified') },
-                { label: t('defects.cols.lot'), value: d.lot ? <RecordId to={`/lots/${d.lot.code}`}>{d.lot.code}</RecordId> : '—' },
+                { label: t('defects.cols.lot'), value: d.lot ? <RecordId to={`/lots/${d.lot.code}`} touch>{d.lot.code}</RecordId> : '—' },
                 { label: t('defects.report.f.product'), value: d.product.name },
                 { label: t('common.filters.line'), value: `${d.line.name} · ${d.station}` },
-                { label: t('common.filters.shift'), value: d.shift.name },
+                { label: t('common.filters.shift'), value: shiftLabel(d.shift.name) },
                 { label: t('defects.detail.detected'), value: f.dateTimeFull(d.detectedAt) },
                 { label: t('defects.detail.reporter'), value: d.reportedBy.name },
                 { label: t('defects.detail.ncr'), value: d.ncrRef ? <RecordId>{d.ncrRef}</RecordId> : '—' },
@@ -188,7 +190,7 @@ function Overview({ d }: { d: DefectDetail }) {
         {d.location && <p className="muted">{t('defects.detail.location', { zone: d.location.label })}</p>}
       </Section>
       {ic && (
-        <Section no="02" title={t('defects.detail.fromInspection')} aside={<RecordId to={`/inspections/${ic.inspectionId}`}>{ic.inspectionId}</RecordId>}>
+        <Section no="02" title={t('defects.detail.fromInspection')} aside={<RecordId to={`/inspections/${ic.inspectionId}`} touch>{ic.inspectionId}</RecordId>}>
           <div className="grid" style={{ gap: 'var(--sp-3)' }}>
             <KeyValue
               items={[
@@ -207,24 +209,26 @@ function Overview({ d }: { d: DefectDetail }) {
         </Section>
       )}
       <Section no={ic ? '03' : '02'} title={t('defects.detail.reportedVsClassified')}>
-        <table className="tb">
-          <caption className="visually-hidden">{t('defects.detail.reportedVsClassified')}</caption>
-          <thead>
-            <tr><th scope="col">{t('defects.detail.field')}</th><th scope="col">{t('defects.detail.reported')}</th><th scope="col">{t('defects.detail.classified')}</th></tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => {
-              const changed = r.after != null && r.after !== r.before;
-              return (
-                <tr key={r.k} className={changed ? 'on' : undefined}>
-                  <th scope="row">{r.k}</th>
-                  <td>{r.before}</td>
-                  <td>{r.after ?? <span className="muted">{t('defects.detail.awaitingTriage')}</span>}{changed && <span className="visually-hidden"> ({t('defects.detail.changed')})</span>}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="tbl-w">
+          <table className="tb">
+            <caption className="visually-hidden">{t('defects.detail.reportedVsClassified')}</caption>
+            <thead>
+              <tr><th scope="col">{t('defects.detail.field')}</th><th scope="col">{t('defects.detail.reported')}</th><th scope="col">{t('defects.detail.classified')}</th></tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const changed = r.after != null && r.after !== r.before;
+                return (
+                  <tr key={r.k} className={changed ? 'on' : undefined}>
+                    <th scope="row">{r.k}</th>
+                    <td>{r.before}</td>
+                    <td>{r.after ?? <span className="muted">{t('defects.detail.awaitingTriage')}</span>}{changed && <span className="visually-hidden"> ({t('defects.detail.changed')})</span>}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
         {cls && <p className="muted">{t('defects.detail.classifiedBy', { by: cls.by, at: f.dateTimeFull(cls.at) })}{cls.note ? ` — “${cls.note}”` : ''}</p>}
       </Section>
     </div>
@@ -290,7 +294,7 @@ function Evidence({ d }: { d: DefectDetail }) {
             </div>
           </Panel>
         )}
-        <IntegrationQuestion>{t('defects.detail.evidenceDecision')}</IntegrationQuestion>
+        <p className="help" style={{ margin: 0 }}>{t('defects.detail.evidenceKept')}</p>
       </div>
       <Modal open={!!open} onClose={() => setOpen(null)} title={open?.name ?? ''} description={open ? `${open.uploadedBy} · ${f.dateTimeFull(open.uploadedAt)}` : undefined} closeLabel={t('common.actions.close')} wide>
         {open && <img src={open.url} alt={t('defects.photos.alt', { name: open.name })} style={{ width: '100%', maxHeight: '70vh', objectFit: 'contain', display: 'block' }} />}
@@ -414,7 +418,6 @@ function Triage({ d, onReload, onReject }: { d: DefectDetail; onReload: () => vo
           {d.allowedActions.canReject && <Button type="button" variant="dangerOutline" onClick={onReject}>{t('defects.detail.reject')}</Button>}
           <span className="muted ml-auto">{t('defects.detail.versionNote', { v: d.version })}</span>
         </div>
-        <IntegrationQuestion>{t('defects.detail.triageDecision')}</IntegrationQuestion>
       </form>
     </Section>
   );
@@ -440,7 +443,6 @@ function Ncr({ d, onInitiate }: { d: DefectDetail; onInitiate: () => void }) {
           <div className="row">
             <Button disabled title={t('common.notConnected')}>{t('defects.detail.openNcr')} · {t('common.notConnectedShort')}</Button>
           </div>
-          <IntegrationQuestion>{t('defects.detail.ncrStatusDecision')}</IntegrationQuestion>
         </div>
       ) : d.allowedActions.canInitiateNcr ? (
         <Callout tone="info" title={t('defects.detail.noNcr')} action={<Button variant="brand" onClick={onInitiate}>{t('defects.detail.initiateNcr')}</Button>}>
@@ -525,8 +527,8 @@ function Related({ d }: { d: DefectDetail }) {
         {d.related.inspections.length ? (
           <div className="grid" style={{ gap: 0 }}>
             {d.related.inspections.map((i) => (
-              <div key={i.id}>
-                <RecordId to={`/inspections/${i.id}`}>{i.id}</RecordId>
+              <div key={i.id} className="rel-row">
+                <RecordId to={`/inspections/${i.id}`} touch>{i.id}</RecordId>
                 <OutcomeTag outcome={i.outcome as InspectionOutcome} />
                 <span className="muted ml-auto">{f.dateTime(i.at)}</span>
               </div>
@@ -540,8 +542,8 @@ function Related({ d }: { d: DefectDetail }) {
         {d.related.defects.length ? (
           <div className="grid" style={{ gap: 0 }}>
             {d.related.defects.map((x) => (
-              <div key={x.ref}>
-                <RecordId to={`/defects/${x.ref}`}>{x.ref}</RecordId>
+              <div key={x.ref} className="rel-row">
+                <RecordId to={`/defects/${x.ref}`} touch>{x.ref}</RecordId>
                 <span>{x.title}</span>
                 <SeverityBadge severity={x.severity} />
                 <DefectStatusTag status={x.status} />
@@ -552,7 +554,6 @@ function Related({ d }: { d: DefectDetail }) {
         ) : (
           <p className="muted">{t('defects.detail.noRelatedDefects')}</p>
         )}
-        <IntegrationQuestion>{t('defects.detail.recurrenceDecision')}</IntegrationQuestion>
       </Section>
     </div>
   );

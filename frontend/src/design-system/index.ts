@@ -20,3 +20,4 @@ export { buttonClass } from './button/Button';
 export type { Crumb, Fact, StepItem, TabItem, KeyValueItem } from './layout/Layout';
 export { MetricCell, MetricRow, Delta, BigNumber, Timeline, AttachmentTile, EmptyTile, TileGrid } from './data/Data';
 export type { TimelineEvent, AttachmentStatus, MetricTone } from './data/Data';
+export { SplitText } from './layout/SplitText';

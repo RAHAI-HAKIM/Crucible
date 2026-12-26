@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ButtonLink, Callout, Icon, PageHeader, Section, StateBlock } from '@/design-system';
-import { ApiErrorState, IntegrationQuestion, MockDataPill, PageSkeleton, RecordId } from '@/components';
+import { ApiErrorState, MockDataPill, PageSkeleton, RecordId } from '@/components';
 import { useI18n } from '@/i18n';
 import { useFormat } from '@/lib/format';
 import { InspectionContextBar, InspectionStepper } from '../components/InspectionChrome';
@@ -42,7 +42,7 @@ export function ResultsMatrixPage() {
         eyebrow={t('ui.p.i_eyebrow')}
         title={t('ui.f4.mx.t')}
         title2={t('ui.f4.mx.t2')}
-        meta={<><MockDataPill />{!editable && <span className="muted" style={{ fontSize: 16 }}>{t('inspections.matrix.readOnly')}</span>}</>}
+        meta={<><MockDataPill />{!editable && <span className="muted" style={{ fontSize: 12 }}>{t('inspections.matrix.readOnly')}</span>}</>}
         actions={
           editable && (
             <>
@@ -73,7 +73,7 @@ export function ResultsMatrixPage() {
           ))}
         </div>
         <span className="sp" style={{ flex: 1 }} />
-        {editable && <span className="muted" style={{ fontSize: 16 }}>{t('ui.f4.mx.sel')}</span>}
+        {editable && <span className="muted" style={{ fontSize: 12 }}>{t('ui.f4.mx.sel')}</span>}
       </div>
       {units.length === 0 ? (
         <div className="card"><StateBlock title={t('inspections.matrix.empty')} description={t('common.filters.emptyHelp')} /></div>
@@ -103,7 +103,7 @@ export function ResultsMatrixPage() {
                   return (
                     <tr key={u.unit} className={u.state === 'FAIL' ? 'crit' : undefined} style={{ cursor: 'default' }}>
                       <td className="mono"><b>{pad2(u.unit)}</b></td>
-                      <td className="mono" style={{ fontSize: 16 }}>{u.serial ?? <span className="muted">—</span>}</td>
+                      <td className="mono" style={{ fontSize: 12 }}>{u.serial ?? <span className="muted">—</span>}</td>
                       {u.results.map((r, k) => {
                         const c = chars[k]!;
                         const cls = r.result === 'FAIL' ? 'bad' : r.result === 'PASS' ? 'ok' : r.result === 'NOT_MEASURED' ? 'warn' : '';
@@ -140,7 +140,7 @@ export function ResultsMatrixPage() {
         </div>
       )}
       <div className="grid sampg" style={{ gridTemplateColumns: 'minmax(0,1.3fr) minmax(0,1fr)', marginTop: 16, alignItems: 'start' }}>
-        <Section flush no="A" title={t('ui.f4.mx.corr')} aside={<span className="mono muted" style={{ fontSize: 16 }}>{corrections.length}</span>}>
+        <Section flush no="A" title={t('ui.f4.mx.corr')} aside={<span className="mono muted" style={{ fontSize: 12 }}>{corrections.length}</span>}>
           {corrections.length ? (
             <ul className="feed tl">
               {corrections.map((c, k) => (
@@ -158,7 +158,6 @@ export function ResultsMatrixPage() {
             <p className="help" style={{ margin: 0 }}>{t('ui.f4.mx.noCorr')}</p>
           )}
         </Section>
-        <IntegrationQuestion>{t('inspections.matrix.openDecision')}</IntegrationQuestion>
       </div>
     </>
   );

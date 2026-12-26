@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Callout, ConfirmDialog, DataTable, Icon, PageHeader, StateBlock, Tag, type Column, type IconName } from '@/design-system';
-import { IntegrationQuestion, RecordId } from '@/components';
+import { RecordId } from '@/components';
 import { useI18n } from '@/i18n';
 import { useFormat } from '@/lib/format';
 import { syncQueue, useConnectivityState, useNetwork, useSyncQueue, type ConnectivityState, type SyncItem } from '@/lib/offline';
@@ -19,7 +19,7 @@ export function SyncCenterPage() {
   const f = useFormat();
   const { online } = useNetwork();
   const { state } = useConnectivityState();
-  const { items, pending, failed } = useSyncQueue();
+  const { items, pending, failed, othersWaiting } = useSyncQueue();
   const [discard, setDiscard] = useState<SyncItem | null>(null);
   const tone = (st: SyncItem['status']) => (st === 'synced' ? 'ok' : st === 'failed' || st === 'conflict' ? 'bad' : st === 'syncing' ? 'info' : 'warn');
   const latest = (xs: Array<string | null | undefined>) => xs.filter((x): x is string => !!x).sort().at(-1);
@@ -73,11 +73,13 @@ export function SyncCenterPage() {
             )}
           </div>
           {failed.length > 0 && <Callout tone="bad" title={t('sync.failedTitle', { n: failed.length })}>{t('sync.failedBody')}</Callout>}
+          {/* Stage 6.2: another session's items are shown only as a count (no owner, time, label or value) */}
+          {othersWaiting > 0 && <Callout tone="info">{t('sync.othersWaiting', { n: othersWaiting })}</Callout>}
           <div className="card">
             <div className="card-h">
               <h2 className="h"><span className="n">01</span>{t('ui.p.o_queue')}</h2>
               <span className="sp" />
-              <span className="mono muted" style={{ fontSize: 16 }}>{t('ui.f4.sy.device')} · {t('sync.counts', { pending: pending.length, failed: failed.length })}</span>
+              <span className="mono muted" style={{ fontSize: 12 }}>{t('ui.f4.sy.device')} · {t('sync.counts', { pending: pending.length, failed: failed.length })}</span>
             </div>
             {items.length === 0 ? (
               <StateBlock icon={<Icon name="cloudok" size={26} />} title={t('sync.emptyTitle')} description={t('sync.emptyBody')} />
@@ -103,7 +105,6 @@ export function SyncCenterPage() {
               ))}
             </div>
           </div>
-          <IntegrationQuestion>{t('sync.openDecision')}</IntegrationQuestion>
         </div>
       </div>
       <ConfirmDialog

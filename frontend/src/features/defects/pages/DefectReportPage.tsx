@@ -1,11 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { OFFLINE_QUEUE_ENABLED } from '@/lib/api/config';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useBlocker, useNavigate, useSearchParams } from 'react-router';
 import {
   Button, Callout, ConfirmDialog, Field, Input, Modal, NumberStepper, PageHeader, RadioCards, Icon, Select, Tag, Textarea,
 } from '@/design-system';
 import { ApiErrorState, IntegrationQuestion, Measure, MockDataPill, PageSkeleton, RecordId, SeverityBadge } from '@/components';
+import { useAuth } from '@/features/auth';
 import { useI18n, type MessageKey } from '@/i18n';
 import { isApiError } from '@/lib/api';
 import { useFormat } from '@/lib/format';
@@ -16,14 +19,37 @@ import { PhotoUploader } from '../components/PhotoUploader';
 import { ZoneMap } from '../components/ZoneMap';
 import { useCreateDefect, useDefectCatalogue, useDefectInspectionContext } from '../hooks/useDefectQueries';
 import { usePhotoUploads } from '../hooks/usePhotoUploads';
+import { useShiftLabel } from '../shiftLabel';
+import { readLastSelection, saveLastSelection } from '../services/lastSelection';
+import { defectKeys, defectService } from '../services/defectService';
 import { makeDefectReportSchema, nowLocalInput, type DefectReportForm } from '../schemas/defectSchemas';
-import type { CreateDefectPayload, DefectCatalogue, DefectInspectionContext } from '../types';
+import type { CreateDefectPayload, DefectCatalogue, DefectInspectionContext, ShiftOrigin } from '../types';
 
-type Origin = 'inherited' | 'default' | 'entered';
+type Origin = 'inherited' | 'default' | 'entered' | 'remembered' | 'timeDefault';
 type FieldName = keyof DefectReportForm;
 
+/** The longest the form waits for the shift lookup before treating the shift as unverified (approved, 3 s). */
+export const SHIFT_LOOKUP_LIMIT_MS = 3000;
+/** Pause after a line or time change before asking, so typing a time does not send one request per keystroke. */
+const SHIFT_LOOKUP_DEBOUNCE_MS = 300;
+
+/**
+ * State of the decision 35 lookup for one (line, detection time) key. `unverified`: failed, offline or over the
+ * limit; the reporter chooses. `done`: the server answered (`shiftId` null when no single shift applies).
+ */
+const shiftOriginOf = (o: string | undefined): { shiftOrigin?: ShiftOrigin } =>
+  o === 'timeDefault' ? { shiftOrigin: 'DEFAULT' } : o === 'entered' ? { shiftOrigin: 'MANUAL' } : {};
+// NF5 stage 2b-3 (Q5): no covering shift and several covering shifts have their own messages
+type ShiftNotice = 'noneCovers' | 'severalCover' | 'unverified';
+type ShiftLookup =
+  | { status: 'idle' }
+  | { status: 'pending'; key: string }
+  | { status: 'done'; key: string; shiftId: string | null; covering: number }
+  | { status: 'unverified'; key: string };
+
+// detectedAt is filled when the form opens (NF5 stage 1): a module-level "now" would be the time the bundle loaded.
 const EMPTY: DefectReportForm = {
-  source: 'ROUTINE_OPERATION', lotCode: '', lineId: '', station: '', shiftId: '', detectedAt: nowLocalInput(), code: '', title: '', description: '',
+  source: 'ROUTINE_OPERATION', lotCode: '', lineId: '', station: '', shiftId: '', detectedAt: '', code: '', title: '', description: '',
   suggestedCategoryId: '', severity: undefined as unknown as Severity, quantity: 1, locationZoneId: '',
 };
 
@@ -56,6 +82,7 @@ export function DefectReportPage() {
 
 function ReportForm({ catalogue, context }: { catalogue: DefectCatalogue; context: DefectInspectionContext | null }) {
   const { t, tDynamic } = useI18n();
+  const shiftLabel = useShiftLabel();
   const f = useFormat();
   const nav = useNavigate();
   const { online } = useNetwork();
@@ -65,8 +92,12 @@ function ReportForm({ catalogue, context }: { catalogue: DefectCatalogue; contex
   const photos = usePhotoUploads(catalogue.policy);
   const schema = useMemo(() => makeDefectReportSchema(catalogue.policy), [catalogue.policy]);
 
+  const { user } = useAuth();
+  // C3: last valid line, station and shift of this user's routine reports (empty when nothing valid is stored)
+  const [remembered] = useState(() => (context ? {} : readLastSelection(user?.id, user?.site.id, catalogue)));
   const proposed = context?.proposedCode ? catalogue.codes.find((c) => c.code === context.proposedCode) : undefined;
-  const initial: DefectReportForm = context
+  // computed once, when the form opens: the detection time is "now" at that moment
+  const [initial] = useState<DefectReportForm>(() => context
     ? {
         ...EMPTY,
         source: 'INSPECTION',
@@ -80,12 +111,19 @@ function ReportForm({ catalogue, context }: { catalogue: DefectCatalogue; contex
         suggestedCategoryId: proposed?.categoryId ?? '',
         severity: proposed?.defaultSeverity ?? EMPTY.severity,
       }
-    : EMPTY;
+    // A remembered shift is never selected by itself (NF5 stage 1): the time-based default takes precedence, and
+    // when there is none the remembered shift is only shown as a hint.
+    : { ...EMPTY, detectedAt: nowLocalInput(), lineId: remembered.lineId ?? '', station: remembered.station ?? '', shiftId: '' });
 
   const [origin, setOrigin] = useState<Partial<Record<FieldName, Origin>>>(() =>
     context
       ? { lotCode: 'inherited', lineId: 'inherited', station: 'inherited', shiftId: 'inherited', detectedAt: 'inherited', quantity: 'default', ...(proposed ? { code: 'default', title: 'default', suggestedCategoryId: 'default', severity: 'default' } : {}) }
-      : { detectedAt: 'default', quantity: 'default' },
+      : {
+          detectedAt: 'default',
+          quantity: 'default',
+          ...(remembered.lineId ? { lineId: 'remembered' as const } : {}),
+          ...(remembered.station ? { station: 'remembered' as const } : {}),
+        },
   );
 
   const form = useForm<DefectReportForm>({ resolver: zodResolver(schema), defaultValues: initial, mode: 'onTouched' });
@@ -94,12 +132,112 @@ function ReportForm({ catalogue, context }: { catalogue: DefectCatalogue; contex
   const create = useCreateDefect((p) => `${p.code} · ${p.title}${p.lotCode ? ` · ${p.lotCode}` : ''}`);
   const dirty = formState.isDirty || photos.items.length > 0;
 
+  // Decision 35: on a routine report, the shift defaults to the one the server finds active at the detection time on
+  // the chosen line (the F4 shift-at-time rule; nothing is computed here). The line fixes the site, so the answer is
+  // always for the line's own site; no line is ever inferred. NF5 stage 1:
+  //  · one lookup per (line, detection time) key; an answer for an older key is ignored (no stale overwrite);
+  //  · a lookup that fails, is offline or takes over SHIFT_LOOKUP_LIMIT_MS leaves the shift for the reporter;
+  //  · a shift the reporter chose is never replaced; a disagreeing answer is only shown as a notice;
+  //  · a time default that no longer applies is cleared, with a notice;
+  //  · nothing changes while the review is open (its payload is frozen).
+  const originRef = useRef(origin);
+  originRef.current = origin;
+  const [lookup, setLookup] = useState<ShiftLookup>({ status: 'idle' });
+  const [shiftNotice, setShiftNotice] = useState<ShiftNotice | null>(null);
+  const lookupKeyRef = useRef<string | null>(null);
+  const reviewRef = useRef(false);
+  reviewRef.current = review;
+  // the lookup state as last rendered: an answer is reused only when it is the one on screen for this exact key
+  const lookupRef = useRef(lookup);
+  lookupRef.current = lookup;
+  const prevKeyRef = useRef<string | null>(null);
+  // a Review tap made while the shift was being checked; cancelled when the line or the time changes
+  const [reviewWanted, setReviewWanted] = useState(false);
+  useEffect(() => {
+    if (context || review) return;
+    const at = v.detectedAt ? new Date(v.detectedAt) : null;
+    const valid = !!v.lineId && !!at && !Number.isNaN(at.getTime());
+    const key = valid ? `${v.lineId}|${at.toISOString()}` : null;
+    lookupKeyRef.current = key;
+    // the reporter changed the line or the time: a Review asked for the earlier values must not open by itself
+    if (prevKeyRef.current !== key) setReviewWanted(false);
+    prevKeyRef.current = key;
+    const clearDefault = (notice: ShiftNotice | null) => {
+      if (originRef.current.shiftId !== 'timeDefault') return;
+      setValue('shiftId', '');
+      setOrigin((o) => ({ ...o, shiftId: undefined }));
+      setShiftNotice(notice);
+    };
+    if (!key || !at) {
+      setLookup({ status: 'idle' });
+      clearDefault(null);
+      return;
+    }
+    // Already answered for this very key and shown as such (leaving the review, a connection change): keep it.
+    // Any other state (pending or unverified for this or another key) is asked again, so the state on screen always
+    // belongs to the current key and always ends within the limit.
+    const shown = lookupRef.current;
+    if (shown.status === 'done' && shown.key === key) return;
+    if (!online) {
+      setLookup({ status: 'unverified', key });
+      clearDefault('unverified');
+      return;
+    }
+    setLookup({ status: 'pending', key });
+    const current = () => lookupKeyRef.current === key && !reviewRef.current;
+    let live = true;
+    const limit = window.setTimeout(() => {
+      if (!live || !current()) return;
+      live = false;
+      setLookup({ status: 'unverified', key });
+      clearDefault('unverified');
+    }, SHIFT_LOOKUP_LIMIT_MS);
+    const ask = window.setTimeout(() => {
+      defectService
+        .shiftAt(v.lineId as string, at.toISOString())
+        .then((r) => {
+          if (!live || !current()) return; // stale, timed out, or the review opened meanwhile
+          live = false;
+          window.clearTimeout(limit);
+          // an answer that is not for this line's site, or whose shift is not among its candidates, is not trusted
+          const lineSite = catalogue.lines.find((l) => l.id === v.lineId)?.siteId;
+          const candidates = Array.isArray(r.candidates) ? r.candidates : [];
+          if (r.siteId !== lineSite || (r.shiftId && !candidates.includes(r.shiftId))) {
+            setLookup({ status: 'unverified', key });
+            clearDefault('unverified');
+            return;
+          }
+          const shiftId = r.shiftId && catalogue.shifts.some((x) => x.id === r.shiftId && x.siteId === lineSite) ? r.shiftId : null;
+          setLookup({ status: 'done', key, shiftId, covering: candidates.length });
+          if (originRef.current.shiftId === 'entered') return; // the reporter's choice stands
+          if (shiftId) {
+            setValue('shiftId', shiftId, { shouldValidate: formState.isSubmitted });
+            setOrigin((x) => ({ ...x, shiftId: 'timeDefault' }));
+            setShiftNotice(null);
+          } else clearDefault(candidates.length > 1 ? 'severalCover' : 'noneCovers');
+        })
+        .catch(() => {
+          if (!live || !current()) return;
+          live = false;
+          window.clearTimeout(limit);
+          setLookup({ status: 'unverified', key });
+          clearDefault('unverified');
+        });
+    }, SHIFT_LOOKUP_DEBOUNCE_MS);
+    return () => {
+      live = false;
+      window.clearTimeout(ask);
+      window.clearTimeout(limit);
+    };
+  }, [context, v.lineId, v.detectedAt, review, online]); // the rest is read through refs
+
   const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && !done && currentLocation.pathname !== nextLocation.pathname);
 
   const entered = (n: FieldName) => setOrigin((o) => ({ ...o, [n]: 'entered' }));
   const err = (n: FieldName) => {
     const m = formState.errors[n]?.message;
-    return m ? tDynamic(`defects.errors.${m}`, t('common.validation.required'), { mb: catalogue.policy.maxPhotoMb }) : undefined;
+    // NF5 stage 2b-5 (Q8): a code without its own message is "not accepted", never "Required"
+    return m ? tDynamic(`defects.errors.${m}`, t('defects.errors.invalid'), { mb: catalogue.policy.maxPhotoMb }) : undefined;
   };
   const originTag = (n: FieldName) => {
     const o = origin[n] ?? 'entered';
@@ -129,10 +267,31 @@ function ReportForm({ catalogue, context }: { catalogue: DefectCatalogue; contex
   const codes = context ? catalogue.codes.filter((c) => c.characteristicIds.includes(context.characteristic.id)) : [];
   const otherCodes = catalogue.codes.filter((c) => !codes.includes(c));
   const stations = v.lineId ? catalogue.stations[v.lineId] ?? [] : [];
+  // NF5 stage 2b (decision 36): the shifts offered are those of the chosen line's site. A multi-site user chooses
+  // the line first (the shift is disabled until then); a single-site user sees the site's shifts before a line, as
+  // before. A shift already selected that is not offered (another site, or no line yet) stays selected and visible
+  // as a disabled option labelled with its site: it is never replaced, and Review is refused while it is of
+  // another site than the line's.
+  const multiSite = catalogue.sites.length > 1;
+  const lineSiteId = catalogue.lines.find((l) => l.id === v.lineId)?.siteId;
+  const siteShifts = lineSiteId ? catalogue.shifts.filter((x) => x.siteId === lineSiteId) : multiSite ? [] : catalogue.shifts;
+  const siteName = (id?: string) => catalogue.sites.find((x) => x.id === id)?.name ?? '';
+  const selectedShift = catalogue.shifts.find((x) => x.id === v.shiftId);
+  const shownOnlyShift = selectedShift && !siteShifts.some((x) => x.id === selectedShift.id) ? selectedShift : undefined;
+  const isCrossSite = (d: Partial<Pick<DefectReportForm, 'lineId' | 'shiftId'>>) => {
+    if (context) return false;
+    const ln = catalogue.lines.find((l) => l.id === d.lineId);
+    const sh = catalogue.shifts.find((x) => x.id === d.shiftId);
+    return !!ln && !!sh && sh.siteId !== ln.siteId;
+  };
+  const crossSite = isCrossSite(v);
+  // Any cross-site shift blocks Review, so it is always explained. A time default of the previous line's site is
+  // replaced or cleared by the lookup for the new line (decision 35): while that lookup runs, the message says so.
+  const crossSitePending = crossSite && origin.shiftId === 'timeDefault' && lookup.status === 'pending';
+  const crossSiteError = crossSite && selectedShift
+    ? t(crossSitePending ? 'defects.errors.shiftOtherSitePending' : 'defects.errors.shiftOtherSite', { site: siteName(selectedShift.siteId) })
+    : undefined;
   const lineName = catalogue.lines.find((l) => l.id === v.lineId)?.name ?? '—';
-  const shiftName = catalogue.shifts.find((l) => l.id === v.shiftId)?.name ?? '—';
-  const catName = catalogue.categories.find((l) => l.id === v.suggestedCategoryId)?.name;
-  const zoneName = catalogue.partZones.find((z) => z.id === v.locationZoneId)?.name;
   const willHold = v.severity === 'CRITICAL' && !!v.lotCode && catalogue.policy.criticalAutoHold;
   const localPhotos = photos.items.filter((p) => p.status === 'local').length;
 
@@ -154,18 +313,62 @@ function ReportForm({ catalogue, context }: { catalogue: DefectCatalogue; contex
     quantity: d.quantity,
     locationZoneId: d.locationZoneId || null,
     attachmentIds: photos.attachmentIds,
+    // NF5 stage 2b-4 (Q6, decision 36): how the shift was set, routine reports only. DEFAULT: the time default,
+    // untouched. MANUAL: chosen by the reporter (also re-choosing the default or choosing the remembered hint).
+    // Otherwise omitted; never sent on an inspection-linked report.
+    ...(context ? {} : shiftOriginOf(originRef.current.shiftId)),
   });
 
-  const submit = handleSubmit(() => setReview(true));
+  // The review shows, and submits, one payload frozen when it opens (NF5 stage 1).
+  const [frozen, setFrozen] = useState<CreateDefectPayload | null>(null);
+  const validateAndFreeze = handleSubmit(() => {
+    setFrozen(toPayload(form.getValues()));
+    setReview(true);
+  });
+  // A shift of another site than the line's is refused before anything is frozen: no review, no POST, no queue entry.
+  const submit = async () => {
+    if (isCrossSite(form.getValues())) {
+      form.setFocus('shiftId');
+      return;
+    }
+    await validateAndFreeze();
+  };
+  const lookupPending = !context && lookup.status === 'pending';
+  // Review asked while the shift is being checked: wait for the answer (at most SHIFT_LOOKUP_LIMIT_MS), then validate.
+  const requestReview = () => {
+    setRefusal(null);
+    if (lookupPending) setReviewWanted(true);
+    else void submit();
+  };
+  useEffect(() => {
+    if (reviewWanted && !lookupPending) {
+      setReviewWanted(false);
+      void submit();
+    }
+  }, [reviewWanted, lookupPending]); // submit is recreated each render; it reads the current form values
+  const closeReview = () => {
+    setReview(false);
+    setFrozen(null);
+  };
+  const changeShift = () => {
+    closeReview();
+    // after the dialog has closed and returned focus, move it to the shift field; every value is kept
+    window.setTimeout(() => form.setFocus('shiftId'), 0);
+  };
 
+  // NF5 stage 2b-5: server refusals that no visible field can show (Q7 inspection mismatch, Q8 submitRefused)
+  const [refusal, setRefusal] = useState<'mismatch' | 'submitRefused' | null>(null);
+  const qc = useQueryClient();
   const confirm = () => {
-    const payload = toPayload(form.getValues());
+    const payload = frozen;
+    if (!payload) return;
     create.mutate(
       { payload, key },
       {
         onSuccess: (o) => {
+          if (!context && user) saveLastSelection(user.id, { siteId: user.site.id, lineId: payload.lineId, station: payload.station, shiftId: payload.shiftId });
           setDone(true);
-          setReview(false);
+          closeReview();
           // navigate on next tick so the blocker sees `done`
           queueMicrotask(() =>
             o.kind === 'created'
@@ -175,10 +378,27 @@ function ReportForm({ catalogue, context }: { catalogue: DefectCatalogue; contex
         },
         onError: (e) => {
           if (isApiError(e) && e.kind === 'validation') {
-            setReview(false);
+            closeReview();
+            let next: 'mismatch' | 'submitRefused' | null = null;
             Object.entries(e.fieldErrors).forEach(([field, codes]) => {
-              if (field in EMPTY) setError(field as FieldName, { message: codes[0] ?? 'required' });
+              const raw = codes[0] ?? 'invalid';
+              // the inspection's line, station, shift or lot changed after the form opened: nothing is substituted,
+              // the reporter reopens the inspection or refreshes the page (Q7)
+              if (raw === 'mismatch') { next = 'mismatch'; return; }
+              // specific messages for the refusals the form can explain (Q8)
+              const code =
+                field === 'shiftId' && raw === 'invalid_choice' ? 'shiftNotForLine' // e.g. a stale catalogue
+                : field === 'lineId' && raw === 'invalid_choice' ? 'lineNotAvailable'
+                : field === 'station' && raw === 'invalid_choice' ? 'stationNotForLine'
+                : field === 'lotCode' && raw === 'not_found' ? 'lotNotFound'
+                : raw;
+              // the line is no longer available to this user (inactive site or line): refresh the lists
+              if (code === 'lineNotAvailable') void qc.invalidateQueries({ queryKey: defectKeys.catalogue });
+              const shown = field in EMPTY && !(context && ['lineId', 'station', 'shiftId'].includes(field));
+              if (shown) setError(field as FieldName, { message: code });
+              else if (!next) next = 'submitRefused';
             });
+            setRefusal(next);
           }
         },
       },
@@ -189,22 +409,41 @@ function ReportForm({ catalogue, context }: { catalogue: DefectCatalogue; contex
     if (blocker.state === 'blocked' && (done || !dirty)) blocker.proceed();
   }, [blocker, done, dirty]);
 
-  const reviewRows: Array<{ label: string; value: ReactNode; n?: FieldName }> = [
-    { label: t('defects.report.f.source'), value: t(`enums.source.${v.source ?? 'ROUTINE_OPERATION'}`) },
-    ...(context ? [{ label: t('defects.report.f.inspection'), value: `${context.inspectionId} · ${t('defects.report.unitN', { n: context.unit })} · ${context.characteristic.code}` }] : []),
-    { label: t('defects.report.f.lot'), value: v.lotCode || '—', n: 'lotCode' },
-    { label: t('common.filters.line'), value: lineName, n: 'lineId' },
-    { label: t('defects.report.f.station'), value: v.station || '—', n: 'station' },
-    { label: t('common.filters.shift'), value: shiftName, n: 'shiftId' },
-    { label: t('defects.report.f.detectedAt'), value: v.detectedAt ? f.dateTimeFull(new Date(v.detectedAt).toISOString()) : '—', n: 'detectedAt' },
-    { label: t('defects.report.f.code'), value: v.code || '—', n: 'code' },
-    { label: t('defects.report.f.title'), value: v.title || '—', n: 'title' },
-    { label: t('defects.report.f.category'), value: catName ?? '—', n: 'suggestedCategoryId' },
-    { label: t('defects.report.f.severity'), value: v.severity ? <SeverityBadge severity={v.severity} /> : '—', n: 'severity' },
-    { label: t('defects.report.f.quantity'), value: f.number(v.quantity ?? 0), n: 'quantity' },
-    { label: t('defects.report.f.zone'), value: zoneName ?? '—', n: 'locationZoneId' },
-    { label: t('defects.report.f.photos'), value: t('defects.report.photosSummary', { up: photos.attachmentIds.length, local: localPhotos }) },
-  ];
+  // Every review row is read from the frozen payload, the exact body that "Submit" sends.
+  const rp = frozen;
+  const reviewRows: Array<{ label: string; value: ReactNode; n?: FieldName }> = rp
+    ? [
+        { label: t('defects.report.f.source'), value: t(`enums.source.${rp.source}`) },
+        ...(context ? [{ label: t('defects.report.f.inspection'), value: `${context.inspectionId} · ${t('defects.report.unitN', { n: context.unit })} · ${context.characteristic.code}` }] : []),
+        { label: t('defects.report.f.lot'), value: rp.lotCode || '—', n: 'lotCode' },
+        { label: t('common.filters.line'), value: (context?.line.id === rp.lineId ? context.line.name : catalogue.lines.find((l) => l.id === rp.lineId)?.name) ?? '—', n: 'lineId' },
+        { label: t('defects.report.f.station'), value: rp.station || '—', n: 'station' },
+        { label: t('common.filters.shift'), value: <span data-review-shift={rp.shiftId}>{shiftLabel(context?.shift.id === rp.shiftId ? context.shift.name : catalogue.shifts.find((l) => l.id === rp.shiftId)?.name) || '—'}</span>, n: 'shiftId' },
+        { label: t('defects.report.f.detectedAt'), value: f.dateTimeFull(rp.detectedAt), n: 'detectedAt' },
+        { label: t('defects.report.f.code'), value: rp.code || '—', n: 'code' },
+        { label: t('defects.report.f.title'), value: rp.title || '—', n: 'title' },
+        { label: t('defects.report.f.category'), value: catalogue.categories.find((l) => l.id === rp.suggestedCategoryId)?.name ?? '—', n: 'suggestedCategoryId' },
+        { label: t('defects.report.f.severity'), value: rp.severity ? <SeverityBadge severity={rp.severity} /> : '—', n: 'severity' },
+        { label: t('defects.report.f.quantity'), value: f.number(rp.quantity), n: 'quantity' },
+        { label: t('defects.report.f.zone'), value: catalogue.partZones.find((z) => z.id === rp.locationZoneId)?.name ?? '—', n: 'locationZoneId' },
+        { label: t('defects.report.f.photos'), value: t('defects.report.photosSummary', { up: rp.attachmentIds.length, local: localPhotos }) },
+      ]
+    : [];
+
+  // Shift help (NF5 stage 1): lookup progress, why there is no default, a disagreement with the reporter's choice,
+  // and the remembered shift as a hint only.
+  const nameOf = (id?: string) => shiftLabel(catalogue.shifts.find((x) => x.id === id)?.name);
+  const shiftHelpLines: string[] = [];
+  if (!context) {
+    if (lookupPending) shiftHelpLines.push(t('defects.report.shiftChecking'));
+    else if (lookup.status === 'done' && lookup.shiftId && origin.shiftId === 'entered' && v.shiftId && v.shiftId !== lookup.shiftId)
+      shiftHelpLines.push(t('defects.report.shiftDisagree', { shift: nameOf(lookup.shiftId) }));
+    else if (!v.shiftId && shiftNotice) shiftHelpLines.push(t(shiftNotice === 'noneCovers' ? 'defects.report.shiftNoneCovers' : shiftNotice === 'severalCover' ? 'defects.report.shiftSeveralCover' : 'defects.report.shiftUnverified'));
+    else if (!v.shiftId && lookup.status === 'unverified') shiftHelpLines.push(t('defects.report.shiftUnverified'));
+    else if (!v.shiftId && lookup.status === 'done' && !lookup.shiftId) shiftHelpLines.push(t(lookup.covering > 1 ? 'defects.report.shiftSeveralCover' : 'defects.report.shiftNoneCovers'));
+    if (remembered.shiftId && remembered.shiftId !== v.shiftId && siteShifts.some((x) => x.id === remembered.shiftId)) shiftHelpLines.push(t('defects.report.shiftLastUsed', { shift: nameOf(remembered.shiftId) }));
+  }
+  const shiftHelp = shiftHelpLines.length ? <span data-shift-help="">{shiftHelpLines.join(' ')}</span> : undefined;
 
   const submitBlocked = photos.busy ? 'defects.report.blockUploading' : photos.hasFailed ? 'defects.report.blockFailed' : null;
 
@@ -218,17 +457,16 @@ function ReportForm({ catalogue, context }: { catalogue: DefectCatalogue; contex
         ]}
         code="F5.1"
         eyebrow={context ? t('defects.report.eyebrowInspection') : t('defects.report.eyebrowRoutine')}
-        title={t('defects.report.title')}
-        title2={t('defects.report.title2')}
+        title={`${t('defects.report.title')} ${t('defects.report.title2')}`}
         lead={context ? t('defects.report.leadInspection') : t('defects.report.leadRoutine')}
         meta={<MockDataPill />}
       />
       {!online && (
         <Callout tone="warn" role="status" title={t('defects.report.offlineTitle')}>
-          {t('defects.report.offlineBody')}
+          {t(OFFLINE_QUEUE_ENABLED ? 'defects.report.offlineBody' : 'defects.report.offlineBodyNoQueue')}
         </Callout>
       )}
-      <form className="dform" onSubmit={(e) => void submit(e)} noValidate aria-label={t('defects.report.title')}>
+      <form className="dform" onSubmit={(e) => { e.preventDefault(); requestReview(); }} noValidate aria-label={t('defects.report.title')}>
         <div className="grid" style={{ gap: 16 }}>
           {/* 00 — context */}
           <FSec no="00" title={t('defects.report.s.context')} aside={context ? <Tag tone="info">{t('defects.report.inherited')}</Tag> : undefined}>
@@ -253,27 +491,32 @@ function ReportForm({ catalogue, context }: { catalogue: DefectCatalogue; contex
                   <div><span className="lbl">{t('defects.report.f.product')}</span><span className="v">{context.product.name}</span></div>
                   <div><span className="lbl">{t('common.filters.line')}</span><span className="v">{context.line.name}</span></div>
                   <div><span className="lbl">{t('defects.report.f.station')}</span><span className="v">{context.station}</span></div>
-                  <div><span className="lbl">{t('common.filters.shift')}</span><span className="v">{context.shift.name}</span></div>
+                  <div><span className="lbl">{t('common.filters.shift')}</span><span className="v">{shiftLabel(context.shift.name)}</span></div>
                   <div><span className="lbl">{t('defects.report.f.detectedAt')}</span><span className="v">{f.dateTime(context.detectedAt)}</span></div>
                 </div>
                 <p className="muted">{t('defects.report.inheritedHelp')}</p>
               </div>
             ) : (
               <div className="g2">
-                <Field label={t('common.filters.line')} required error={err('lineId')} requiredLabel={t('common.validation.requiredMark')}>
+                <Field label={<>{t('common.filters.line')} {origin.lineId === 'remembered' && originTag('lineId')}</>} required error={err('lineId')} requiredLabel={t('common.validation.requiredMark')}>
                   {(ids) => (
                     <Select
                       id={ids.id}
                       aria-describedby={ids.describedBy}
                       aria-invalid={ids.invalid || undefined}
-                      {...register('lineId', { onChange: () => { entered('lineId'); setValue('station', ''); } })}
+                      {...register('lineId', { onChange: () => { entered('lineId'); entered('station'); setValue('station', ''); } })}
                     >
                       <option value="">{t('common.select')}</option>
-                      {catalogue.lines.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                      {multiSite
+                        ? catalogue.sites.map((site) => {
+                            const ls = catalogue.lines.filter((l) => l.siteId === site.id);
+                            return ls.length ? <optgroup key={site.id} label={site.name}>{ls.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</optgroup> : null;
+                          })
+                        : catalogue.lines.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
                     </Select>
                   )}
                 </Field>
-                <Field label={t('defects.report.f.station')} required error={err('station')} requiredLabel={t('common.validation.requiredMark')} help={!v.lineId ? t('defects.report.stationHelp') : undefined}>
+                <Field label={<>{t('defects.report.f.station')} {origin.station === 'remembered' && originTag('station')}</>} required error={err('station')} requiredLabel={t('common.validation.requiredMark')} help={!v.lineId ? t('defects.report.stationHelp') : undefined}>
                   {(ids) => (
                     <Select id={ids.id} aria-describedby={ids.describedBy} aria-invalid={ids.invalid || undefined} disabled={!v.lineId} {...register('station', { onChange: () => entered('station') })}>
                       <option value="">{t('common.select')}</option>
@@ -281,11 +524,30 @@ function ReportForm({ catalogue, context }: { catalogue: DefectCatalogue; contex
                     </Select>
                   )}
                 </Field>
-                <Field label={t('common.filters.shift')} required error={err('shiftId')} requiredLabel={t('common.validation.requiredMark')}>
+                <Field
+                  label={<>{t('common.filters.shift')} {origin.shiftId === 'timeDefault' && originTag('shiftId')}</>}
+                  required
+                  error={crossSiteError ?? err('shiftId')}
+                  requiredLabel={t('common.validation.requiredMark')}
+                  help={multiSite && !v.lineId ? t('defects.report.shiftNeedsLine') : shiftHelp}
+                >
                   {(ids) => (
-                    <Select id={ids.id} aria-describedby={ids.describedBy} aria-invalid={ids.invalid || undefined} {...register('shiftId', { onChange: () => entered('shiftId') })}>
+                    <Select
+                      id={ids.id}
+                      aria-describedby={ids.describedBy}
+                      aria-invalid={ids.invalid || !!crossSiteError || undefined}
+                      aria-busy={lookupPending || undefined}
+                      disabled={multiSite && !v.lineId}
+                      value={v.shiftId ?? ''}
+                      {...register('shiftId', { onChange: () => { entered('shiftId'); setShiftNotice(null); } })}
+                    >
                       <option value="">{t('common.select')}</option>
-                      {catalogue.shifts.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                      {siteShifts.map((l) => <option key={l.id} value={l.id}>{shiftLabel(l.name)}</option>)}
+                      {shownOnlyShift && (
+                        <option key={`shown-${shownOnlyShift.id}`} value={shownOnlyShift.id} disabled data-other-site="">
+                          {t('defects.report.shiftOtherSiteOption', { shift: shiftLabel(shownOnlyShift.name), site: siteName(shownOnlyShift.siteId) })}
+                        </option>
+                      )}
                     </Select>
                   )}
                 </Field>
@@ -416,7 +678,7 @@ function ReportForm({ catalogue, context }: { catalogue: DefectCatalogue; contex
               <Callout tone="info">{t('defects.report.photoExpected')}</Callout>
             )}
             <PhotoUploader items={photos.items} max={catalogue.policy.maxPhotos} maxMb={catalogue.policy.maxPhotoMb} onAdd={photos.add} onRemove={photos.remove} onRetry={photos.retry} />
-            {localPhotos > 0 && <IntegrationQuestion kind="contract">{t('defects.report.localPhotos')}</IntegrationQuestion>}
+            {localPhotos > 0 && <IntegrationQuestion kind="contract">{t(OFFLINE_QUEUE_ENABLED ? 'defects.report.localPhotos' : 'defects.report.localPhotosNoQueue')}</IntegrationQuestion>}
           </FSec>
         </div>
 
@@ -425,7 +687,7 @@ function ReportForm({ catalogue, context }: { catalogue: DefectCatalogue; contex
           <div className="summ-h">
             <span className="lbl" style={{ display: 'block' }}>{t('defects.report.summary')}</span>
             <div className="ref">{v.code || '—'}</div>
-            <div style={{ position: 'relative', zIndex: 1, marginTop: 6, color: '#C9C5BE', fontSize: 13.5 }}>{v.title || t('defects.report.noTitle')}</div>
+            <div style={{ position: 'relative', zIndex: 1, marginTop: 6, color: 'var(--ink2)', fontSize: 13.5 }}>{v.title || t('defects.report.noTitle')}</div>
           </div>
           <div className="summ-b">
             <div className="tagrow">
@@ -441,10 +703,14 @@ function ReportForm({ catalogue, context }: { catalogue: DefectCatalogue; contex
           </div>
           <div className="summ-b">
             {submitBlocked && <Callout tone="warn" role="status">{t(submitBlocked as MessageKey)}</Callout>}
+            {refusal === 'mismatch' && (
+              <Callout tone="bad" role="alert" title={t('defects.report.inspectionMismatchTitle')}>{t('defects.report.inspectionMismatchBody')}</Callout>
+            )}
+            {refusal === 'submitRefused' && <Callout tone="bad" role="alert">{t('defects.report.submitRefused')}</Callout>}
             {Object.keys(formState.errors).length > 0 && formState.isSubmitted && (
               <Callout tone="bad" role="alert">{t('defects.report.fixErrors', { n: Object.keys(formState.errors).length })}</Callout>
             )}
-            <Button type="submit" variant="brand" size="lg" block arrow disabled={!!submitBlocked} icon={online ? <Icon name="check" size={18} /> : <Icon name="wifioff" size={18} />}>
+            <Button type="submit" variant="brand" size="lg" block arrow disabled={!!submitBlocked} loading={reviewWanted} icon={online ? <Icon name="check" size={18} /> : <Icon name="wifioff" size={18} />}>
               {online ? t('defects.report.reviewSubmit') : t('defects.report.reviewQueue')}
             </Button>
             <Button type="button" variant="ghost" block onClick={() => nav(context ? `/inspections/${context.inspectionId}/execute` : '/defects')}>
@@ -456,17 +722,18 @@ function ReportForm({ catalogue, context }: { catalogue: DefectCatalogue; contex
 
       <Modal
         open={review}
-        onClose={() => !create.isPending && setReview(false)}
+        onClose={() => !create.isPending && closeReview()}
         title={t('defects.report.reviewTitle')}
-        description={online ? t('defects.report.reviewBody') : t('defects.report.reviewBodyOffline')}
+        description={online ? t('defects.report.reviewBody') : t(OFFLINE_QUEUE_ENABLED ? 'defects.report.reviewBodyOffline' : 'defects.report.reviewBodyOfflineNoQueue')}
         closeLabel={t('common.actions.close')}
         busy={create.isPending}
         wide
         tone={v.severity === 'CRITICAL' ? 'bad' : 'neutral'}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setReview(false)} disabled={create.isPending}>{t('defects.report.backToEdit')}</Button>
-            <Button variant="brand" onClick={confirm} loading={create.isPending} arrow>
+            <Button variant="ghost" onClick={closeReview} disabled={create.isPending}>{t('defects.report.backToEdit')}</Button>
+            {!context && <Button variant="ghost" onClick={changeShift} disabled={create.isPending}>{t('defects.report.changeShift')}</Button>}
+            <Button variant="brand" onClick={confirm} loading={create.isPending} disabled={!frozen} arrow>
               {online ? t('defects.report.submit') : t('defects.report.queue')}
             </Button>
           </>
@@ -485,7 +752,7 @@ function ReportForm({ catalogue, context }: { catalogue: DefectCatalogue; contex
           </tbody>
         </table>
         {willHold && <Callout tone="bad">{t('defects.report.holdBody')}</Callout>}
-        {!online && localPhotos > 0 && <Callout tone="warn">{t('defects.report.localPhotos')}</Callout>}
+        {!online && localPhotos > 0 && <Callout tone="warn">{t(OFFLINE_QUEUE_ENABLED ? 'defects.report.localPhotos' : 'defects.report.localPhotosNoQueue')}</Callout>}
         {create.isError && (
           <Callout tone="bad" role="alert" title={t('states.error.title')}>
             {isApiError(create.error) && create.error.kind === 'forbidden' ? t('states.denied.body') : t('defects.report.submitFailed')}

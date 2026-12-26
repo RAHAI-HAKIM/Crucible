@@ -15,8 +15,8 @@
   background:
     repeating-linear-gradient(-45deg, transparent 0 10px, var(--c-bg-grid) 10px 11px);
 }
-.stateCode { font: 900 var(--fs-3xl) / 1 var(--font-sans);  letter-spacing: var(--tracking-display); }
-.state h2 { font: 800 var(--fs-xl) / var(--lh-snug) var(--font-sans);   }
+.stateCode { font: 900 var(--fs-3xl) / 1 var(--font-sans); font-stretch: var(--stretch-expanded); letter-spacing: var(--tracking-display); }
+.state h2 { font: 800 var(--fs-xl) / var(--lh-snug) var(--font-sans); text-transform: uppercase; font-stretch: var(--stretch-normal); }
 .state p { max-inline-size: 60ch; color: var(--c-ink-2); }
 .stateIcon { inline-size: 56px; block-size: 56px; display: grid; place-items: center; border: var(--rule-strong) solid currentColor; }
 .state.bad .stateIcon, .state.bad .stateCode { color: var(--c-bad); }

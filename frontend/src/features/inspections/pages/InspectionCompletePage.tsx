@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router';
-import { Breadcrumbs, Button, ButtonLink, Icon, StateBlock } from '@/design-system';
-import { ApiErrorState, IntegrationQuestion, LotStatusTag, MockDataPill, OutcomeTag, PageSkeleton, RecordId } from '@/components';
+import { Breadcrumbs, Button, ButtonLink, Icon, StateBlock, SplitText } from '@/design-system';
+import { ApiErrorState, LotStatusTag, MockDataPill, OutcomeTag, PageSkeleton, RecordId, Illustration } from '@/components';
 import { useI18n } from '@/i18n';
 import { useFormat } from '@/lib/format';
 import { useInspection, useResults } from '../hooks/useInspectionQueries';
@@ -34,20 +34,21 @@ export function InspectionCompletePage() {
       <Breadcrumbs label={t('shell.breadcrumbs')} items={[{ label: t('ui.p.nav_insp'), to: '/inspections' }, { label: i.id, to: `/inspections/${id}` }, { label: t('ui.f4.dn.done') }]} />
       <div style={{ height: 16, display: 'flex', justifyContent: 'flex-end' }}><MockDataPill /></div>
       <div className="confirm" role="status">
-        <div className="cf-l blueprint" style={{ backgroundColor: rej ? '#5A1218' : 'var(--navy)' }}>
+        <div className={`cf-l ${rej ? 'rej' : 'acc'}`}>
           {rej ? (
-            <span style={{ display: 'inline-grid', placeItems: 'center', width: 56, height: 56, border: '2px solid #F0868E', borderRadius: '50%', color: '#F0868E' }}><Icon name="hold" /></span>
+            <span style={{ display: 'inline-grid', placeItems: 'center', width: 56, height: 56, border: '2px solid var(--bad-fill)', borderRadius: '50%', color: 'var(--bad)' }}><Icon name="hold" /></span>
           ) : (
             <svg className="check-anim" viewBox="0 0 56 56" aria-hidden><circle cx="28" cy="28" r="26" /><path d="m17 29 7 7 15-16" /></svg>
           )}
-          <div style={{ font: '600 28px/1.25 var(--f-ui)', marginTop: 18 }}>{rej ? t('ui.f4.dn.rej') : t('ui.f4.dn.acc')}</div>
+          <div className="cf-word"><SplitText text={rej ? t('ui.f4.dn.rej') : t('ui.f4.dn.acc')} delay={200} /></div>
           <div className="cf-ref">{i.id}</div>
-          <p style={{ color: '#C9C5BE', margin: 0, maxWidth: '46ch' }}>{rej ? t('ui.f4.dn.rejB') : t('ui.f4.dn.accB')}</p>
-          <div className="row" style={{ display: 'flex', marginTop: 22, gap: 18, fontSize: 16, color: '#9AA0A6', flexWrap: 'wrap' }}>
+          <p style={{ color: 'var(--ink2)', margin: 0, maxWidth: '46ch' }}>{rej ? t('ui.f4.dn.rejB') : t('ui.f4.dn.accB')}</p>
+          <div className="row" style={{ display: 'flex', marginTop: 22, gap: 18, fontSize: 12.5, color: 'var(--muted)', flexWrap: 'wrap' }}>
             <span><Icon name="sign" size={14} /> {i.signature.by.name}{i.signature.by.roleLabel ? ` · ${i.signature.by.roleLabel}` : ''}</span>
             <span><Icon name="clock" size={14} /> {f.dateTimeFull(i.signature.at)}</span>
             <span><Icon name="server" size={14} /> {t('ui.f4.dn.srv')}</span>
           </div>
+          <Illustration kind="shaft" className="cf-art" />
         </div>
         <div className="cf-r">
           <span className="lbl">{t('ui.f4.dn.sum')}</span>
@@ -79,7 +80,6 @@ export function InspectionCompletePage() {
             <ButtonLink variant="secondary" to={`/lots/${i.lot.code}`} icon={<Icon name="lot" />}>{t('ui.f4.dn.trace')}</ButtonLink>
             <ButtonLink variant="ghost" to="/inspections" icon={<Icon name="list" />}>{t('inspections.complete.backToSchedule')}</ButtonLink>
           </div>
-          {rej && <IntegrationQuestion>{t('inspections.complete.holdDecision')}</IntegrationQuestion>}
         </div>
       </div>
     </>

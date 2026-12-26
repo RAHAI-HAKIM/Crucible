@@ -113,7 +113,8 @@ export interface Inspection extends Versioned {
   startedAt: string;
   /** where the inspector left off (server-saved progress) */
   resumeAt: { unit: number; characteristicId: string };
-  allowedActions: { canExecute: boolean; canSign: boolean };
+  /** canOverride: may choose the decision opposite to the recommendation (quality manager only; absent = false) */
+  allowedActions: { canExecute: boolean; canSign: boolean; canOverride?: boolean };
 }
 
 export interface ResultsMatrix {
@@ -186,6 +187,12 @@ export interface StartContext {
   stations: Record<string, string[]>;
 }
 
+/** Read-only schedule filter options (Stage 6.2): same lines and shifts as StartContext, for every viewer. */
+export interface ScheduleFilters {
+  lines: NamedRef[];
+  shifts: NamedRef[];
+}
+
 export interface LotOption {
   code: string;
   workOrder: string;
@@ -250,6 +257,8 @@ export interface SignPayload {
   decision: 'ACCEPTED' | 'REJECTED';
   pin: string;
   expectedVersion: number;
+  /** required by the server when the decision differs from the recommendation (spec F4) */
+  overrideReason?: string;
 }
 
 export interface SignResult {

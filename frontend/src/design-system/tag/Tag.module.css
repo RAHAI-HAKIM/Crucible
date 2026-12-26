@@ -3,9 +3,9 @@
   align-items: stretch;
   border: var(--rule-hair) solid currentColor;
   font: 700 var(--fs-micro) / 1 var(--font-sans);
-  
+  font-stretch: var(--stretch-condensed);
   letter-spacing: var(--tracking-label);
-  
+  text-transform: uppercase;
   white-space: nowrap;
   vertical-align: middle;
   color: var(--c-neutral);

@@ -1,10 +1,10 @@
 /* MOCK BACKEND — F5 defect endpoints. */
 import type {
-  CreateDefectPayload, CreateDefectResult, DefectCatalogue, DefectDetail, DefectInspectionContext, DefectListResponse, InitiateNcrPayload, TriagePayload,
+  CreateDefectPayload, CreateDefectResult, DefectCatalogue, DefectDetail, DefectInspectionContext, DefectListResponse, InitiateNcrPayload, ShiftAtTime, TriagePayload,
 } from '@/features/defects/types';
 import type { UserRole } from '@/types/domain';
 import { attachments, counters, defects, inspections, lots, ncrs, type MDefect } from '../data/db';
-import { CATEGORIES, DEFECT_CODES, LINES, PART_ZONES, PEOPLE, SHIFTS, STATIONS } from '../data/master';
+import { CATEGORIES, DEFECT_CODES, LINES, PART_ZONES, PEOPLE, SHIFTS, SITE, STATIONS } from '../data/master';
 import { hoursAgo, loc, pad } from '../data/util';
 import { roleCan } from '../permissions';
 import { mockScenario } from '../scenario';
@@ -63,7 +63,8 @@ route('GET', '/defects', ({ query, locale, role }): DefectListResponse => {
   return { ...p, summary, results: p.results.map((d) => defectSummary(d, locale)) };
 });
 
-route('GET', '/defects/export', ({ locale }) => {
+route('GET', '/defects/export', ({ locale, role }) => {
+  if (!roleCan(role, 'defect.export')) throw new MockHttpError(403, { detail: 'forbidden' });
   const head = 'reference,code,title,severity,quantity,status,source,line,lot,detected_at';
   const rows = defects.map((d) => {
     const s = defectSummary(d, locale);
@@ -72,15 +73,53 @@ route('GET', '/defects/export', ({ locale }) => {
   return { filename: 'defects-mock-export.csv', content: [head, ...rows].join('\n') };
 });
 
-route('GET', '/defects/catalogue', ({ locale }): DefectCatalogue => ({
+route('GET', '/defects/catalogue', ({ locale, role }): DefectCatalogue => {
+  // read-only master data: defect.view or defect.report, as the backend (Stage 6.1.1, D4)
+  if (!roleCan(role, 'defect.view') && !roleCan(role, 'defect.report')) throw new MockHttpError(403, { detail: 'forbidden' });
+  return catalogueFor(locale);
+});
+
+const catalogueFor = (locale: string): DefectCatalogue => ({
+  // the mock user has one site, Oran, which holds every mock line and shift (decision 36 shape)
+  sites: [{ id: SITE.id, name: loc(SITE.name, locale) }],
   codes: DEFECT_CODES.map((c) => ({ code: c.code, title: loc(c.title, locale), defaultSeverity: c.severity, categoryId: c.categoryId, characteristicIds: c.characteristicIds })),
   categories: CATEGORIES.map((c) => ({ id: c.id, name: loc(c.name, locale) })),
-  lines: LINES.map((c) => ({ id: c.id, name: loc(c.name, locale) })),
-  shifts: SHIFTS.map((c) => ({ id: c.id, name: loc(c.name, locale) })),
+  lines: LINES.map((c) => ({ id: c.id, name: loc(c.name, locale), siteId: c.siteId })),
+  shifts: SHIFTS.map((c) => ({ id: c.id, name: loc(c.name, locale), siteId: c.siteId, startsAt: c.startsAt, endsAt: c.endsAt })),
   stations: STATIONS,
   partZones: PART_ZONES.map((z) => ({ id: z.id, name: loc(z.name, locale) })),
   policy: { futureDetectionAllowed: false, maxPhotos: 5, maxPhotoMb: 10, criticalAutoHold: true },
-}));
+});
+
+/**
+ * Decisions 35 and 36: GET /defects/shift-at, the mock of the backend rule. Exactly one of `line` or `site`
+ * (both: 400 site conflict; neither: 400 site required); an unknown line or site is 404; `at` must parse. The answer
+ * lists the site's shifts containing the time in site-local (Africa/Algiers) wall-clock time, earliest start first,
+ * and names a shift only when exactly one contains it.
+ */
+const fieldError = (field: string, code: string) =>
+  new MockHttpError(400, { code: 'validation_error', detail: 'Some fields are not valid.', errors: { [field]: [code] } });
+const algiersHHMM = (d: Date) =>
+  new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Algiers', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
+const contains = (s: { startsAt: string; endsAt: string }, t: string) =>
+  s.startsAt < s.endsAt ? s.startsAt <= t && t < s.endsAt : t >= s.startsAt || t < s.endsAt;
+
+route('GET', '/defects/shift-at', ({ query, role }): ShiftAtTime => {
+  if (!roleCan(role, 'defect.report')) throw new MockHttpError(403, { detail: 'forbidden' });
+  const line = (query.line ?? '').trim();
+  const site = (query.site ?? '').trim();
+  if (line && site) throw fieldError('site', 'conflict');
+  if (!line && !site) throw fieldError('site', 'required');
+  const siteId = line ? LINES.find((x) => x.id === line)?.siteId : site === SITE.id ? SITE.id : undefined;
+  if (!siteId) throw new MockHttpError(404, { code: 'not_found', detail: 'Not found.' });
+  const at = new Date(query.at ?? '');
+  if (!query.at || Number.isNaN(at.getTime())) throw fieldError('at', 'invalid');
+  const t = algiersHHMM(at);
+  const candidates = SHIFTS.filter((s) => s.siteId === siteId && contains(s, t))
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+    .map((s) => s.id);
+  return { siteId, shiftId: candidates.length === 1 ? candidates[0]! : null, candidates };
+});
 
 route('GET', '/defects/inspection-context', ({ query, locale }): DefectInspectionContext => {
   const ins = inspections.find((i) => i.id === query.inspection);
@@ -193,7 +232,7 @@ function detail(d: MDefect, locale: string, role: UserRole): DefectDetail {
     allowedActions: {
       canTriage: roleCan(role, 'defect.triage') && isOpen,
       canReject: roleCan(role, 'defect.triage') && d.status === 'NEW',
-      canInitiateNcr: roleCan(role, 'ncr.initiate') && !d.ncrRef && d.status !== 'NEW' && isOpen,
+      canInitiateNcr: false, // NCR initiation unavailable until F6 (decision 7), as the backend sends
       canCorrect: d.status === 'NEW' && d.reportedBy === role,
       canAddEvidence: roleCan(role, 'defect.report') && isOpen,
     },
@@ -240,7 +279,7 @@ route('POST', '/defects/:ref/reject', ({ params, body, role, locale }) => {
 });
 
 route('POST', '/defects/:ref/ncr', ({ params, body, role, locale }) => {
-  if (!roleCan(role, 'ncr.initiate')) throw new MockHttpError(403, { detail: 'forbidden' });
+  if (!roleCan(role, 'ncr.initiate')) throw new MockHttpError(403, { detail: 'NCR initiation is not available (decision 7).' });
   const d = find(params.ref!);
   const b = body as InitiateNcrPayload;
   assertVersion(d.version, b.expectedVersion);

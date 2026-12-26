@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Button, ButtonLink, Callout, ConfirmDialog, Icon, PageHeader, Section, useToast, type IconName } from '@/design-system';
-import { ApiErrorState, AuditTimeline, DefectStatusTag, HoldBanner, IntegrationQuestion, LotStatusTag, MockDataPill, PageSkeleton, RecordId, SeverityBadge } from '@/components';
+import { ApiErrorState, AuditTimeline, DefectStatusTag, HoldBanner, LotStatusTag, MockDataPill, PageSkeleton, RecordId, SeverityBadge } from '@/components';
 import { useI18n } from '@/i18n';
 import { isApiError } from '@/lib/api';
 import { useFormat } from '@/lib/format';
@@ -49,7 +49,12 @@ export function LotHoldPage() {
         meta={<MockDataPill />}
         actions={
           // INTEGRATION: lot dossier export (PDF) belongs to F11 reports; not connected in this release.
-          <Button variant="secondary" icon={<Icon name="file" />} disabled title={t('common.notConnected')}>{t('ui.f4.ho.dossier')}</Button>
+          <>
+            <Button variant="secondary" icon={<Icon name="file" />} disabled title={t('common.notConnected')}>{t('ui.f4.ho.dossier')}</Button>
+            {held && (
+              <Button variant="primary" size="lg" icon={<Icon name="unlock" />} disabled={!L.allowedActions.canRelease} title={!L.allowedActions.canRelease ? t('ui.p.h_release_only') : undefined} onClick={() => { release.reset(); setOpen(true); }}>{t('ui.p.h_release')}</Button>
+            )}
+          </>
         }
       />
       {L.release && (
@@ -64,12 +69,6 @@ export function LotHoldPage() {
           sub={t(`lots.trigger.${L.hold.trigger}`)}
           lotCode={L.code}
           detail={`${L.product.name} · ${f.number(L.quantity)} ${t('ui.p.i_units')}`}
-          facts={[
-            { label: L.hold.trigger === 'INSPECTION_REJECTED' ? t('ui.p.col_insp') : t('lots.source'), value: <span className="id">{L.hold.sourceRef}</span> },
-            { label: t('ui.p.h_reason'), value: L.hold.reason },
-            { label: t('ui.p.h_when'), value: <span className="mono">{f.dateTimeFull(L.hold.heldAt)}</span> },
-            { label: L.hold.trigger === 'INSPECTION_REJECTED' ? t('ui.p.h_by') : t('ui.f4.ho.by'), value: L.hold.placedBy },
-          ]}
         />
       )}
       {!L.hold && (
@@ -113,14 +112,14 @@ export function LotHoldPage() {
               <p className="help" style={{ margin: 0 }}>{t('lots.noContainment')}</p>
             ) : (
               L.containment.map((c) => (
-                <div key={c.id} className="row" style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 16 }}>
+                <div key={c.id} className="row" style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 13.5 }}>
                   <span style={{ color: c.done ? 'var(--ok)' : 'var(--warn)', display: 'inline-flex' }} aria-label={c.done ? t('lots.stepDone') : t('lots.stepOpen')}><Icon name={c.done ? 'checkc' : 'clock'} /></span>
                   <span style={{ flex: 1 }}>{c.label}</span>
-                  <span className="muted mono" style={{ fontSize: 16 }}>{c.done ? `${c.by} · ${f.time(c.at)}` : '—'}</span>
+                  <span className="muted mono" style={{ fontSize: 12 }}>{c.done ? `${c.by} · ${f.time(c.at)}` : '—'}</span>
                 </div>
               ))
             )}
-            <IntegrationQuestion>{t('lots.containmentDecision')}</IntegrationQuestion>
+            <p className="help" style={{ margin: 0 }}>{t('lots.containmentDecision')}</p>
           </div>
         </Section>
         <Section flush no="H" title={t('ui.f4.ho.hist')}>
@@ -143,7 +142,7 @@ export function LotHoldPage() {
                   const inner = (
                     <>
                       <div className="row" style={{ display: 'flex', gap: 6, color: 'var(--muted)' }}><Icon name={CHAIN_ICON[n.kind]} /></div>
-                      <b style={{ display: 'block', fontSize: 16, marginTop: 6 }} className="id">{n.ref}</b>
+                      <b style={{ display: 'block', fontSize: 12.5, marginTop: 6 }} className="id">{n.ref}</b>
                       <small className="muted">{n.status}</small>
                     </>
                   );
@@ -180,22 +179,20 @@ export function LotHoldPage() {
           </div>
         </div>
         <div className="card">
-          <div className="card-h"><h2 className="h"><span className="n">03</span>{t('ui.p.h_next')}</h2></div>
+          <div className="card-h"><h2 className="h">{t('ui.p.h_next')}</h2></div>
           <div className="card-b grid" style={{ gap: 12 }}>
             {held ? (
               <>
-                <p style={{ margin: 0, fontSize: 16 }}>{t('ui.p.h_next_v')}</p>
+                <p style={{ margin: 0, fontSize: 14 }}>{t('ui.p.h_next_v')}</p>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <LotStatusTag status={L.status} />
                   {L.ncrRef ? <RecordId to={`/ncr/${L.ncrRef}`}>{L.ncrRef}</RecordId> : <span className="st"><span>NCR</span><span className="b neu"><Icon name="clock" />{t('ui.f4.ho.notOpen')}</span></span>}
                 </div>
                 {/* INTEGRATION: NCR workflow is F6 (not in this release). */}
-                <Button variant="primary" size="lg" block icon={<Icon name="file" />} disabled title={t('common.notConnected')}>{t('ui.p.h_opencr')}</Button>
-                <Button variant="dangerOutline" size="lg" block icon={<Icon name="unlock" />} disabled={!L.allowedActions.canRelease} onClick={() => { release.reset(); setOpen(true); }}>{t('ui.p.h_release')}</Button>
+                <Button variant="secondary" size="lg" block icon={<Icon name="file" />} disabled title={t('common.notConnected')}>{t('ui.p.h_opencr')}</Button>
                 {!L.allowedActions.canRelease && (
-                  <div className="row" style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 16, color: 'var(--muted)' }}><Icon name="lock" size={14} />{t('ui.p.h_release_only')}</div>
+                  <div className="row" style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12.5, color: 'var(--muted)' }}><Icon name="lock" size={14} />{t('ui.p.h_release_only')}</div>
                 )}
-                <IntegrationQuestion>{t('lots.releaseDecision')}</IntegrationQuestion>
               </>
             ) : (
               <p className="help" style={{ margin: 0 }}>{t('lots.noAction')}</p>

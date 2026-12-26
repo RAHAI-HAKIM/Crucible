@@ -2,7 +2,6 @@
    Theme classes `.light` / `.dark` are set on <body> by ThemeProvider (as in the reference). */
 @import './crucible.css';
 @import '../tokens/tokens.css';
-@import './crucible-theme.css';
 
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 #root { min-height: 100%; }
@@ -11,7 +10,7 @@ button:disabled { cursor: not-allowed; }
 table { border-collapse: collapse; }
 
 /* identifiers, codes, measurements: always LTR and isolated inside RTL text */
-.ltr-id { font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+.ltr-id { font-family: var(--f-mono); direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
 .visually-hidden {
   position: absolute !important;
   inline-size: 1px; block-size: 1px;

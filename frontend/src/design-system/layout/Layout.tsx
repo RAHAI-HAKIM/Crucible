@@ -1,3 +1,4 @@
+import { SplitText } from './SplitText';
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { cx } from '@/lib/utils/cx';
@@ -37,11 +38,9 @@ export interface PageHeaderProps {
 }
 
 /** Eyebrow: feature number + rule + label. */
-export function Eyebrow({ no, children }: { no?: ReactNode; children: ReactNode }) {
+export function Eyebrow({ children }: { no?: ReactNode; children: ReactNode }) {
   return (
     <div className="eyebrow">
-      {no && <span className="n">{no}</span>}
-      <span className="bar" />
       {children}
     </div>
   );
@@ -55,9 +54,9 @@ export function PageHeader({ code, eyebrow, title, title2, lead, actions, meta, 
       <div className="ph">
         <div>
           {(code || eyebrow) && <Eyebrow no={code}>{typeof eyebrow === 'string' && code ? eyebrow.replace(/^F\d+(\.\d+)? · /, '') : eyebrow}</Eyebrow>}
-          <h1 className="t">
-            {title}
-            {title2 && <span className="t2">{title2}</span>}
+          <h1 className={typeof title === 'string' ? 't' : 't t-in'}>
+            {typeof title === 'string' ? <SplitText text={title} /> : title}
+            {title2 && <span className="t2">{typeof title2 === 'string' ? <SplitText text={title2} delay={260} /> : title2}</span>}
           </h1>
           {lead && <p>{lead}</p>}
           {meta && <div className="row" style={{ marginTop: 10, gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>{meta}</div>}
@@ -85,13 +84,12 @@ export interface SectionProps {
 }
 
 /** Numbered card section (.card > .card-h > h2.h). */
-export function Section({ no, title, aside, children, className, id, as: As = 'section', bare, pad = true, flush }: SectionProps) {
+export function Section({ title, aside, children, className, id, as: As = 'section', bare, pad = true, flush }: SectionProps) {
   const headingId = id ? `${id}-h` : undefined;
   return (
     <As className={cx(!bare && 'card', className)} id={id} aria-labelledby={headingId} style={flush ? undefined : { marginBottom: 16 }}>
       <div className="card-h">
         <h2 className="h" id={headingId}>
-          {no && <span className="n">{no}</span>}
           {title}
         </h2>
         <span className="sp" />
@@ -155,7 +153,7 @@ export function Stepper({ steps, label }: { steps: StepItem[]; label: string }) 
         const cls = cx('stp', st.state === 'done' && 'done', st.state === 'current' && 'on');
         const inner = (
           <>
-            <span className="sn">{st.state === 'done' ? <Icon name="check" /> : String(i + 1).padStart(2, '0')}</span>
+            <span className="sn">{st.state === 'done' ? <Icon name="check" /> : String(i + 1)}</span>
             {st.label}
           </>
         );

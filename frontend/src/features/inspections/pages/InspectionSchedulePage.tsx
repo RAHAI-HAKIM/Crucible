@@ -3,12 +3,13 @@ import { useNavigate } from 'react-router';
 import {
   ButtonLink, Callout, ClearFilters, DataTable, FilterBar, FilterCount, FilterSelect, FilterToggle, Icon, PageHeader, Pagination, SearchInput, StateBlock, Tabs, type Column, type SortState,
 } from '@/design-system';
-import { ApiErrorState, IntegrationQuestion, MockDataPill, OutcomeTag, PriorityTag, TaskStatusTag } from '@/components';
+import { ApiErrorState, MockDataPill, OutcomeTag, PriorityTag, TaskStatusTag } from '@/components';
 import { useAuth } from '@/features/auth';
+import { useShiftLabel } from '@/features/defects/shiftLabel';
 import { useI18n } from '@/i18n';
 import { useFormat } from '@/lib/format';
 import { useNetwork } from '@/lib/offline';
-import { useStartContext, useTasks } from '../hooks/useInspectionQueries';
+import { useScheduleFilters, useTasks } from '../hooks/useInspectionQueries';
 import type { InspectionTask, TaskListParams, TaskStatus } from '../types';
 
 const TABS: Array<TaskStatus | 'all'> = ['all', 'PENDING', 'ASSIGNED', 'IN_PROGRESS', 'OVERDUE', 'COMPLETED'];
@@ -17,13 +18,14 @@ const INITIAL: TaskListParams = { status: 'all', line: 'all', priority: 'all', s
 /** F4.0 — Inspection schedule: what is due, and who owns it. */
 export function InspectionSchedulePage() {
   const { t } = useI18n();
+  const shiftLabel = useShiftLabel();
   const f = useFormat();
   const nav = useNavigate();
   const { can } = useAuth();
   const { online } = useNetwork();
   const [p, setP] = useState<TaskListParams>(INITIAL);
   const q = useTasks(p);
-  const ctx = useStartContext();
+  const ctx = useScheduleFilters(); // read-only options; start-context needs inspection.execute (Stage 6.2)
   const set = (patch: Partial<TaskListParams>) => setP((x) => ({ ...x, page: 1, ...patch }));
   const sort: SortState = { key: (p.ordering ?? 'dueAt').replace('-', ''), dir: p.ordering?.startsWith('-') ? 'desc' : 'asc' };
   const canExec = can('inspection.execute');
@@ -31,14 +33,14 @@ export function InspectionSchedulePage() {
   const action = (r: InspectionTask) => {
     if (r.status === 'COMPLETED' && r.inspectionId)
       return <ButtonLink size="sm" to={`/inspections/${r.inspectionId}`} icon={<Icon name="eye" />}>{t('ui.f4.q.view')}</ButtonLink>;
-    if (!canExec) return r.inspectionId ? <ButtonLink size="sm" to={`/inspections/${r.inspectionId}`} icon={<Icon name="eye" />}>{t('ui.f4.q.view')}</ButtonLink> : <span className="muted" style={{ fontSize: 16 }}>—</span>;
+    if (!canExec) return r.inspectionId ? <ButtonLink size="sm" to={`/inspections/${r.inspectionId}`} icon={<Icon name="eye" />}>{t('ui.f4.q.view')}</ButtonLink> : <span className="muted" style={{ fontSize: 12 }}>—</span>;
     if (r.inspectionId)
       return <ButtonLink size="sm" variant="primary" to={`/inspections/${r.inspectionId}/execute`} icon={<Icon name="play" />}>{t('ui.f4.q.resume')}</ButtonLink>;
     return <ButtonLink size="sm" to={`/inspections/new?task=${r.id}`} icon={<Icon name="play" />}>{t('ui.f4.q.start')}</ButtonLink>;
   };
 
   const columns: Column<InspectionTask>[] = [
-    { id: 'task', header: t('ui.f4.q.task'), primary: true, two: true, cell: (r) => <><b className="id">{r.id}</b><small>{r.inspectionId ? <span className="id">{r.inspectionId}</span> : r.site.id}</small></> },
+    { id: 'task', header: t('ui.f4.q.task'), primary: true, two: true, cell: (r) => <><b className="id">{r.id}</b><small>{r.inspectionId ? <span className="id">{r.inspectionId}</span> : r.site.name}</small></> },
     { id: 'prio', header: t('ui.f4.q.prio'), sortKey: 'priority', cell: (r) => <PriorityTag priority={r.priority} /> },
     { id: 'due', header: t('ui.f4.q.due'), sortKey: 'dueAt', two: true, cell: (r) => <><b className="mono">{f.dateTime(r.dueAt)}</b><small>{r.shift.name.split(' · ')[0]}</small></> },
     { id: 'lot', header: t('ui.f4.q.lotwo'), sortKey: 'lot', two: true, cell: (r) => <><b className="id">{r.lotCode}</b><small className="id">{r.workOrder}</small></> },
@@ -82,7 +84,7 @@ export function InspectionSchedulePage() {
         <SearchInput value={p.q ?? ''} onChange={(v) => set({ q: v })} placeholder="TSK-…, LOT-…, WO-…" label={t('common.search')} />
         <FilterSelect label={t('common.filters.line')} value={p.line ?? 'all'} onChange={(v) => set({ line: v })} options={[{ value: 'all', label: all }, ...(ctx.data?.lines ?? []).map((l) => ({ value: l.id, label: l.name }))]} />
         <FilterSelect label={t('ui.f4.q.prio')} value={p.priority ?? 'all'} onChange={(v) => set({ priority: v })} options={[{ value: 'all', label: all }, ...(['HIGH', 'NORMAL', 'LOW'] as const).map((x) => ({ value: x, label: t(`enums.priority.${x}`) }))]} />
-        <FilterSelect label={t('common.filters.shift')} value={p.shift ?? 'all'} onChange={(v) => set({ shift: v })} options={[{ value: 'all', label: all }, ...(ctx.data?.shifts ?? []).map((l) => ({ value: l.id, label: l.name }))]} />
+        <FilterSelect label={t('common.filters.shift')} value={p.shift ?? 'all'} onChange={(v) => set({ shift: v })} options={[{ value: 'all', label: all }, ...(ctx.data?.shifts ?? []).map((l) => ({ value: l.id, label: shiftLabel(l.name) }))]} />
         <FilterToggle on={!!p.mine} onClick={() => set({ mine: !p.mine })} icon="user">{t('ui.f4.q.mine')}</FilterToggle>
         {filtered && <ClearFilters onClick={() => setP(INITIAL)}>{t('common.filters.clear')}</ClearFilters>}
       </FilterBar>
@@ -122,9 +124,6 @@ export function InspectionSchedulePage() {
           )}
         </div>
       )}
-      <div style={{ marginTop: 14 }}>
-        <IntegrationQuestion>{t('ui.f4.q.flag')}</IntegrationQuestion>
-      </div>
     </>
   );
 }

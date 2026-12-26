@@ -14,7 +14,7 @@ export const metricsService = {
   attention: (f: DashboardFilters) => apiClient.get<AttentionResponse>('/metrics/attention', q(f)),
   capaStatus: (f: DashboardFilters) => apiClient.get<CapaStatusResponse>('/metrics/capa-status', q(f)),
   recentInspections: (f: DashboardFilters) => apiClient.get<RecentInspection[]>('/metrics/recent-inspections', q(f)),
-  activity: () => apiClient.get<ActivityItem[]>('/metrics/activity'),
+  activity: (f: DashboardFilters) => apiClient.get<ActivityItem[]>('/metrics/activity', { site: f.site }), // only the site applies to activity
   drilldown: (kpi: KpiId, f: DashboardFilters) => apiClient.get<DrilldownResponse>(`/metrics/kpis/${kpi}/records`, q(f)),
 };
 
@@ -26,6 +26,6 @@ export const metricsKeys = {
   attention: (f: DashboardFilters) => ['metrics', 'attention', f] as const,
   capa: (f: DashboardFilters) => ['metrics', 'capa', f] as const,
   recent: (f: DashboardFilters) => ['metrics', 'recent', f] as const,
-  activity: ['metrics', 'activity'] as const,
+  activity: (f: DashboardFilters) => ['metrics', 'activity', f.site] as const,
   drill: (k: KpiId, f: DashboardFilters) => ['metrics', 'drill', k, f] as const,
 };

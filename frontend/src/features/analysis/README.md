@@ -1,7 +1,7 @@
-# Analysis placeholder (F10)
+# analysis — placeholder (F10)
 
-F10 statistical analysis is a **Should** feature and starts only after all Must features are
-done. This route is currently a placeholder.
+Not built in this release (F4, F5, F9 only). The route renders `FutureFeature` from `app/router.tsx`.
 
-F7 root-cause work belongs to CAPA: a free-text 5 Whys list with optional 6M tags, not an
-Ishikawa diagram.
+Scope: Root-cause analysis (5 Whys, Ishikawa). Owns /analysis/*.
+
+When built, follow the same layout as `features/defects`: `pages/`, `components/`, `hooks/`, `services/`, `schemas/`, `types.ts`, and an `index.ts` barrel exporting pages for lazy routes.

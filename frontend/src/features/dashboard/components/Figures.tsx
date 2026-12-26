@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useI18n } from '@/i18n';
+import { useFormat } from '@/lib/format';
 
 /* Hand-drawn SVG figures of the design reference (Pareto, trend + rate, hero sparkline).
    Values come from the metrics service; the client only scales and draws them. */
@@ -58,10 +59,22 @@ export interface ParetoRow {
   cumulative: number;
 }
 
+/** Category label on at most two lines, split at spaces; a line still too long is shortened with an ellipsis. */
+function wrapLabel(s: string, max: number): string[] {
+  const cut = (x: string) => (x.length > max ? `${x.slice(0, max - 1)}…` : x);
+  if (s.length <= max) return [s];
+  const words = s.split(' ');
+  let first = words[0] ?? s;
+  let i = 1;
+  while (i < words.length && `${first} ${words[i]}`.length <= max) first = `${first} ${words[i++]}`;
+  const rest = words.slice(i).join(' ');
+  return rest ? [cut(first), cut(rest)] : [cut(first)];
+}
+
 export function ParetoFigure({
   rows, reference, onPick, tipFor, label,
 }: { rows: ParetoRow[]; reference: number | null; onPick: (r: ParetoRow) => void; tipFor: (r: ParetoRow, i: number) => ReactNode; label: string }) {
-  const { dir } = useI18n();
+  const { dir, locale } = useI18n();
   const rtl = dir === 'rtl';
   const [ref, { w: W, h: H }] = useSize<HTMLDivElement>();
   const [tip, setTip] = useState<TipState | null>(null);
@@ -80,7 +93,8 @@ export function ParetoFigure({
             {[0, 25, 50, 75, 100].map((v) => (
               <g key={v}>
                 <line className="gl" x1={ml} x2={ml + iw} y1={y(v)} y2={y(v)} />
-                <text x={rtl ? ml + iw + 6 : ml - 6} y={y(v) + 4} textAnchor={rtl ? 'start' : 'end'}>{v}%</text>
+                {/* direction ltr: in an RTL page 'start' would otherwise grow leftwards over the bars */}
+                <text x={rtl ? ml + iw + 6 : ml - 6} y={y(v) + 4} textAnchor={rtl ? 'start' : 'end'} direction="ltr">{v}%</text>
               </g>
             ))}
           </g>
@@ -93,14 +107,17 @@ export function ParetoFigure({
           {rows.map((r, i) => {
             const x = X(i) + bw * 0.16, w = bw * 0.68;
             const vital = reference != null && r.cumulative - r.share < reference;
-            const mxc = Math.max(3, Math.floor(bw / 7));
+            const mxc = Math.max(3, Math.floor(bw / (locale === 'ar' ? 5.5 : 7)));
             const lab = r.label.split(' / ')[0] ?? r.label;
+            const lines = wrapLabel(lab, mxc);
             return (
               <g key={r.id}>
                 <rect className={`bar grow${vital ? ' top' : ''}`} x={x} y={y(r.share)} width={w} height={Math.max(0, ih - (y(r.share) - mt))} rx={2} style={{ animationDelay: `${i * 50}ms` }} />
                 <text className="v" x={x + w / 2} y={y(r.share) - 6} textAnchor="middle">{r.count}</text>
-                <text className="lab" x={x + w / 2} y={mt + ih + 16} textAnchor="middle">{lab.length > mxc ? `${lab.slice(0, mxc - 1)}…` : lab}</text>
-                {W >= 520 && <text x={x + w / 2} y={mt + ih + 32} textAnchor="middle">#{i + 1}</text>}
+                <text className="lab" x={x + w / 2} y={mt + ih + 16} textAnchor="middle">
+                  {lines.map((l, k) => <tspan key={k} x={x + w / 2} dy={k ? 14 : 0}>{l}</tspan>)}
+                </text>
+                {W >= 520 && <text x={x + w / 2} y={mt + ih + (lines.length > 1 ? 46 : 32)} textAnchor="middle">#{i + 1}</text>}
               </g>
             );
           })}
@@ -137,6 +154,7 @@ export function TrendFigure({
   points, tipFor, onPick, label, rateLabel,
 }: { points: TrendPoint[]; tipFor: (p: TrendPoint) => ReactNode; onPick: () => void; label: string; rateLabel: string }) {
   const { dir } = useI18n();
+  const fmt = useFormat(); // locale decimal separator on the rate axis, like the KPI tiles
   const rtl = dir === 'rtl';
   const [ref, { w: W, h: H }] = useSize<HTMLDivElement>();
   const [refR, { w: Wr, h: Hr }] = useSize<HTMLDivElement>();
@@ -172,7 +190,7 @@ export function TrendFigure({
               <rect key={i} className="bar grow" x={X(i) + bw * 0.18} y={y(d.value)} width={bw * 0.64} height={Math.max(0, mt + ih - y(d.value))} rx={1.5} style={{ animationDelay: `${i * 14}ms` }} />
             ))}
             {hasPrev && <path className="prev" d={D.map((d, i) => `${i ? 'L' : 'M'}${X(i) + bw / 2} ${y(d.previous ?? 0)}`).join(' ')} />}
-            {D.map((d, i) => (i % step === 0 ? <text key={`l${i}`} x={X(i) + bw / 2} y={H - 6} textAnchor="middle">{d.label}</text> : null))}
+            {D.map((d, i) => (i % step === 0 ? <text key={`l${i}`} className="lab" x={X(i) + bw / 2} y={H - 6} textAnchor="middle">{d.label}</text> : null))}
             {hover != null && <line className="xh" x1={X(hover) + bw / 2} x2={X(hover) + bw / 2} y1={mt} y2={mt + ih} />}
             {D.map((d, i) => (
               <rect
@@ -207,7 +225,7 @@ export function TrendFigure({
               </linearGradient>
             </defs>
             <line className="gl" x1={ml} x2={ml + iw} y1={yr(0)} y2={yr(0)} />
-            <text x={rtl ? ml + iw + 4 : ml - 6} y={yr(rmx / 1.1) + 4} textAnchor={rtl ? 'start' : 'end'}>{(rmx / 1.1).toFixed(1)}</text>
+            <text x={rtl ? ml + iw + 4 : ml - 6} y={yr(rmx / 1.1) + 4} textAnchor={rtl ? 'start' : 'end'}>{fmt.number(rmx / 1.1, 1)}</text>
             <path className="area" d={`${lp} L${X(D.length - 1) + bw / 2} ${yr(0)} L${X(0) + bw / 2} ${yr(0)}Z`} />
             <path className="line draw" d={lp} />
             {hover != null && <circle r={4} cx={X(hover) + bw / 2} cy={yr(D[hover]?.rate ?? 0)} style={{ fill: 'var(--brand)', stroke: 'var(--surface)' }} strokeWidth={2} />}
@@ -244,7 +262,7 @@ export function HeroSpark({ values, tipFor }: { values: Array<{ label: string; r
           </defs>
           {D.map((_, i) => <line key={i} x1={X(i)} x2={X(i)} y1={H} y2={H - 4 - (i % 7 === 0 ? 6 : 0)} style={{ stroke: 'var(--hero-tick)' }} />)}
           <path d={`${p} L${X(last)} ${H} L${X(0)} ${H}Z`} fill="url(#hg)" />
-          <path d={p} fill="none" style={{ stroke: 'var(--hero-line)' }} strokeWidth={1.8} className="draw" />
+          <path d={p} fill="none" style={{ stroke: 'var(--hero-line)' }} strokeWidth={1.8} className="draw" pathLength={1} />
           <circle cx={X(last)} cy={y(D[last]!.rate)} r={4} style={{ fill: 'var(--hero-dot)' }} />
           <circle cx={X(last)} cy={y(D[last]!.rate)} r={9} fill="none" style={{ stroke: 'var(--hero-dot)' }} strokeOpacity={0.4} className="pulse" />
           {hx != null && <line x1={X(hx)} x2={X(hx)} y1={0} y2={H} style={{ stroke: 'var(--hero-tick)' }} strokeDasharray="2 3" />}

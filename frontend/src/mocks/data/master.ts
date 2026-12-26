@@ -5,11 +5,12 @@ import { l, type L } from './util';
 export const SITE = { id: 'DZ-ORN', name: l('Oran Plant · DZ-ORN', 'Usine d’Oran · DZ-ORN', 'مصنع وهران · DZ-ORN') };
 export const SITES = [SITE, { id: 'DZ-ALG', name: l('Algiers Plant · DZ-ALG', 'Usine d’Alger · DZ-ALG', 'مصنع الجزائر · DZ-ALG') }];
 
-export const LINES: Array<{ id: string; name: L }> = [
-  { id: 'L1', name: l('Line 1 · Machining', 'Ligne 1 · Usinage', 'الخط 1 · التشغيل') },
-  { id: 'L2', name: l('Line 2 · Assembly', 'Ligne 2 · Assemblage', 'الخط 2 · التجميع') },
-  { id: 'L3', name: l('Line 3 · Heat treatment', 'Ligne 3 · Traitement thermique', 'الخط 3 · المعالجة الحرارية') },
-  { id: 'L4', name: l('Line 4 · Coating', 'Ligne 4 · Revêtement', 'الخط 4 · الطلاء') },
+/** Every mock line is on the Oran site (`siteId`, decision 36). */
+export const LINES: Array<{ id: string; name: L; siteId: string }> = [
+  { id: 'L1', name: l('Line 1 · Machining', 'Ligne 1 · Usinage', 'الخط 1 · التشغيل'), siteId: SITE.id },
+  { id: 'L2', name: l('Line 2 · Assembly', 'Ligne 2 · Assemblage', 'الخط 2 · التجميع'), siteId: SITE.id },
+  { id: 'L3', name: l('Line 3 · Heat treatment', 'Ligne 3 · Traitement thermique', 'الخط 3 · المعالجة الحرارية'), siteId: SITE.id },
+  { id: 'L4', name: l('Line 4 · Coating', 'Ligne 4 · Revêtement', 'الخط 4 · الطلاء'), siteId: SITE.id },
 ];
 
 export const PRODUCTS: Array<{ id: string; name: L }> = [
@@ -18,10 +19,11 @@ export const PRODUCTS: Array<{ id: string; name: L }> = [
   { id: 'HSG-12', name: l('Pump housing 12', 'Corps de pompe 12', 'غلاف مضخة 12') },
 ];
 
-export const SHIFTS: Array<{ id: string; name: L }> = [
-  { id: 'A', name: l('Shift A · 06–14', 'Équipe A · 06–14', 'الوردية A · 06–14') },
-  { id: 'B', name: l('Shift B · 14–22', 'Équipe B · 14–22', 'الوردية B · 14–22') },
-  { id: 'C', name: l('Shift C · 22–06', 'Équipe C · 22–06', 'الوردية C · 22–06') },
+/** Oran shifts with their scheduled hours (`HH:MM`, site-local; an end before the start crosses midnight). */
+export const SHIFTS: Array<{ id: string; name: L; siteId: string; startsAt: string; endsAt: string }> = [
+  { id: 'A', name: l('Shift A · 06–14', 'Équipe A · 06–14', 'الوردية A · 06–14'), siteId: SITE.id, startsAt: '06:00', endsAt: '14:00' },
+  { id: 'B', name: l('Shift B · 14–22', 'Équipe B · 14–22', 'الوردية B · 14–22'), siteId: SITE.id, startsAt: '14:00', endsAt: '22:00' },
+  { id: 'C', name: l('Shift C · 22–06', 'Équipe C · 22–06', 'الوردية C · 22–06'), siteId: SITE.id, startsAt: '22:00', endsAt: '06:00' },
 ];
 
 export const STATIONS: Record<string, string[]> = {

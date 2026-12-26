@@ -100,7 +100,7 @@ route('GET', '/metrics/attention', ({ locale, query }): AttentionResponse => ({
 }));
 
 route('GET', '/metrics/capa-status', (): CapaStatusResponse =>
-  mode() === 'empty' ? { status: 'NO_DATA', open: 0, dueSoon: 0, overdue: 0, completedOnTime: 0 } : { status: 'OK', open: 18, dueSoon: 5, overdue: 6, completedOnTime: 23 },
+  mode() === 'empty' ? { status: 'NO_DATA', open: null, dueSoon: null, overdue: null, completedOnTime: null } : { status: 'OK', open: 18, dueSoon: 5, overdue: 6, completedOnTime: 23 },
 );
 
 route('GET', '/metrics/recent-inspections', (): RecentInspection[] => {
@@ -111,7 +111,9 @@ route('GET', '/metrics/recent-inspections', (): RecentInspection[] => {
   return real.sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 6);
 });
 
-route('GET', '/metrics/activity', ({ locale }): ActivityItem[] => {
+route('GET', '/metrics/activity', ({ locale, query }): ActivityItem[] => {
+  // like the API, `site` narrows the feed; every mock record is on the first site (decision 36)
+  if (query.site && query.site !== SITES[0]!.id) return [];
   const t = (en: string, fr: string, ar: string) => loc({ en, fr, ar }, locale);
   return [
     { id: 'a1', kind: 'hold', ref: 'LOT-24-1180', at: hoursAgo(7), text: t('LOT-24-1180 placed on hold on signature by R. Ouali', 'LOT-24-1180 bloqué à la signature de R. Ouali', 'أوقفت LOT-24-1180 عند توقيع R. Ouali') },

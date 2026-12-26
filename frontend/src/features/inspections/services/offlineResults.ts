@@ -7,11 +7,11 @@ export interface QueuedResult {
   payload: SaveResultPayload;
 }
 
-/** Replays a result captured offline. The idempotency key prevents a duplicate on retry. */
+/** Replays a result captured offline, as its owner (signed token, decision 30). The idempotency key prevents a duplicate on retry. */
 export function registerInspectionSync() {
   syncQueue.register('inspection.result', async (item: SyncItem) => {
     const { inspectionId, payload } = item.payload as QueuedResult;
-    await inspectionService.saveResult(inspectionId, payload, item.id);
+    await inspectionService.saveResult(inspectionId, payload, item.id, item.owner?.token);
     return {};
   });
 }

@@ -18,7 +18,7 @@ export function HoldBanner({ word, sub, lotCode, detail, released, facts }: { wo
         </div>
         <div style={{ textAlign: 'end' }}>
           <div className="hh-id">{lotCode}</div>
-          <div style={{ opacity: 0.85, fontSize: 16 }}>{detail}</div>
+          <div style={{ opacity: 0.85, fontSize: 13 }}>{detail}</div>
         </div>
       </div>
       {facts && facts.length > 0 && (

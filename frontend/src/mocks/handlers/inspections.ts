@@ -1,6 +1,6 @@
 /* MOCK BACKEND — F4 inspection endpoints. */
 import type {
-  Eligibility, InspectionTask, LotOption, Recommendation, ResultEntry, SaveResultPayload, SignPayload, SignResult, StartContext, TaskListResponse, TaskStatus,
+  Eligibility, InspectionTask, LotOption, Recommendation, ResultEntry, SaveResultPayload, SignPayload, ScheduleFilters, SignResult, StartContext, TaskListResponse, TaskStatus,
 } from '@/features/inspections/types';
 import type { CreateInspectionPayload } from '@/features/inspections/types';
 import type { InspectionStage } from '@/types/domain';
@@ -69,6 +69,11 @@ route('GET', '/inspection-tasks/:id', ({ params, locale }): InspectionTask => {
     shift: shiftRef(t.shiftId, locale), inspectionId: t.inspectionId, outcome: t.outcome,
   };
 });
+
+route('GET', '/inspections/schedule-filters', ({ locale }): ScheduleFilters => ({
+  lines: LINES.map((x) => ({ id: x.id, name: loc(x.name, locale) })),
+  shifts: SHIFTS.map((x) => ({ id: x.id, name: loc(x.name, locale) })),
+}));
 
 route('GET', '/inspections/start-context', ({ locale }): StartContext => ({
   lines: LINES.map((x) => ({ id: x.id, name: loc(x.name, locale) })),
@@ -221,6 +226,12 @@ route('POST', '/inspections/:id/sign', ({ params, body, role }): SignResult => {
   }
   const states = ins.units.map(unitState);
   if (states.some((s) => s === 'EMPTY' || s === 'PARTIAL')) throw new MockHttpError(409, { code: 'incomplete', detail: 'Results incomplete' });
+  // as the backend (decision 18): deciding against the proposal is for the QM only, with a reason
+  const proposed = states.filter((s) => s === 'FAIL').length >= ins.sampling.rejectionNumber ? 'REJECTED' : 'ACCEPTED';
+  if (b.decision !== proposed) {
+    if (!roleCan(role, 'inspection.override')) throw new MockHttpError(403, { code: 'override_not_allowed', detail: 'Only a quality manager may decide against the proposal.' });
+    if (!b.overrideReason?.trim()) throw new MockHttpError(400, { code: 'validation_error', detail: 'Invalid input.', errors: { overrideReason: ['required'] } });
+  }
   const now = new Date().toISOString();
   const who = PEOPLE[role].name;
   ins.status = 'COMPLETED';

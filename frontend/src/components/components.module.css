@@ -1,14 +1,14 @@
-.id { font-family: var(--font-mono); font-weight: 600; direction: ltr; unicode-bidi: isolate; white-space: nowrap; letter-spacing:0; }
+.id { font-family: var(--font-mono); font-weight: 600; direction: ltr; unicode-bidi: isolate; white-space: nowrap; letter-spacing: 0.01em; }
 a.id { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: var(--c-rule-soft); }
 a.id:hover { text-decoration-color: var(--c-brand); color: var(--c-brand); }
 
 .mock {
   display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px;
   border: var(--rule-hair) dashed var(--c-muted); color: var(--c-muted);
-  font: 600 var(--fs-micro) var(--font-mono); letter-spacing:0;  white-space: nowrap;
+  font: 600 var(--fs-micro) var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
 }
 .server {
-  display: inline-flex; align-items: center; gap: 5px; font: 600 var(--fs-micro) var(--font-mono); letter-spacing:0; color: var(--c-info); white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 5px; font: 600 var(--fs-micro) var(--font-mono); letter-spacing: 0.04em; color: var(--c-info); white-space: nowrap;
 }
 
 /* ---- hold strip (global) and hold banner (lot page) ---------------- */
@@ -16,9 +16,9 @@ a.id:hover { text-decoration-color: var(--c-brand); color: var(--c-brand); }
   display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap;
   padding: 8px var(--sp-5); min-block-size: 44px;
   background: var(--c-bad); color: #fff;
-  font: 700 var(--fs-xs) var(--font-sans); letter-spacing:0; 
+  font: 700 var(--fs-xs) var(--font-sans); letter-spacing: 0.04em; text-transform: uppercase;
 }
-.holdWord { padding: 3px 8px; background: #fff; color: var(--p-signal-700); font-weight: 900;  }
+.holdWord { padding: 3px 8px; background: #fff; color: var(--p-signal-700); font-weight: 900; font-stretch: var(--stretch-expanded); }
 .holdStrip a { color: #fff; }
 .holdStrip .sp { flex: 1; }
 .holdLots { display: flex; gap: 10px; flex-wrap: wrap; font-family: var(--font-mono); }
@@ -28,7 +28,7 @@ a.id:hover { text-decoration-color: var(--c-brand); color: var(--c-brand); }
   padding: var(--sp-6); color: #fff;
   background: var(--c-bad) repeating-linear-gradient(-45deg, transparent 0 22px, rgba(0, 0, 0, 0.12) 22px 44px);
 }
-.bannerWord { font: 900 clamp(3rem, 8vw, 7rem) / 0.85 var(--font-sans);  letter-spacing:0;  }
+.bannerWord { font: 900 clamp(3rem, 8vw, 7rem) / 0.85 var(--font-sans); font-stretch: var(--stretch-expanded); letter-spacing: -0.03em; text-transform: uppercase; }
 [lang='ar'] .bannerWord { font-family: var(--font-arabic); line-height: 1.2; }
 .bannerSub { font-weight: 700; margin-block-start: 8px; }
 .bannerId { font: 700 var(--fs-2xl) var(--font-mono); direction: ltr; text-align: end; }
@@ -52,7 +52,7 @@ a.id:hover { text-decoration-color: var(--c-brand); color: var(--c-brand); }
 .chip {
   display: inline-flex; align-items: center; gap: 6px; min-block-size: 32px; padding: 0 10px;
   border: var(--rule-hair) solid currentColor; background: transparent;
-  font: 700 var(--fs-micro) var(--font-mono); letter-spacing:0;  text-decoration: none; white-space: nowrap;
+  font: 700 var(--fs-micro) var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; white-space: nowrap;
 }
 .chip[data-state='online'] { color: var(--c-ok); }
 .chip[data-state='offline'] { color: var(--c-ink); border-style: dashed; border-width: 2px; }

@@ -134,8 +134,8 @@ export function Icon({ name, className, size = 18, style, title }: IconProps) {
   );
 }
 
-/** Crucible symbol from docs/brand/logo.svg (logo blue #007BFF, never redrawn or recoloured). */
-export const LOGO_SVG = "<svg class=\"logo-mark\" viewBox=\"0 0 100 100\" fill=\"none\" aria-hidden=\"true\"><path d=\"M8 49.5L50 7.5L89.5 47H72.5L50 24.5L24.5 50L8 49.5Z\" fill=\"#007BFF\"/><path d=\"M11 53L29 55L23.5 65.5L11 53Z\" fill=\"#007BFF\"/><path d=\"M89.5 53L50 92.5L27 69.5L33.5 59L50 75.5L72.5 53H89.5Z\" fill=\"#007BFF\"/></svg>";
+/** Crucible crucible-mark logo (brand accent part uses the brand token). */
+export const LOGO_SVG = "<svg class=\"logo-mark\" viewBox=\"0 0 32 32\" aria-hidden=\"true\"><path d=\"M4 6h24l-4 20H8z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"M8.6 12h14.8l-2.6 12H11.2z\" style=\"fill:var(--brand)\"/><path d=\"M4 6h24\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"M12 2v4M16 2v4M20 2v4\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg>";
 export function Logo() {
   return <span style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: LOGO_SVG }} />;
 }
