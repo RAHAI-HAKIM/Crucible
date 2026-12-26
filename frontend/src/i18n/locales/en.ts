@@ -736,7 +736,7 @@ export const en = {
     generated: 'Generated {at} · {from} – {to}',
     filters: { scope: 'Scope', site: 'Site', mySite: 'My site', product: 'Product', period: 'Period' },
     periods: { today: 'Today', yesterday: 'Yesterday', '7d': 'Last 7 days', '30d': 'Last 30 days', month: 'This month' },
-    mast: { delta: '{v} pts vs previous period ({prev} %)', caption: 'Drive shaft Ø20 · Line 1' },
+    mast: { delta: '{v} pts vs previous period ({prev} %)', caption: 'Active scope' },
     kpis: { title: 'Indicators', hint: 'Select an indicator to see its records.' },
     kpi: {
       defect_rate: 'Defect rate',

@@ -739,7 +739,7 @@ export const ar: Shape<typeof en> = {
     generated: 'أُنشئ {at} · {from} – {to}',
     filters: { scope: 'النطاق', site: 'الموقع', mySite: 'موقعي', product: 'المنتج', period: 'الفترة' },
     periods: { today: 'اليوم', yesterday: 'أمس', '7d': 'آخر 7 أيام', '30d': 'آخر 30 يومًا', month: 'هذا الشهر' },
-    mast: { delta: '{v} نقطة مقارنة بالفترة السابقة ({prev} %)', caption: 'عمود إدارة Ø20 · الخط 1' },
+    mast: { delta: '{v} نقطة مقارنة بالفترة السابقة ({prev} %)', caption: 'النطاق النشط' },
     kpis: { title: 'المؤشرات', hint: 'اختر مؤشرًا لرؤية سجلاته.' },
     kpi: {
       defect_rate: 'معدل العيوب',

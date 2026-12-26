@@ -88,7 +88,7 @@ code; line, shift, site and characteristic ids are UUIDs; a work order id is its
 | GET `/inspections/start-context` | inspection.execute | lines, shifts, stages, open work orders, station codes per line id |
 | GET `/inspections/schedule-filters` | inspection.view | Stage 6.2: `{lines, shifts}` only (the active lines and shifts of the user's sites, same options as start-context), for the schedule filters (decision 32) |
 | GET `/lots?workOrder=` | lot.view | plain array of LotOption |
-| GET `/lots/{code}/eligibility?stage=` | lot.view | reasons LOT_HELD, LOT_CLOSED, LOT_NOT_COMPLETE, IN_PROGRESS, ALREADY_INSPECTED, NO_APPROVED_PLAN |
+| GET `/lots/{code}/eligibility?stage=` | lot.view | reasons LOT_HELD, LOT_CLOSED, LOT_NOT_COMPLETE, IN_PROGRESS, ALREADY_INSPECTED (for `ACCEPTED` stages; `REJECTED` stages are re-inspectable once the lot is no longer held, decision 55), NO_APPROVED_PLAN |
 | POST `/inspections` | inspection.execute | Idempotency-Key supported; 201 `{id}`; 409 `duplicate_inspection` (+`inspectionId`), `lot_held`, `lot_closed`, `lot_not_complete`, `no_approved_plan`, `plan_version_changed` (+`planId`, `currentVersion`), `task_mismatch`, `sampling_table_unverified`, `sampling_*` |
 | GET `/inspections/{id}` | inspection.view | `allowedActions.canExecute/canSign` false once signed or while the lot is held |
 | GET `/inspections/{id}/results` | inspection.view | an empty entry has `version: 0` |

@@ -105,7 +105,7 @@ class TestMultiStageLifeCycle:
         assert res.status_code == 200, res.json()
 
     def test_released_rejection_does_not_block_the_last_stage(self, api_as, world, in_process):
-        """Decision 54: the rejected stage cannot be inspected again, so it must not keep the lot AWAITING."""
+        """Decision 54: a released rejection does not keep the lot AWAITING if the team proceeds to the next stage."""
         api = api_as(world.inspector)
         self._reject_and_release(api, api_as(world.qm), world, "IN_PROCESS", "IP-DS20-INPR", in_process)
         ref, body = _accept(api, world, "FINAL", world.plan.code, world.version)
@@ -117,6 +117,61 @@ class TestMultiStageLifeCycle:
         self._reject_and_release(api, api_as(world.qm), world, "FINAL", world.plan.code, world.version)
         _, body = _accept(api, world, "IN_PROCESS", "IP-DS20-INPR", in_process)
         assert body["lotStatus"] == "ACCEPTED"
+
+
+class TestReinspection:
+    def test_rejected_stage_can_be_reinspected_after_release(self, api_as, world):
+        from apps.inspections.models import Inspection
+
+        api = api_as(world.inspector)
+        qm_api = api_as(world.qm)
+        ref1 = start(api, world, stage="FINAL", planId=world.plan.code)
+        fill(api, ref1, world, units=2, fail_units=(1, 2), version=world.version)
+        assert sign(api, ref1, "REJECTED", detail(api, ref1)["version"]).json()["lotStatus"] == "HELD"
+        # Still refused while held
+        assert api.get(f"/api/v1/lots/{world.lot.code}/eligibility", {"stage": "FINAL"}).json()["reason"] == "LOT_HELD"
+        # Release by QM enables re-inspection at the same stage
+        lot = Lot.objects.get(pk=world.lot.pk)
+        res = qm_api.post(
+            f"/api/v1/lots/{lot.code}/release", {"reason": "rework complete", "expectedVersion": lot.version}, format="json"
+        )
+        assert res.status_code == 200
+        elig = api.get(f"/api/v1/lots/{world.lot.code}/eligibility", {"stage": "FINAL"}).json()
+        assert elig["eligible"] is True
+        # Second attempt starts cleanly with attempt=2 and leaves attempt=1 untouched
+        ref2 = start(api, world, stage="FINAL", planId=world.plan.code)
+        assert ref2 != ref1
+        ins1 = Inspection.objects.get(reference=ref1)
+        ins2 = Inspection.objects.get(reference=ref2)
+        assert ins1.attempt == 1 and ins1.outcome == "REJECTED"
+        assert ins2.attempt == 2 and ins2.task_id is None
+        ev = AuditEvent.objects.get(entity_ref=ref2, action="INSPECTION_CREATED")
+        assert "attempt 2" in ev.new_values["detail"]
+        # Accepting the re-inspection accepts the lot; further attempts are refused as ALREADY_INSPECTED
+        fill(api, ref2, world, units=2, version=world.version)
+        accepted = sign(api, ref2, "ACCEPTED", detail(api, ref2)["version"])
+        assert accepted.status_code == 200 and accepted.json()["lotStatus"] == "ACCEPTED"
+        assert (
+            api.get(f"/api/v1/lots/{world.lot.code}/eligibility", {"stage": "FINAL"}).json()["reason"]
+            == "ALREADY_INSPECTED"
+        )
+
+    def test_reinspection_rejected_again_holds_the_lot(self, api_as, world):
+        api = api_as(world.inspector)
+        qm_api = api_as(world.qm)
+        ref1 = start(api, world, stage="FINAL", planId=world.plan.code)
+        fill(api, ref1, world, units=2, fail_units=(1, 2), version=world.version)
+        assert sign(api, ref1, "REJECTED", detail(api, ref1)["version"]).json()["lotStatus"] == "HELD"
+        lot = Lot.objects.get(pk=world.lot.pk)
+        assert (
+            qm_api.post(
+                f"/api/v1/lots/{lot.code}/release", {"reason": "re-check", "expectedVersion": lot.version}, format="json"
+            ).status_code
+            == 200
+        )
+        ref2 = start(api, world, stage="FINAL", planId=world.plan.code)
+        fill(api, ref2, world, units=2, fail_units=(1, 2), version=world.version)
+        assert sign(api, ref2, "REJECTED", detail(api, ref2)["version"]).json()["lotStatus"] == "HELD"
 
 
 class TestOneTaskPerTrackingOperation:

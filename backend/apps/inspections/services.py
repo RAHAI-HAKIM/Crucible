@@ -6,6 +6,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Max
 from django.utils import timezone
 
 from apps.accounts.permissions import user_can
@@ -82,15 +83,24 @@ def eligibility(lot: Lot, stage: str) -> Eligibility:
         return no("LOT_CLOSED")
     if lot.status == LotStatus.IN_PRODUCTION:
         return no("LOT_NOT_COMPLETE")
-    existing = lot.inspections.filter(stage=stage).exclude(status=InspectionStatus.CANCELLED).first()
+    existing = (
+        lot.inspections.filter(stage=stage)
+        .exclude(status=InspectionStatus.CANCELLED)
+        .order_by("-attempt")
+        .first()
+    )
     if existing:
-        return no("IN_PROGRESS" if existing.status == InspectionStatus.IN_PROGRESS else "ALREADY_INSPECTED", existing)
+        if existing.status == InspectionStatus.IN_PROGRESS:
+            return no("IN_PROGRESS", existing)
+        if existing.outcome == Outcome.ACCEPTED:
+            return no("ALREADY_INSPECTED", existing)
+        # Re-inspection (attempt > 1) is allowed after a REJECTED inspection once the lot is no longer held.
     running = lot.inspections.filter(status=InspectionStatus.IN_PROGRESS).first()
     if running:  # another stage is being inspected; a lot is in one inspection at a time
         return no("IN_PROGRESS", running)
     if version is None:
         return no("NO_APPROVED_PLAN")
-    return Eligibility(True, None, None, version)
+    return Eligibility(True, None, existing, version)
 
 
 def applicable_stages(lot: Lot) -> list[str]:
@@ -101,9 +111,9 @@ def applicable_stages(lot: Lot) -> list[str]:
 
 def remaining_stages(lot: Lot) -> list[str]:
     """Applicable stages that have an approved plan and no signed inspection yet (decisions 48 and 54).
-    A rejected stage counts as done: the lot was held, and only a quality manager's release with a reason lets
-    it go on; the stage cannot be inspected again (decision 15), so waiting for it would never end.
-    Called inside the signing transaction, after the current inspection was saved as COMPLETED."""
+    A rejected stage counts as done unless re-inspected: the lot was held, and after a quality manager's
+    release with a reason it may either continue to the next stage or be re-inspected at the rejected stage
+    (decision 55). Called inside the signing transaction, after the current inspection was saved as COMPLETED."""
     done = set(lot.inspections.filter(status=InspectionStatus.COMPLETED).values_list("stage", flat=True))
     return [s for s in applicable_stages(lot) if s not in done and approved_version_for(lot, s) is not None]
 
@@ -193,12 +203,15 @@ def create_inspection(
     try:
         with transaction.atomic():
             Lot.objects.select_for_update().get(pk=lot.pk)
+            last_attempt = Inspection.objects.filter(lot=lot, stage=stage).aggregate(m=Max("attempt"))["m"] or 0
+            attempt = last_attempt + 1
             first_char = version.characteristics.order_by("position").first()
             inspection = Inspection.objects.create(
                 reference=next_reference("INS"),
                 site_id=lot.site_id,
                 lot=lot,
                 stage=stage,
+                attempt=attempt,
                 task=task,
                 plan_version=version,
                 line_id=line_id,
@@ -223,11 +236,14 @@ def create_inspection(
                 task.status = TaskStatus.IN_PROGRESS
                 task.assignee = task.assignee or actor
                 task.save(update_fields=["status", "assignee"])
+            detail = f"{lot.code} · {stage} · {version.plan.code} v{version.number}"
+            if attempt > 1:
+                detail = f"{detail} · attempt {attempt}"
             _audit(
                 inspection,
                 actor,
                 "INSPECTION_CREATED",
-                detail=f"{lot.code} · {stage} · {version.plan.code} v{version.number}",
+                detail=detail,
             )
             _audit(
                 inspection,
@@ -240,7 +256,7 @@ def create_inspection(
                 extra={"sampling": plan.as_dict()},
             )
     except IntegrityError:
-        existing = Inspection.objects.filter(lot=lot, stage=stage).first()
+        existing = Inspection.objects.filter(lot=lot, stage=stage).order_by("-attempt").first()
         raise Conflict(
             "An inspection already exists for this lot.",
             code="duplicate_inspection",

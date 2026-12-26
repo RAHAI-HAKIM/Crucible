@@ -101,15 +101,80 @@ for this version, a physical tablet, and sign-out or session end with several br
 
 ## Open decisions
 
-- **Inspections:** taking over another inspector's task; repeat inspections; signing with incomplete or not-measured
-  units; identifying units; ISO 2859-1 edition and switching rules.
+- **Inspections:** taking over another inspector's task; signing with incomplete or not-measured units; identifying
+  units; ISO 2859-1 edition and switching rules.
 - **Defects and lots:** who triages and by when; defect life cycle; removing evidence; the recurrence rule;
   NCR statuses; conditions for releasing a held lot.
 - **General:** PIN rules; offline conflicts; export format; formulas, targets and thresholds of the indicators.
 
+## Resolved at merge review (26 December 2026)
+
+- **Customer references removed:** all customer-specific references scrubbed from code and docs; `.gitignore` updated
+  to block customer data, personal data, raw interviews, CSV exports, and local `reports/` folders.
+- **Re-inspection enabled (decision 55):** after a `REJECTED` inspection's lot is released by a quality manager (or is
+  otherwise no longer `HELD`, `CLOSED`, or `IN_PRODUCTION`, with no `IN_PROGRESS` inspection), a new inspection can be
+  started at the same stage with `attempt = max + 1`. `ACCEPTED` stages still return `ALREADY_INSPECTED`, and `HELD`
+  lots still block starting, editing, and signing until released.
+- **Accepted as delivered:** new frontend design (`crucible.css`, replacing `crucible-theme.css`), role-based plan
+  approval with recorded self-review reason (decision 49), interim sampling table for dev/demo only (`prod` refuses
+  it, decision 4), and QM-only proposal override (decision 18).
+- **Minor fixes:** replaced the hardcoded sample part caption in `frontend/src/i18n/locales/{en,fr,ar}.ts`, converted
+  `.dock` and `.meas-in` CSS rules to logical properties (leaving the rotated checkmark geometry physical), and added
+  an archive note to `backend/docs/evidence-index.md`.
+
+## What everyone should do after pulling `main`
+
+Migrations were replaced on this branch, so **every teammate must create a fresh PostgreSQL 16 database** (SQLite is
+no longer supported).
+
+1. **Pull `main`** and create a fresh database (Docker Compose in `backend/`):
+   ```powershell
+   git checkout main
+   git pull origin main
+   cd backend
+   docker compose down -v
+   docker compose up -d
+   ```
+   *(Linux/macOS: same commands. Without Docker: drop and recreate your local PostgreSQL 16 database and user.)*
+
+2. **Install backend dependencies, copy `.env`, migrate, and seed** (inside your Python 3.12 virtualenv):
+   ```powershell
+   pip install -r requirements/dev.txt
+   Copy-Item .env.example .env   # Linux/macOS: cp .env.example .env
+   python manage.py migrate
+   python manage.py seed_demo --password "<choose-a-local-password>" --pin 1234
+   python manage.py check_sampling_table
+   ```
+   *(Never commit `.env`, customer data, real personal data, or `backend/reports/`.)*
+
+3. **Install frontend dependencies:**
+   ```powershell
+   cd ../frontend
+   npm ci
+   ```
+
+4. **Run the verification checks before starting new sprint cards:**
+   ```powershell
+   # In backend/ (virtualenv active)
+   $env:CRUCIBLE_FRONTEND_DIR = "../frontend"
+   $env:CRUCIBLE_REQUIRE_FRONTEND = "1"
+   pytest
+   ruff check .
+
+   # In frontend/
+   npm run typecheck
+   npm run build
+   ```
+   *(Linux/macOS backend: `CRUCIBLE_FRONTEND_DIR=../frontend CRUCIBLE_REQUIRE_FRONTEND=1 pytest && ruff check .`)*
+
+5. **Run locally (two terminals):**
+   - `backend/`: `python manage.py runserver 127.0.0.1:8000`
+   - `frontend/`: `npm run dev:live` (http://localhost:5173)
+
 ## For the reviewer
 
-- This is one large change without a Trello card, so it does not follow the 400-line and one-card rules of
-  `CONTRIBUTING.md`. How to review and merge it is the leader's decision.
-- Suggested order: this page, then run the application, then `backend/docs/decisions.md` and `backend/docs/status.md`.
+- This delivery supersedes the single-card / 400-line workflow exception by PO approval (26 December 2026). All
+  subsequent sprint cards follow `CONTRIBUTING.md` and role ownership in `.github/CODEOWNERS`.
+- Suggested review order: this page, then run the application, then `backend/docs/decisions.md` (especially
+  decisions 47–55) and `backend/docs/status.md`.
 - `git diff --stat main review/complete-crucible` lists every changed file.

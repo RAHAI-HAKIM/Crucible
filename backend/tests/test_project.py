@@ -1,4 +1,4 @@
-"""Project-level checks: seed data, OpenAPI schema, admin scoping, no NCR/F8/re-inspection code paths."""
+"""Project-level checks: seed data, OpenAPI schema, admin scoping."""
 
 import pytest
 from django.core.management import call_command

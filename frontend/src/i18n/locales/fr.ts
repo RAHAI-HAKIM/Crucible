@@ -739,7 +739,7 @@ export const fr: Shape<typeof en> = {
     generated: 'Généré {at} · {from} – {to}',
     filters: { scope: 'Périmètre', site: 'Site', mySite: 'Mon site', product: 'Produit', period: 'Période' },
     periods: { today: 'Aujourd’hui', yesterday: 'Hier', '7d': '7 derniers jours', '30d': '30 derniers jours', month: 'Ce mois-ci' },
-    mast: { delta: '{v} pts vs période précédente ({prev} %)', caption: 'Arbre de transmission Ø20 · Ligne 1' },
+    mast: { delta: '{v} pts vs période précédente ({prev} %)', caption: 'Périmètre actif' },
     kpis: { title: 'Indicateurs', hint: 'Sélectionnez un indicateur pour voir ses enregistrements.' },
     kpi: {
       defect_rate: 'Taux de défauts',

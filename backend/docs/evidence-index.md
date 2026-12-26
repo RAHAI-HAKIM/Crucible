@@ -1,5 +1,7 @@
 # Evidence index (25 December 2026)
 
+> **Note:** The raw `reports/` folder listed below is intentionally excluded from Git (see `.gitignore` and `handover/README.md`). Entries referencing `reports/...` are historical pointers to the archived local evidence outside this repository.
+
 Where the F4, F5 and F9 evidence lives. **Project folder** means the persistent shared folder `/mnt/project-files/crucible/`; it is outside Git.
 
 ## Frontend baselines

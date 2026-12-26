@@ -306,7 +306,7 @@ hr.r{border:0;border-top:1px solid var(--line);margin:16px 0}
 .chk input{appearance:none;width:18px;height:18px;border:1.5px solid var(--line2);border-radius:var(--r1);background:var(--surface2);display:grid;place-items:center;margin:0;transition:all var(--t-fast)}
 .chk input[type=radio]{border-radius:50%}
 .chk input:checked{background:var(--ink);border-color:var(--ink)}
-.chk input:checked::after{content:"";width:8px;height:5px;border:2px solid var(--bg);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.chk input:checked::after{content:"";width:8px;height:5px;border:2px solid var(--bg);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)} /* geometric checkmark, intentionally physical */
 .chk input[type=radio]:checked::after{width:6px;height:6px;border:0;border-radius:50%;background:var(--bg);transform:none}
 .chk input:disabled{opacity:.4}
 .tog{appearance:none;width:38px;height:22px;border-radius:11px;background:var(--line2);position:relative;margin:0;cursor:pointer;transition:background var(--t-fast)}
@@ -474,7 +474,7 @@ table.tb{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 .rel{position:relative}
 
 /* prototype dock (outside the product) */
-.dock{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:100;display:flex;align-items:center;gap:8px;padding:8px;border-radius:12px;background:rgba(18,20,23,.86);color:#ECE8E1;backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.1);box-shadow:0 20px 50px -16px rgba(0,0,0,.6);max-width:calc(100vw - 24px);font:500 12px var(--f-ui);direction:ltr}
+.dock{position:fixed;bottom:16px;inset-inline-start:50%;transform:translateX(-50%);z-index:100;display:flex;align-items:center;gap:8px;padding:8px;border-radius:12px;background:rgba(18,20,23,.86);color:#ECE8E1;backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.1);box-shadow:0 20px 50px -16px rgba(0,0,0,.6);max-width:calc(100vw - 24px);font:500 12px var(--f-ui);direction:ltr}
 .dock .dl{font:600 10px/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:#8DBBEE;padding-inline:6px 2px;white-space:nowrap}
 .dock .dsep{width:1px;height:26px;background:rgba(255,255,255,.12)}
 .dock .ds{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;max-width:52vw}
@@ -560,10 +560,10 @@ table.tb{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 .ch-name{font:600 clamp(30px,3vw,40px)/1 var(--f-disp);text-transform:uppercase;margin:4px 0 6px}
 [lang=ar] .ch-name{font:700 26px/1.3 var(--f-ar);text-transform:none}
 .meas{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:stretch;margin-top:18px}
-.meas-in{position:relative}
-.meas-in input{width:100%;height:84px;border:2px solid var(--line2);border-radius:var(--r3);background:var(--surface2);font:600 48px/1 var(--f-mono);padding-inline:20px 70px;letter-spacing:-.02em;direction:ltr;text-align:left;transition:border-color var(--t-fast),box-shadow var(--t-fast),color var(--t-fast)}
+.meas-in{position:relative;direction:ltr}
+.meas-in input{width:100%;height:84px;border:2px solid var(--line2);border-radius:var(--r3);background:var(--surface2);font:600 48px/1 var(--f-mono);padding-inline:20px 70px;letter-spacing:-.02em;direction:ltr;text-align:start;transition:border-color var(--t-fast),box-shadow var(--t-fast),color var(--t-fast)}
 .meas-in input:focus{outline:0;border-color:var(--focus);box-shadow:0 0 0 4px color-mix(in srgb,var(--focus) 20%,transparent)}
-.meas-in .u{position:absolute;right:20px;top:30px;font:500 18px var(--f-mono);color:var(--muted)}
+.meas-in .u{position:absolute;inset-inline-end:20px;top:30px;font:500 18px var(--f-mono);color:var(--muted)}
 .meas-in.fail input{border-color:var(--bad);color:var(--bad);box-shadow:0 0 0 4px var(--bad-soft)}
 .meas-in.pass input{border-color:var(--ok);color:var(--ok)}
 .verdict{width:150px;border-radius:var(--r3);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 28px/1 var(--f-disp);letter-spacing:.04em;border:2px dashed var(--line2);color:var(--muted);transition:all var(--t-med) var(--ease)}

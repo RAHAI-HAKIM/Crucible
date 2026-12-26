@@ -1,4 +1,4 @@
-"""Variable lot rules, isolated so the team (or a later F6/SOMEMI decision) changes them in one place.
+"""Variable lot rules, isolated so the team (or a later F6 decision) changes them in one place.
 
 Current rules come from spec v1.2 only:
 - F4: a rejected lot goes on hold.  F6: a critical defect holds the lot automatically.

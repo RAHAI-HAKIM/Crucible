@@ -16,7 +16,7 @@
 | 12 | Administrator-set initial PINs | Provisional | admin user form, `seed_demo --pin` |
 | 13 | Pareto by defect category, counting defect records | Approved | Phase 5 |
 | 14 | Configurable defaults; no task due delay | Provisional | `core/settings_registry.py` |
-| 15 | Re-inspection deferred; attempt 1 only | Approved | `Inspection.attempt` = 1 |
+| 15 | Re-inspection deferred; attempt 1 only | Superseded by 55 (26 Dec 2026) | `Inspection.attempt` |
 | 16 | Limited future-proofing (14.2) without future functionality | Approved | `core/events.py`, `*/policies.py` |
 | 17 | Recurring-defects endpoint now; dashboard panel deferred | Approved | Phase 5 |
 | 18 | Only the QM may decide against the inspection proposal, with a mandatory reason; inspectors sign the proposal only; supervisors neither sign nor override (21 December 2026) | Approved | matrix `inspection.override`; `inspections/services.py` `_check_signable`; `allowedActions.canOverride`; frontend `InspectionReviewPage.tsx` |
@@ -433,10 +433,9 @@ separate right from plan approval; decision 49 does not change who signs or over
   event, the unit counted as not conforming or excluded by a stated rule, and the report showing the unmeasured
   characteristics. The open points are which of those two counting rules applies and who may set the policy.
 
-## SOMEMI F4 corrections (approved by the project owner on 25 December 2026): decision 54
+## Follow-up F4 corrections (approved by the project owner on 25 December 2026): decision 54
 
-Source: the SOMEMI gap analysis for F4, F5 and F9. Branch `feat/somemi-f4-corrections`. No migration, no NCR and no
-CAPA.
+Source: field gap analysis for F4, F5 and F9. No migration, no NCR and no CAPA.
 
 - **54, F4 corrections for real lots.**
   - *Ready for inspection.* The lot administration has the action "Mark ready for inspection": it moves a lot from
@@ -444,9 +443,23 @@ CAPA.
     Before, only the demo seeder could do it, so lots created in the administration could not be inspected.
   - *Amends decision 48.* A signed stage counts as done whatever its outcome (`remaining_stages`). A lot rejected at
     one stage, released by a quality manager with a reason, and accepted at its last stage becomes ACCEPTED instead of
-    staying AWAITING for a stage that cannot be inspected again (decision 15). A rejection still holds the lot. The
-    rule applies to new signatures; lots already stuck are not repaired.
+    staying AWAITING for a stage that has not been re-inspected. A rejection still holds the lot. The rule applies to
+    new signatures; lots already stuck are not repaired.
   - *Lot codes.* A new or changed lot code cannot contain "/", because the code is one segment of the lot addresses.
     A lot that already has one stays editable, and work-order codes keep the slash.
   - *Display.* "Table not verified" is shown only for plans that use a sampling table; the screens show a dash for the
     AQL, level, code letter, edition and table that a fixed or 100 % plan does not have.
+
+## Merge-readiness decisions (confirmed by the project owner on 26 December 2026): decision 55
+
+- **55, re-inspection enabled after rejection and QM release (supersedes decision 15).**
+  - Once a `REJECTED` inspection's lot is released by a quality manager (`RELEASED`), or otherwise no longer `HELD`,
+    `CLOSED`, or `IN_PRODUCTION` (and has no `IN_PROGRESS` inspection), a new inspection can be started at that same
+    stage.
+  - `create_inspection()` assigns `attempt = max(existing attempt) + 1` under the lot row lock and records the attempt
+    number in the `INSPECTION_CREATED` audit event when `attempt > 1`. Existing completed records stay untouched.
+  - Already-`ACCEPTED` stages still return `ALREADY_INSPECTED`, and `HELD` lots still block starting, saving results,
+    and signing until a quality manager releases the lot with a reason.
+  - Confirmed at the same review: role-based plan approval with recorded self-review reason (decision 49), the interim
+    MIL-STD-105E sampling table for dev/demo only with `prod` still refusing it (decision 4), QM-only proposal
+    override (decision 18), and adoption of the new frontend design (`crucible.css`, replacing `crucible-theme.css`).
