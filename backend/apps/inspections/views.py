@@ -1,176 +1,326 @@
-"""HTTP layer for F4. Rules live in services.py; shapes in presenters.py."""
+"""F4 endpoints, paths as in src/features/inspections/services/inspectionService.ts."""
 
-from rest_framework.decorators import api_view
+from django.db.models import Case, Count, IntegerField, Q, Value, When
+from drf_spectacular.utils import extend_schema
+from rest_framework import status
+from rest_framework.generics import ListAPIView
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
-from apps.accounts.permissions import require
-from apps.core.errors import ApiFailure
-from apps.masterdata.models import Line, Lot, LotStatus, Shift, Station, WorkOrder
-from apps.plans.models import InspectionPlan, Stage, VersionStatus
+from apps.accounts.permissions import HasAction
+from apps.audit.models import AuditEvent
+from apps.core.concurrency import expected_version
+from apps.core.errors import ApiError
+from apps.core.idempotency import idempotent
+from apps.core.scoping import user_site_ids
+from apps.inspections import presenters, selectors, services
+from apps.lots.models import WorkOrder
+from apps.masterdata.models import Line, Shift, Station
+from apps.plans.models import Stage
 
-from . import presenters as P
-from . import services as S
-
-
-def lang(request) -> str:
-    code = (request.headers.get("Accept-Language") or "fr")[:2].lower()
-    return code if code in ("fr", "ar", "en") else "fr"
-
-
-@api_view(["GET"])
-def me(request):
-    return Response(P.session_user(request.user, lang(request)))
-
-
-# --------------------------------------------------------------------------- tasks and start
-def _tasks(user, locale):
-    plans = InspectionPlan.objects.filter(site_id__in=user.site_ids, active=True, versions__status=VersionStatus.APPROVED).values_list("product_id", "stage")
-    stages_by_product: dict = {}
-    for product_id, stage in plans:
-        stages_by_product.setdefault(product_id, []).append(stage)
-    lots = Lot.objects.filter(site_id__in=user.site_ids).select_related("product", "work_order__line", "site").order_by("produced_at", "code")
-    return [P.task(lot, stage, locale, user) for lot in lots for stage in sorted(stages_by_product.get(lot.product_id, []), key=S.STAGE_ORDER.index)]
+TASK_STATUSES = ["PENDING", "ASSIGNED", "IN_PROGRESS", "OVERDUE", "COMPLETED"]
+ORDERING = {
+    "dueAt": ["due_at", "reference"],
+    "-dueAt": ["-due_at", "-reference"],
+    "status": ["api_status", "due_at"],
+    "-status": ["-api_status", "due_at"],
+    "lot": ["lot__code", "due_at"],
+    "-lot": ["-lot__code", "due_at"],
+    "priority": ["priority_rank", "due_at"],
+    "-priority": ["-priority_rank", "due_at"],
+}
 
 
-@api_view(["GET"])
-def task_list(request):
-    require(request.user, "inspection.view")
-    rows = _tasks(request.user, lang(request))
-    q = request.query_params
-    counts = {"ALL": len(rows), **{s: sum(r["status"] == s for r in rows) for s in ("PENDING", "ASSIGNED", "IN_PROGRESS", "OVERDUE", "COMPLETED")}}
-    if q.get("status"):
-        rows = [r for r in rows if r["status"] == q["status"]]
-    if q.get("line"):
-        rows = [r for r in rows if r["line"]["id"] == q["line"]]
-    if q.get("mine") == "true":
-        rows = [r for r in rows if r["assignee"] and r["assignee"]["id"] == str(request.user.id)]
-    if q.get("q"):
-        needle = q["q"].lower()
-        rows = [r for r in rows if any(needle in (x or "").lower() for x in (r["id"], r["lotCode"], r["workOrder"], r["inspectionId"]))]
-    page = max(int(q.get("page", 1) or 1), 1)
-    size = 10
-    return Response({"count": len(rows), "page": page, "pageSize": size, "results": rows[(page - 1) * size: page * size], "counts": counts})
+def _set(value) -> str | None:
+    """The schedule page sends 'all' for an unset filter."""
+    return None if value in (None, "", "all") else value
 
 
-@api_view(["GET"])
-def task_detail(request, task_id: str):
-    require(request.user, "inspection.view")
-    found = next((t for t in _tasks(request.user, lang(request)) if t["id"] == task_id), None)
-    if not found:
-        raise ApiFailure(404, "not_found", "Task not found.")
-    return Response(found)
+class TaskListView(ListAPIView):
+    permission_classes = [IsAuthenticated, HasAction("inspection.view")]
+
+    def get_queryset(self):
+        qs = selectors.tasks_for_user(self.request.user).annotate(
+            priority_rank=Case(
+                When(priority="HIGH", then=Value(0)),
+                When(priority="NORMAL", then=Value(1)),
+                default=Value(2),
+                output_field=IntegerField(),
+            )
+        )
+        self._counted = qs
+        p = self.request.query_params
+        if status_ := _set(p.get("status")):
+            qs = qs.filter(api_status=status_)
+        if line := _set(p.get("line")):
+            qs = qs.filter(Q(lot__line_id=line) | Q(lot__line__isnull=True, lot__work_order__line_id=line))
+        if priority := _set(p.get("priority")):
+            qs = qs.filter(priority=priority)
+        if shift := _set(p.get("shift")):
+            qs = qs.filter(shift_id=shift)
+        if p.get("mine") in ("true", "1"):
+            qs = qs.filter(assignee=self.request.user)
+        if q := (p.get("q") or "").strip():
+            qs = qs.filter(
+                Q(reference__icontains=q)
+                | Q(lot__code__icontains=q)
+                | Q(lot__work_order__code__icontains=q)
+                | Q(inspection__reference__icontains=q)
+            )
+        return qs.order_by(*ORDERING.get(p.get("ordering") or "dueAt", ORDERING["dueAt"]))
+
+    def _validate_uuid_filters(self):
+        import uuid
+
+        for key in ("line", "shift"):
+            value = _set(self.request.query_params.get(key))
+            if value:
+                try:
+                    uuid.UUID(value)
+                except ValueError:
+                    raise ApiError("Unknown filter value.", code="invalid_filter", field=key) from None
+
+    def list(self, request, *args, **kwargs):
+        self._validate_uuid_filters()
+        qs = self.get_queryset()
+        page = self.paginate_queryset(qs)
+        return self.get_paginated_response([presenters.task(t) for t in page])
+
+    def get_list_extra(self, _queryset):
+        rows = dict(self._counted.values_list("api_status").annotate(n=Count("id")).values_list("api_status", "n"))
+        counts = {s: rows.get(s, 0) for s in TASK_STATUSES}
+        counts["ALL"] = sum(counts.values())
+        return {"counts": counts}
 
 
-@api_view(["GET"])
-def start_context(request):
-    require(request.user, "inspection.view")
-    locale = lang(request)
-    sites = request.user.site_ids
-    lines = Line.objects.filter(site_id__in=sites, active=True).order_by("code")
-    return Response({
-        "lines": [P.ref(x, locale) for x in lines],
-        "shifts": [P.ref(x, locale) for x in Shift.objects.filter(site_id__in=sites, active=True).order_by("starts_at")],
-        "stages": [Stage.INCOMING, Stage.IN_PROCESS, Stage.FINAL],
-        "workOrders": [{"id": w.code, "lineId": str(w.line_id), "product": P.product_ref(w.product, locale), "quantity": w.quantity, "openedAt": P.iso(w.opened_at)}
-                       for w in WorkOrder.objects.filter(site_id__in=sites, active=True).select_related("product").order_by("code")],
-        "stations": {str(line.id): list(Station.objects.filter(line=line, active=True).order_by("code").values_list("code", flat=True)) for line in lines},
-    })
+class TaskDetailView(APIView):
+    permission_classes = [IsAuthenticated, HasAction("inspection.view")]
+
+    def get(self, request, ref):
+        return Response(presenters.task(selectors.get_task_for_user(request.user, ref)))
 
 
-@api_view(["GET"])
-def lot_list(request):
-    require(request.user, "lot.view")
-    lots = Lot.objects.filter(site_id__in=request.user.site_ids).select_related("work_order").order_by("code")
-    if request.query_params.get("workOrder"):
-        lots = lots.filter(work_order__code=request.query_params["workOrder"])
-    return Response([{"code": x.code, "workOrder": x.work_order.code if x.work_order else "", "quantity": x.size,
-                      "producedAt": P.iso(x.produced_at), "status": x.status} for x in lots])
+def _active_lines(sites):
+    return list(Line.objects.filter(site_id__in=sites, active=True).order_by("code"))
 
 
-@api_view(["GET"])
-def lot_eligibility(request, code: str):
-    require(request.user, "inspection.view")
-    lot = S.get_lot(request.user, code)
-    stage = request.query_params.get("stage", Stage.FINAL)
-    e = S.eligibility(lot, stage)
-    v = e["version"]
-    plan = None
-    if v:
-        plan = {"id": P.plan_code(v), "version": v.number, "approvedBy": v.approver.full_name if v.approver else "", "approvedAt": P.iso(v.approved_at),
-                "characteristicsCount": v.characteristics.count(), "aql": v.aql, "inspectionLevel": v.inspection_level}
-    return Response({"eligible": e["eligible"], "reason": e["reason"], "relatedInspectionId": e["relatedInspectionId"], "plan": plan})
+def _active_shifts(sites):
+    return list(Shift.objects.filter(site_id__in=sites, active=True).order_by("starts_at"))
 
 
-# --------------------------------------------------------------------------- inspections
-@api_view(["POST"])
-def inspection_create(request):
-    ins = S.start_inspection(request.user, request.data)
-    return Response({"id": ins.reference}, status=201)
+class ScheduleFiltersView(APIView):
+    """Read-only filter options of the inspection schedule (Stage 6.2 B): the same lines and shifts as
+    start-context, for every inspection viewer (the auditor included), and nothing else: no work orders, stations
+    or stages, and no execution right."""
+
+    permission_classes = [IsAuthenticated, HasAction("inspection.view")]
+
+    def get(self, request):
+        sites = user_site_ids(request.user)
+        return Response(
+            {
+                "lines": [presenters.named(x) for x in _active_lines(sites)],
+                "shifts": [presenters.named(x) for x in _active_shifts(sites)],
+            }
+        )
 
 
-@api_view(["GET"])
-def inspection_detail(request, ref: str):
-    require(request.user, "inspection.view")
-    return Response(P.inspection(S.get_inspection(request.user, ref), request.user, lang(request)))
+class StartContextView(APIView):
+    permission_classes = [IsAuthenticated, HasAction("inspection.execute")]
+
+    def get(self, request):
+        sites = user_site_ids(request.user)
+        lines = _active_lines(sites)
+        stations: dict[str, list[str]] = {str(line.pk): [] for line in lines}
+        for st in Station.objects.filter(line__in=lines, active=True).order_by("code"):
+            stations[str(st.line_id)].append(st.code)
+        orders = (
+            WorkOrder.objects.filter(site_id__in=sites, closed_at__isnull=True)
+            .select_related("product")
+            .order_by("-opened_at")
+        )
+        return Response(
+            {
+                "lines": [presenters.named(x) for x in lines],
+                "shifts": [presenters.named(x) for x in _active_shifts(sites)],
+                "stages": list(Stage.values),
+                "work_orders": [
+                    {
+                        "id": w.code,
+                        "line_id": str(w.line_id),
+                        "product": presenters.product_ref(w.product),
+                        "quantity": w.quantity,
+                        "opened_at": w.opened_at,
+                    }
+                    for w in orders
+                ],
+                "stations": stations,
+            }
+        )
 
 
-@api_view(["GET", "PUT"])
-def inspection_results(request, ref: str):
-    ins = S.get_inspection(request.user, ref)
-    if request.method == "GET":
-        require(request.user, "inspection.view")
-        chars, units = P.units(ins)
-        return Response({"inspectionId": ins.reference, "characteristics": [P.characteristic(c, lang(request)) for c in chars], "units": units})
-    result = S.save_result(request.user, ins, request.data)
-    ins.refresh_from_db()
-    unit = result.inspection_unit
-    chars, units = P.units(ins)
-    state = next(u["state"] for u in units if u["unit"] == unit.number)
-    entry = next(e for e in next(u for u in units if u["unit"] == unit.number)["results"] if e["characteristicId"] == str(result.characteristic_id))
-    return Response({"entry": entry, "unitState": state, "version": ins.version})
+class InspectionCreateView(APIView):
+    permission_classes = [IsAuthenticated, HasAction("inspection.execute")]
+
+    @extend_schema(responses={201: None})
+    @idempotent
+    def post(self, request):
+        d = request.data
+        missing = [
+            k for k in ("lot_code", "stage", "plan_id", "plan_version", "shift_id", "station") if d.get(k) in (None, "")
+        ]
+        if missing:
+            from django.core.exceptions import ValidationError
+
+            raise ValidationError({k: ValidationError("required", code="required") for k in missing})
+        try:
+            plan_version = int(d["plan_version"])
+        except (TypeError, ValueError):
+            from django.core.exceptions import ValidationError
+
+            raise ValidationError({"plan_version": ValidationError("invalid", code="invalid")}) from None
+        ins = services.create_inspection(
+            actor=request.user,
+            task_id=d.get("task_id") or None,
+            lot_code=str(d["lot_code"]),
+            stage=str(d["stage"]),
+            plan_id=str(d["plan_id"]),
+            plan_version=plan_version,
+            shift_id=str(d["shift_id"]),
+            station=str(d["station"]),
+        )
+        return Response({"id": ins.reference}, status=status.HTTP_201_CREATED)
 
 
-@api_view(["POST"])
-def unit_serial(request, ref: str, unit: int):
-    unit_obj = S.assign_serial(request.user, S.get_inspection(request.user, ref), unit, request.data.get("serial", ""))
-    return Response({"unit": unit_obj.number, "serial": unit_obj.serial})
+class InspectionDetailView(APIView):
+    permission_classes = [IsAuthenticated, HasAction("inspection.view")]
+
+    def get(self, request, ref):
+        ins = selectors.get_inspection_for_user(request.user, ref)
+        return Response(presenters.inspection(ins, services.load_matrix(ins), request.user))
 
 
-@api_view(["GET"])
-def inspection_recommendation(request, ref: str):
-    require(request.user, "inspection.view")
-    return Response(P.recommendation(S.get_inspection(request.user, ref), lang(request)))
+class ResultsView(APIView):
+    def get_permissions(self):
+        action = "inspection.execute" if self.request.method == "PUT" else "inspection.view"
+        return [IsAuthenticated(), HasAction(action)()]
+
+    def get(self, request, ref):
+        ins = selectors.get_inspection_for_user(request.user, ref)
+        matrix = services.load_matrix(ins)
+        return Response(
+            {
+                "inspection_id": ins.reference,
+                "characteristics": [presenters.characteristic(c) for c in matrix.characteristics],
+                "units": presenters.units(matrix),
+            }
+        )
+
+    @idempotent
+    def put(self, request, ref):
+        ins = selectors.get_inspection_for_user(request.user, ref)
+        d = request.data
+        try:
+            unit = int(d.get("unit"))
+        except (TypeError, ValueError):
+            from django.core.exceptions import ValidationError
+
+            raise ValidationError({"unit": ValidationError("required", code="required")}) from None
+        version = d.get("expected_version")
+        if version in (None, ""):
+            version = None
+        else:
+            try:
+                version = int(version)
+            except (TypeError, ValueError):
+                raise ApiError("The version must be a whole number.", code="invalid_version") from None
+        saved = services.save_result(
+            ins,
+            actor=request.user,
+            unit_number=unit,
+            characteristic_id=d.get("characteristic_id"),
+            value=d.get("value"),
+            attribute=d.get("attribute"),
+            not_measured_reason=d.get("not_measured_reason"),
+            correction_reason=d.get("correction_reason"),
+            expected_version=version,
+        )
+        saved.result.refresh_from_db()
+        return Response(
+            {
+                "entry": presenters.result_entry(saved.result.characteristic, saved.result),
+                "unit_state": saved.unit_state,
+                "version": saved.inspection_version,
+            }
+        )
 
 
-@api_view(["POST"])
-def inspection_sign(request, ref: str):
-    ins = S.sign(request.user, S.get_inspection(request.user, ref), request.data)
-    ins.lot.refresh_from_db()
-    return Response({"outcome": ins.decision, "signedAt": P.iso(ins.signed_at), "lotStatus": ins.lot.status, "lotHeld": ins.lot.status == LotStatus.HELD})
+class SerialView(APIView):
+    permission_classes = [IsAuthenticated, HasAction("inspection.execute")]
+
+    def post(self, request, ref, unit):
+        ins = selectors.get_inspection_for_user(request.user, ref)
+        u = services.assign_serial(
+            ins, actor=request.user, unit_number=unit, serial=str(request.data.get("serial") or "")
+        )
+        return Response({"unit": u.number, "serial": u.serial})
 
 
-@api_view(["GET"])
-def inspection_audit(request, ref: str):
-    require(request.user, "inspection.view")
-    return Response(P.audit(S.get_inspection(request.user, ref)))
+class RecommendationView(APIView):
+    permission_classes = [IsAuthenticated, HasAction("inspection.view")]
+
+    def get(self, request, ref):
+        ins = selectors.get_inspection_for_user(request.user, ref)
+        return Response(presenters.recommendation(services.recommendation(ins)))
 
 
-# --------------------------------------------------------------------------- lots
-@api_view(["GET"])
-def lots_held(request):
-    require(request.user, "lot.view")
-    lots = Lot.objects.filter(site_id__in=request.user.site_ids, status=LotStatus.HELD).select_related("product", "work_order__line")
-    return Response([P.held_lot(x, lang(request)) for x in lots])
+class SignView(APIView):
+    """No Idempotency-Key here: the PIN check commits on its own and must run outside any transaction."""
+
+    permission_classes = [IsAuthenticated, HasAction("inspection.sign")]
+
+    def post(self, request, ref):
+        ins = selectors.get_inspection_for_user(request.user, ref)
+        out = services.sign_inspection(
+            ins,
+            actor=request.user,
+            decision=request.data.get("decision"),
+            pin=str(request.data.get("pin") or ""),
+            expected_version=expected_version(request),
+            override_reason=str(request.data.get("override_reason") or ""),
+        )
+        return Response(
+            {
+                "outcome": out.inspection.outcome,
+                "signed_at": out.inspection.signed_at,
+                "lot_status": out.lot.status,
+                "lot_held": out.lot.status == "HELD",
+            }
+        )
 
 
-@api_view(["GET"])
-def lot_detail(request, code: str):
-    require(request.user, "lot.view")
-    return Response(P.lot_detail(S.get_lot(request.user, code), request.user, lang(request)))
+class InspectionAuditView(APIView):
+    permission_classes = [IsAuthenticated, HasAction("inspection.view")]
 
-
-@api_view(["POST"])
-def lot_release(request, code: str):
-    lot = S.release_lot(request.user, S.get_lot(request.user, code), request.data.get("reason", ""), request.data.get("expectedVersion"))
-    return Response({"status": lot.status, "version": lot.version})
-
+    def get(self, request, ref):
+        ins = selectors.get_inspection_for_user(request.user, ref)
+        events = AuditEvent.objects.filter(entity_type="inspections.inspection", entity_id=str(ins.pk)).select_related(
+            "actor"
+        )
+        out = []
+        for e in events:  # newest first (model ordering)
+            v = e.new_values or {}
+            row = {
+                "id": str(e.pk),
+                "at": e.occurred_at,
+                "actor": e.actor.full_name if e.actor else presenters.system_label(),
+                "action": e.action,
+            }
+            for key in ("detail", "before", "after"):
+                if v.get(key) not in (None, ""):
+                    row[key] = str(v[key])
+            if e.reason:
+                row["reason"] = e.reason
+            out.append(row)
+        return Response(out)

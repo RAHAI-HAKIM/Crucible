@@ -1,250 +1,255 @@
-"""Builds the JSON shapes of frontend/src/features/inspections/types.ts and lots/types.ts, per language."""
+"""Wire shapes of F4, written to match the frontend TypeScript interfaces field by field
+(src/features/inspections/types.ts). Keys are snake_case here; the renderer camelCases them.
+tests/contract/test_inspection_contract.py checks the keys against those interfaces."""
 
-from apps.accounts.permissions import can
-from apps.audit.models import AuditEvent
-from apps.masterdata.models import LotEventType, LotStatus
-from apps.plans.models import Kind
+from django.utils import timezone
 
-from . import services
-from .models import InspectionStatus, ResultStatus
-
-ROLE_LABEL = {
-    "QUALITY_MANAGER": {"fr": "Responsable qualité", "ar": "مدير الجودة", "en": "Quality manager"},
-    "QUALITY_INSPECTOR": {"fr": "Inspecteur qualité", "ar": "مفتش الجودة", "en": "Quality inspector"},
-    "PRODUCTION_SUPERVISOR": {"fr": "Superviseur de production", "ar": "مشرف الإنتاج", "en": "Production supervisor"},
-    "ADMINISTRATOR": {"fr": "Administrateur", "ar": "المسؤول", "en": "Administrator"},
-    "ACTION_OWNER": {"fr": "Responsable d'action", "ar": "مالك الإجراء", "en": "Action owner"},
-    "AUDITOR": {"fr": "Auditeur", "ar": "المدقق", "en": "Auditor"},
-}
+from apps.accounts.permissions import user_can
+from apps.core.i18n import current_language
+from apps.inspections import policies, sampling
+from apps.inspections.models import InspectionStatus, TaskStatus
+from apps.lots.models import LotStatus
 
 
-def plan_code(pv) -> str:
-    """Readable plan identifier shown on screens, e.g. IP-DS-20-FINAL."""
-    return f"IP-{pv.plan.product.code}-{pv.plan.stage}"
+def named(obj) -> dict:
+    return {"id": str(obj.pk), "name": obj.name} if obj is not None else {"id": "", "name": ""}
 
 
-def iso(dt):
-    return dt.isoformat() if dt else None
+def product_ref(product) -> dict:
+    """The product code is its id on screen ('name · id')."""
+    return {"id": product.code, "name": product.name}
 
 
-def num(d):
-    return float(d) if d is not None else None
+def person(user) -> dict | None:
+    if user is None:
+        return None
+    return {"id": str(user.pk), "name": user.full_name, "work_id": user.work_id}
 
 
-def ref(obj, locale):
-    return {"id": str(obj.id), "name": obj.name(locale)} if obj else None
+def _num(value):
+    return None if value is None else float(value)
 
 
-def person(user, locale):
-    if not user:
-        return {"id": "", "name": "System"}
-    role = next(iter(sorted(user.role_codes)), None)
-    return {"id": str(user.id), "name": user.full_name, "workId": user.work_id,
-            "roleLabel": ROLE_LABEL.get(role, {}).get(locale, role or "")}
+def characteristic(c) -> dict:
+    out = {"id": str(c.pk), "code": c.code, "name": c.name, "type": c.kind, "photo_on_fail": c.photo_on_fail}
+    if c.kind == "VARIABLE":
+        out.update(
+            unit=c.unit.symbol if c.unit_id else None,
+            lsl=_num(c.lsl),
+            usl=_num(c.usl),
+            nominal=_num(c.nominal),
+            decimals=c.decimals,
+        )
+    else:
+        out["criterion"] = c.criterion or None
+    return {k: v for k, v in out.items() if v is not None}
 
 
-def product_ref(p, locale):
-    return {"id": p.code, "name": p.name(locale)}
-
-
-def primary_role(user) -> str:
-    order = ["QUALITY_MANAGER", "QUALITY_INSPECTOR", "PRODUCTION_SUPERVISOR", "AUDITOR", "ADMINISTRATOR", "ACTION_OWNER"]
-    codes = user.role_codes
-    return next((r for r in order if r in codes), "AUDITOR")
-
-
-def session_user(user, locale):
-    sites = [us.site for us in user.sites.select_related("site")]
+def correction(k) -> dict:
     return {
-        "id": str(user.id), "name": user.full_name, "workId": user.work_id, "role": primary_role(user), "initials": user.initials,
-        "site": ref(sites[0], locale) if sites else {"id": "", "name": "—"},
-        "siteScope": [ref(s, locale) for s in sites],
+        "at": k.corrected_at,
+        "by": k.corrected_by.full_name,
+        "previous": k.previous,
+        "next": k.next,
+        "reason": k.reason,
     }
 
 
-def characteristic(c, locale):
-    out = {"id": str(c.id), "code": c.code, "name": c.name(locale), "type": c.kind, "photoOnFail": c.photo_on_fail}
-    if c.kind == Kind.VARIABLE:
-        out.update(unit=c.unit.symbol_ar if locale == "ar" and c.unit.symbol_ar else c.unit.symbol_fr,
-                   lsl=num(c.lsl), usl=num(c.usl), nominal=num(c.target), decimals=c.decimals)
-    else:
-        out["criterion"] = c.instruction(locale) or None
-    return out
-
-
-def _corrections(ins):
-    rows = AuditEvent.objects.filter(entity="Inspection", entity_id=ins.reference, action="RESULT_CORRECTED").order_by("id")
-    by_key: dict = {}
-    for e in rows:
-        n = e.new_values or {}
-        by_key.setdefault((n.get("unit"), n.get("characteristicId")), []).append(
-            {"at": iso(e.occurred_at), "by": e.actor_label, "previous": (e.old_values or {}).get("value"), "next": n.get("value"), "reason": e.reason})
-    return by_key
-
-
-def result_entry(r, char, corrections=None):
+def result_entry(characteristic_obj, r) -> dict:
     if r is None:
-        return {"characteristicId": str(char.id), "value": None, "attribute": None, "result": None, "corrections": [], "version": 0,
-                "defectRef": None, "notMeasuredReason": None}
+        return {
+            "characteristic_id": str(characteristic_obj.pk),
+            "value": None,
+            "attribute": None,
+            "result": None,
+            "defect_ref": None,
+            "not_measured_reason": None,
+            "corrections": [],
+            "version": 0,
+        }
     return {
-        "characteristicId": str(char.id), "value": num(r.value), "attribute": r.attribute or None, "result": r.status,
-        "recordedAt": iso(r.recorded_at), "recordedBy": r.recorded_by.full_name, "defectRef": None,
-        "notMeasuredReason": r.not_measured_reason or None, "corrections": corrections or [], "version": r.version,
+        "characteristic_id": str(characteristic_obj.pk),
+        "value": _num(r.value),
+        "attribute": r.attribute or None,
+        "result": r.result,
+        "recorded_at": r.recorded_at,
+        "recorded_by": r.recorded_by.full_name,
+        "defect_ref": r.defect_ref or None,
+        "not_measured_reason": r.not_measured_reason or None,
+        "corrections": [correction(k) for k in r.corrections.all()],
+        "version": r.version,
     }
 
 
-def units(ins):
-    chars = list(ins.plan_version.characteristics.select_related("unit"))
-    corr = _corrections(ins)
-    out = []
-    for u in ins.units.prefetch_related("results__recorded_by"):
-        by_char = {r.characteristic_id: r for r in u.results.all()}
-        out.append({
-            "unit": u.number, "serial": u.serial or None, "state": services.unit_state(u, len(chars)),
-            "results": [result_entry(by_char.get(c.id), c, corr.get((u.number, str(c.id)))) for c in chars],
-        })
-    return chars, out
+def units(matrix) -> list[dict]:
+    return [
+        {
+            "unit": u.number,
+            "serial": u.serial or None,
+            "state": policies.unit_state(matrix.results_of(rs)),
+            "results": [result_entry(c, r) for c, r in zip(matrix.characteristics, rs, strict=True)],
+        }
+        for u, rs in matrix.units
+    ]
 
 
-def progress(ins):
-    chars, us = units(ins)
-    states = [u["state"] for u in us]
+# The table file names its standard in English with this suffix; the API shows it in the user's language
+# (Stage 6.1, L4). The stored snapshot is unchanged.
+UNVERIFIED_SUFFIX = " (table not verified)"
+STANDARD_SUFFIX = {"fr": " (table non vérifiée)", "en": UNVERIFIED_SUFFIX, "ar": " (جدول غير مُتحقَّق منه)"}
+
+
+def standard_label(s: dict) -> str:
+    name = s.get("standard") or ""
+    if not name:
+        return ""
+    base = name.removesuffix(UNVERIFIED_SUFFIX)
+    if s.get("table_verified") or not s.get("table_id"):  # fixed and 100 % plans use no table
+        return base
+    return base + STANDARD_SUFFIX.get(current_language(), STANDARD_SUFFIX["fr"])
+
+
+def sampling_block(ins) -> dict:
+    s = ins.sampling
     return {
-        "unitsTotal": len(us), "unitsComplete": sum(s not in ("EMPTY", "PARTIAL") for s in states),
-        "passedUnits": states.count("PASS"), "failedUnits": states.count("FAIL"),
-        "remainingUnits": sum(s in ("EMPTY", "PARTIAL") for s in states), "notMeasured": states.count("NOT_MEASURED"), "defectsLogged": 0,
-    }, chars, us
+        "standard": standard_label(s),
+        "edition": s.get("edition") or None,
+        "sampling_type": "SINGLE",
+        "severity": "NORMAL",
+        "inspection_level": s.get("inspection_level") or "",
+        "aql": s.get("aql") or "",
+        "lot_size": s["lot_size"],
+        "code_letter": s.get("table_code_letter") or s.get("code_letter") or "",
+        "sample_size": s["sample_size"],
+        "acceptance_number": s["acceptance_number"],
+        "rejection_number": s["rejection_number"],
+        "table_reference": s.get("table_reference") or "",
+        "calculated_at": ins.started_at,
+        "service_version": s.get("service_version") or sampling.SERVICE_VERSION,
+        "request_id": ins.sampling_request_id,
+        "explanation": sampling.explanation(s, current_language()),
+        # extra, additive: the snapshot that makes the plan reproducible
+        "table_id": s.get("table_id") or None,
+        "table_verified": bool(s.get("table_verified")),
+        "table_checksum": s.get("table_checksum") or None,
+        "switching_history": [],  # switching rules are not implemented (normal severity only)
+    }
 
 
-def _resume(chars, us):
-    for u in us:
-        for c, r in zip(chars, u["results"]):
-            if r["result"] is None:
-                return {"unit": u["unit"], "characteristicId": str(c.id)}
-    return {"unit": us[-1]["unit"] if us else 1, "characteristicId": str(chars[0].id) if chars else ""}
+def plan_ref(version) -> dict:
+    return {
+        "id": version.plan.code,
+        "version": version.number,
+        "approved_by": version.approved_by.full_name if version.approved_by_id else "",
+        "approved_at": version.approved_at,
+    }
 
 
-def explanation(ins, locale):
-    level, aql, letter, n, ac, re = ins.inspection_level, ins.aql, ins.code_letter, ins.sample_size, ins.ac, ins.re
-    if locale == "ar":
-        return [f"حجم الدفعة {ins.lot_size} عند مستوى الفحص العام {level} يعطي حرف الرمز {letter}.",
-                f"الحرف {letter} مع AQL {aql}، معاينة مفردة، شدة عادية: n = {n}، Ac = {ac}، Re = {re}.",
-                f"تُفحص {n} وحدة. كل وحدة فيها خاصية فاشلة واحدة على الأقل تُعدّ غير مطابقة مرة واحدة."]
-    if locale == "fr":
-        return [f"Taille de lot {ins.lot_size} au niveau général {level} : lettre-code {letter}.",
-                f"Lettre {letter}, NQA {aql}, échantillonnage simple, sévérité normale : n = {n}, Ac = {ac}, Re = {re}.",
-                f"{n} unités à contrôler. Une unité avec au moins une caractéristique en échec compte une fois comme non conforme.",
-                "Valeurs de table à vérifier par l'assurance qualité (RS-009)."]
-    return [f"Lot size {ins.lot_size} at general inspection level {level} gives code letter {letter}.",
-            f"Code letter {letter}, AQL {aql}, single sampling, normal severity: n = {n}, Ac = {ac}, Re = {re}.",
-            f"Inspect {n} units. A unit with at least one failed characteristic counts once as nonconforming.",
-            "Table values to be verified by QA (RS-009)."]
-
-
-def inspection(ins, user, locale):
-    prog, chars, us = progress(ins)
+def inspection(ins, matrix, user) -> dict:
     lot = ins.lot
-    pv = ins.plan_version
-    outcome = ins.decision or "PENDING"
+    s = matrix.summary()
+    chars = matrix.characteristics
+    resume_char = ins.resume_characteristic_id or (chars[0].pk if chars else None)
+    running = ins.status == InspectionStatus.IN_PROGRESS
+    lot_held = lot.status == LotStatus.HELD
     return {
-        "id": ins.reference, "taskId": f"TSK-{lot.code}-{ins.stage}",
-        "status": "COMPLETED" if ins.status == InspectionStatus.SIGNED else "IN_PROGRESS",
-        "stage": ins.stage, "site": ref(lot.site, locale),
-        "lot": {"code": lot.code, "quantity": lot.size, "workOrder": lot.work_order.code if lot.work_order else "", "status": lot.status},
-        "product": product_ref(lot.product, locale), "line": ref(ins.line, locale), "station": ins.station.code, "shift": ref(ins.shift, locale),
-        "plan": {"id": plan_code(pv), "version": pv.number, "approvedBy": pv.approver.full_name if pv.approver else "", "approvedAt": iso(pv.approved_at)},
-        "inspector": person(ins.inspector, locale),
-        "sampling": {
-            "standard": "ISO 2859-1", "edition": None, "samplingType": "SINGLE", "severity": "NORMAL", "inspectionLevel": ins.inspection_level,
-            "aql": ins.aql, "lotSize": ins.lot_size, "codeLetter": ins.code_letter, "sampleSize": ins.sample_size,
-            "acceptanceNumber": ins.ac, "rejectionNumber": ins.re, "tableReference": "Table 2-A", "calculatedAt": iso(ins.started_at),
-            "serviceVersion": ins.table_version, "requestId": ins.reference, "explanation": explanation(ins, locale), "switchingHistory": [],
+        "id": ins.reference,
+        "task_id": ins.task.reference if ins.task_id else None,
+        "status": ins.status,
+        "stage": ins.stage,
+        "site": named(ins.site),
+        "lot": {
+            "code": lot.code,
+            "quantity": lot.quantity,
+            "work_order": lot.work_order.code if lot.work_order_id else "",
+            "status": lot.status,
         },
-        "characteristics": [characteristic(c, locale) for c in chars],
-        "progress": prog, "outcome": outcome,
-        "signature": {"by": person(ins.signed_by, locale), "at": iso(ins.signed_at), "decision": ins.decision} if ins.signed_at else None,
-        "startedAt": iso(ins.started_at), "resumeAt": _resume(chars, us), "version": ins.version, "updatedAt": iso(ins.updated_at),
-        "allowedActions": {
-            "canExecute": ins.status == InspectionStatus.IN_PROGRESS and can(user, "inspection.execute") and lot.status != LotStatus.HELD,
-            "canSign": ins.status == InspectionStatus.IN_PROGRESS and can(user, "inspection.sign"),
+        "product": product_ref(lot.product),
+        "line": named(ins.line),
+        "station": ins.station.code,
+        "shift": named(ins.shift),
+        "plan": plan_ref(ins.plan_version),
+        "inspector": person(ins.inspector),
+        "sampling": sampling_block(ins),
+        "characteristics": [characteristic(c) for c in chars],
+        "progress": {
+            "units_complete": s["units_complete"],
+            "units_total": s["units_total"],
+            "passed_units": s["passed_units"],
+            "failed_units": s["failed_units"],
+            "remaining_units": s["incomplete_units"],
+            "defects_logged": s["defects_logged"],
+            "not_measured": s["not_measured_units"],
+        },
+        "outcome": ins.outcome,
+        "signature": (
+            {"by": person(ins.signed_by), "at": ins.signed_at, "decision": ins.outcome} if ins.signed_at else None
+        ),
+        "started_at": ins.started_at,
+        "resume_at": {"unit": ins.resume_unit, "characteristic_id": str(resume_char) if resume_char else ""},
+        "version": ins.version,
+        "updated_at": ins.updated_at,
+        "allowed_actions": {
+            "can_execute": running and not lot_held and user_can(user, "inspection.execute"),
+            "can_sign": running and not lot_held and user_can(user, "inspection.sign"),
+            # signing does not imply overriding: a separate right, quality manager only
+            "can_override": running
+            and not lot_held
+            and user_can(user, "inspection.sign")
+            and user_can(user, "inspection.override"),
         },
     }
 
 
-def recommendation(ins, locale):
-    r = services.recommendation(ins)
-    from django.utils import timezone
+def recommendation(rec) -> dict:
     return {
-        "status": r["status"], "nonconformingUnits": r["nonconforming"], "acceptanceNumber": ins.ac, "rejectionNumber": ins.re,
-        "incompleteUnits": r["incomplete"], "computedAt": iso(timezone.now()),
-        "failedUnits": [{"unit": f["unit"], "characteristics": [{"id": str(c.id), "code": c.code, "name": c.name(locale), "defectRef": None}
-                                                              for c in f["characteristics"]]} for f in r["failed"]],
+        **{k: rec[k] for k in ("status", "nonconforming_units", "acceptance_number", "rejection_number")},
+        "incomplete_units": rec["incomplete_units"],
+        "failed_units": [
+            {
+                "unit": f["unit"],
+                "characteristics": [
+                    {"id": str(c.pk), "code": c.code, "name": c.name, "defect_ref": r.defect_ref or None}
+                    for c, r in f["characteristics"]
+                ],
+            }
+            for f in rec["failed_units"]
+        ],
+        "computed_at": rec["computed_at"],
     }
 
 
-def audit(ins):
-    rows = AuditEvent.objects.filter(entity="Inspection", entity_id=ins.reference).order_by("-id")
-    out = []
-    for e in rows:
-        n, o = e.new_values or {}, e.old_values or {}
-        detail = f"Unit {n.get('unit'):02d} · {n.get('code')} · {n.get('value')}" if "unit" in n and "code" in n else (n.get("decision") or n.get("lot") or "")
-        out.append({"id": str(e.id), "at": iso(e.occurred_at), "actor": e.actor_label, "action": e.action, "detail": detail,
-                    "before": o.get("value"), "after": n.get("value") if o else None, "reason": e.reason or None})
-    return out
+def api_task_status(task, now=None) -> str:
+    now = now or timezone.now()
+    if task.status in (TaskStatus.PENDING, TaskStatus.ASSIGNED) and task.due_at < now:
+        return "OVERDUE"
+    return task.status
 
 
-def lot_detail(lot, user, locale):
-    events = list(lot.events.select_related("user", "inspection").order_by("-occurred_at"))
-    hold = next((e for e in events if e.type == LotEventType.HOLD), None) if lot.status == LotStatus.HELD else None
-    release = next((e for e in events if e.type == LotEventType.RELEASE), None)
-    line = lot.work_order.line if lot.work_order else None
-    inspections = list(lot.inspections.order_by("started_at"))
-    chain = []
-    for ins in inspections:
-        pv = ins.plan_version
-        chain.append({"kind": "PLAN", "ref": f"{pv.plan.product.code}-{ins.stage}-v{pv.number}", "status": "APPROVED", "tone": "ok"})
-        tone = {"ACCEPTED": "ok", "REJECTED": "bad"}.get(ins.decision, "warn")
-        chain.append({"kind": "INSPECTION", "ref": ins.reference, "status": ins.decision or "IN_PROGRESS", "tone": tone})
-    if release:
-        chain.append({"kind": "RELEASE", "ref": lot.code, "status": "RELEASED", "tone": "ok"})
+def task(t, now=None) -> dict:
+    lot = t.lot
+    ins = getattr(t, "inspection", None)
+    line = lot.line if lot and lot.line_id else (lot.work_order.line if lot and lot.work_order_id else None)
     return {
-        "code": lot.code, "product": product_ref(lot.product, locale), "workOrder": lot.work_order.code if lot.work_order else "",
-        "quantity": lot.size, "line": ref(line, locale) if line else {"id": "", "name": "—"}, "status": lot.status,
-        "hold": {"trigger": "INSPECTION_REJECTED", "sourceRef": hold.inspection.reference if hold.inspection else "", "reason": hold.reason,
-                 "heldAt": iso(hold.occurred_at), "placedBy": "System", "responsible": ROLE_LABEL["QUALITY_MANAGER"].get(locale, "QM"),
-                 "affectedQuantity": lot.size} if hold else None,
-        "release": {"by": release.user.full_name, "at": iso(release.occurred_at), "reason": release.reason} if release else None,
-        "containment": [],
-        "history": [{"id": str(e.id), "at": iso(e.occurred_at), "action": {"HOLD": "LOT_HELD", "RELEASE": "LOT_RELEASED", "ACCEPTED": "LOT_ACCEPTED"}.get(e.type, e.type),
-                     "actor": e.user.full_name if e.user else "System", "ref": e.inspection.reference if e.inspection else None, "reason": e.reason or None}
-                    for e in events],
-        "chain": chain, "relatedDefects": [], "ncrRef": None, "version": lot.version, "updatedAt": iso(lot.updated_at),
-        "allowedActions": {"canRelease": lot.status == LotStatus.HELD and can(user, "lot.release")},
+        "id": t.reference,
+        "site": named(t.site),
+        "lot_code": lot.code if lot else "",
+        "work_order": lot.work_order.code if lot and lot.work_order_id else "",
+        "line": named(line),
+        "product": product_ref(lot.product if lot else t.plan_version.plan.product),
+        "stage": t.stage,
+        "status": api_task_status(t, now),
+        "priority": t.priority,
+        "assignee": person(t.assignee),
+        "due_at": t.due_at,
+        "shift": named(t.shift),
+        "inspection_id": ins.reference if ins else None,
+        "outcome": ins.outcome if ins and ins.outcome != "PENDING" else None,
     }
 
 
-def held_lot(lot, locale):
-    hold = lot.events.filter(type=LotEventType.HOLD).order_by("-occurred_at").first()
-    line = lot.work_order.line if lot.work_order else None
-    return {"code": lot.code, "product": product_ref(lot.product, locale), "line": ref(line, locale) if line else {"id": "", "name": "—"},
-            "reason": hold.reason if hold else "", "heldAt": iso(hold.occurred_at) if hold else None}
+SYSTEM = {"fr": "Système", "en": "System", "ar": "النظام"}
 
 
-def task(lot, stage, locale, user):
-    """Inspection tasks are derived (no task table in v1): one per lot and stage that has an approved plan."""
-    ins = lot.inspections.filter(stage=stage).order_by("-attempt").first()
-    if ins and ins.status == InspectionStatus.SIGNED:
-        status = "COMPLETED"
-    elif ins:
-        status = "IN_PROGRESS"
-    else:
-        status = "PENDING"
-    line = lot.work_order.line if lot.work_order else None
-    shift = ins.shift if ins else lot.site.shifts.filter(active=True).order_by("starts_at").first()
-    return {
-        "id": f"TSK-{lot.code}-{stage}", "site": ref(lot.site, locale), "lotCode": lot.code, "workOrder": lot.work_order.code if lot.work_order else "",
-        "line": ref(line, locale) if line else {"id": "", "name": "—"}, "product": product_ref(lot.product, locale), "stage": stage,
-        "status": status, "priority": "NORMAL", "assignee": person(ins.inspector, locale) if ins else None,
-        "dueAt": iso(lot.produced_at or lot.created_at), "shift": ref(shift, locale) if shift else {"id": "", "name": "—"},
-        "inspectionId": ins.reference if ins else None, "outcome": ins.decision or None if ins else None,
-    }
+def system_label() -> str:
+    return SYSTEM.get(current_language(), SYSTEM["fr"])

@@ -1,0 +1,11 @@
+{
+  "name": "crucible-e2e",
+  "private": true,
+  "description": "Browser scenarios for the Crucible backend with the real frontend (Stage 6.2). Not part of the frontend build.",
+  "scripts": {
+    "offline-queue": "node offline-queue.js"
+  },
+  "dependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

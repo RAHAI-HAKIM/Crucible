@@ -1,337 +1,656 @@
-"""
-F4 business rules. Views only translate HTTP; every rule and every audit event lives here.
-References: SRS INSP-01..07, BR-04/05/08/10, data model §5 (C*, S*).
-"""
+"""F4 writes. Each public function checks the user's right and site, runs in one transaction with its
+audit events, and raises ApiError subclasses that the API turns into the frontend's error codes."""
 
+from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
-from django.db import transaction
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from apps.accounts.permissions import require, require_site
-from apps.audit.services import record
-from apps.core.errors import ApiFailure, field_error
-from apps.core.models import ReferenceCounter
-from apps.masterdata.models import Lot, LotEvent, LotEventType, LotStatus, Shift, Station
-from apps.plans.models import InspectionPlan, Kind, SamplingRule, Stage, VersionStatus
-
-from .models import Decision, Inspection, InspectionStatus, InspectionUnit, Result, ResultStatus
-from .sampling import SamplingUnavailable, sampling_plan
-
-STAGE_ORDER = [Stage.INCOMING, Stage.IN_PROCESS, Stage.FINAL]
-MAX_PIN_ATTEMPTS = 3
-
-
-# --------------------------------------------------------------------------- lookups
-def approved_version(lot: Lot, stage: str):
-    plan = InspectionPlan.objects.filter(site=lot.site, product=lot.product, stage=stage, active=True).first()
-    return plan.versions.filter(status=VersionStatus.APPROVED).first() if plan else None
-
-
-def get_inspection(user, reference: str) -> Inspection:
-    ins = Inspection.objects.select_related("lot", "plan_version__plan", "line", "station", "shift", "inspector").filter(reference=reference).first()
-    if not ins:
-        raise ApiFailure(404, "not_found", "Inspection not found.")
-    require_site(user, ins.lot.site_id)
-    return ins
+from apps.accounts.permissions import user_can
+from apps.accounts.pin import verify_pin
+from apps.audit.services import record_audit
+from apps.core import events
+from apps.core.errors import ApiError, Conflict, VersionConflict, VersionRequired
+from apps.core.middleware import current_request_id
+from apps.core.references import next_reference
+from apps.core.scoping import user_site_ids
+from apps.inspections import policies, sampling
+from apps.inspections.models import (
+    OPEN_TASK_STATUSES,
+    Inspection,
+    InspectionStatus,
+    InspectionTask,
+    InspectionUnit,
+    Outcome,
+    Result,
+    ResultCorrection,
+    TaskStatus,
+)
+from apps.lots import services as lot_services
+from apps.lots.models import Lot, LotStatus
+from apps.masterdata.models import Shift, Station
+from apps.plans.models import CharacteristicKind, PlanVersion, Stage, VersionStatus
 
 
-def get_lot(user, code: str) -> Lot:
-    lot = Lot.objects.select_related("product", "work_order__line", "site").filter(code=code, site_id__in=user.site_ids).first()
-    if not lot:
-        raise ApiFailure(404, "not_found", "Lot not found.")
-    return lot
+def _require(user, action: str):
+    if not user_can(user, action):
+        raise ApiError("Your role does not allow this action.", code="permission_denied")
 
 
-# --------------------------------------------------------------------------- eligibility and start
-def eligibility(lot: Lot, stage: str) -> dict:
-    version = approved_version(lot, stage)
-    result = {"eligible": False, "reason": None, "relatedInspectionId": None, "version": version}
-    if lot.status == LotStatus.HELD:
-        result["reason"] = "LOT_HELD"
-        return result
-    open_ins = lot.inspections.filter(stage=stage, status=InspectionStatus.IN_PROGRESS).first()
-    if open_ins:
-        result.update(reason="IN_PROGRESS", relatedInspectionId=open_ins.reference)
-        return result
-    done = lot.inspections.filter(stage=stage, status=InspectionStatus.SIGNED).first()
-    if done:
-        result.update(reason="ALREADY_INSPECTED", relatedInspectionId=done.reference)
-        return result
-    if not version:
-        result["reason"] = "NO_APPROVED_PLAN"
-        return result
-    result["eligible"] = True
-    return result
+def _field_error(field_name: str, code: str, message: str = ""):
+    return ValidationError({field_name: ValidationError(message or code, code=code)})
 
 
-def _sampling_for(lot: Lot, version):
-    if version.sampling_rule == SamplingRule.FULL:
-        return ("—", lot.size, 0, 1, "full")
-    if version.sampling_rule == SamplingRule.FIXED:
-        return ("—", min(version.fixed_size, lot.size), 0, 1, "fixed")
-    try:
-        p = sampling_plan(lot.size, version.inspection_level, version.aql)
-    except SamplingUnavailable as e:
-        raise ApiFailure(409, "sampling_unavailable", str(e)) from None
-    return (p.code_letter, p.sample_size, p.ac, p.re, p.table_version)
+# --- eligibility -------------------------------------------------------------------------------------
 
 
-def start_inspection(user, payload: dict) -> Inspection:
-    require(user, "inspection.execute")
-    lot = get_lot(user, str(payload.get("lotCode", "")))
-    stage = payload.get("stage")
-    if stage not in STAGE_ORDER:
-        raise field_error("stage", "Unknown stage.")
-    with transaction.atomic():
-        lot = Lot.objects.select_for_update().get(pk=lot.pk)
-        e = eligibility(lot, stage)
-        if not e["eligible"]:
-            raise ApiFailure(409, e["reason"].lower(), e["reason"], inspectionId=e["relatedInspectionId"])
-        version = e["version"]
-        expected_plan = f"IP-{version.plan.product.code}-{version.plan.stage}"
-        if payload.get("planId") and (str(payload["planId"]), payload.get("planVersion", version.number)) != (expected_plan, version.number):
-            raise ApiFailure(409, "plan_changed", "The approved plan changed; reload the page.")
-        line = lot.work_order.line if lot.work_order else None
-        station = Station.objects.filter(line=line, code=payload.get("station", ""), active=True).first() if line else None
-        if not station:
-            raise field_error("station", "Choose a station of the lot's line.")
-        shift = Shift.objects.filter(site=lot.site, id=payload.get("shiftId") or None, active=True).first() if payload.get("shiftId") else None
-        now = timezone.now()
-        if not shift:  # D14: the server finds the shift from the time
-            local = timezone.localtime(now).time()
-            shift = next((s for s in Shift.objects.filter(site=lot.site, active=True) if s.covers(local)), None)
-        if not shift:
-            raise field_error("shiftId", "No shift covers the current time.")
-        letter, n, ac, re, table = _sampling_for(lot, version)
-        attempt = lot.inspections.filter(stage=stage).count() + 1
-        ins = Inspection.objects.create(
-            reference=ReferenceCounter.next("INS"), lot=lot, plan_version=version, stage=stage, line=line, station=station, shift=shift,
-            inspector=user, attempt=attempt, started_at=now, lot_size=lot.size, inspection_level=version.inspection_level, aql=version.aql,
-            code_letter=letter, sample_size=n, ac=ac, re=re, table_version=table,
+def approved_version_for(lot: Lot, stage: str) -> PlanVersion | None:
+    return (
+        PlanVersion.objects.filter(
+            status=VersionStatus.APPROVED,
+            plan__active=True,
+            plan__site_id=lot.site_id,
+            plan__product_id=lot.product_id,
+            plan__stage=stage,
         )
-        InspectionUnit.objects.bulk_create([InspectionUnit(inspection=ins, number=i) for i in range(1, n + 1)])
-        lot.status = LotStatus.IN_INSPECTION
-        lot.version += 1
-        lot.save(update_fields=["status", "version", "updated_at"])
-        LotEvent.objects.create(lot=lot, type=LotEventType.INSPECTION_STARTED, user=user, occurred_at=now, inspection=ins)
-        record(actor=user, action="INSPECTION_STARTED", entity="Inspection", entity_id=ins.reference, site=lot.site,
-               new={"lot": lot.code, "stage": stage, "sampleSize": n, "ac": ac, "re": re, "codeLetter": letter, "table": table})
-    return ins
+        .select_related("plan", "approved_by")
+        .first()
+    )
 
 
-# --------------------------------------------------------------------------- results
-def evaluate(char, value: Decimal | None, attribute: str | None) -> str | None:
-    """S4: the server decides pass or fail; a missing answer is never a pass."""
-    if char.kind == Kind.VARIABLE:
-        if value is None:
-            return None
-        return ResultStatus.FAIL if (char.lsl is not None and value < char.lsl) or (char.usl is not None and value > char.usl) else ResultStatus.PASS
-    return attribute if attribute in (ResultStatus.PASS, ResultStatus.FAIL) else None
+@dataclass
+class Eligibility:
+    eligible: bool
+    reason: str | None
+    related: Inspection | None
+    version: PlanVersion | None
+    extra: dict = field(default_factory=dict)
 
 
-def unit_state(unit, char_count: int) -> str:
-    statuses = [r.status for r in unit.results.all()]
-    if ResultStatus.FAIL in statuses:
-        return "FAIL"
-    if not statuses:
-        return "EMPTY"
-    if len(statuses) < char_count:
-        return "PARTIAL"
-    if ResultStatus.NOT_MEASURED in statuses:
-        return "NOT_MEASURED"
-    return "PASS"
+def eligibility(lot: Lot, stage: str) -> Eligibility:
+    """Same order as the frontend contract: hold, closed, not complete, existing inspection, plan."""
+    version = approved_version_for(lot, stage)
+
+    def no(reason, related=None):
+        return Eligibility(False, reason, related, version)
+
+    if lot.status == LotStatus.HELD:
+        return no("LOT_HELD")
+    if lot.status == LotStatus.CLOSED:
+        return no("LOT_CLOSED")
+    if lot.status == LotStatus.IN_PRODUCTION:
+        return no("LOT_NOT_COMPLETE")
+    existing = lot.inspections.filter(stage=stage).exclude(status=InspectionStatus.CANCELLED).first()
+    if existing:
+        return no("IN_PROGRESS" if existing.status == InspectionStatus.IN_PROGRESS else "ALREADY_INSPECTED", existing)
+    running = lot.inspections.filter(status=InspectionStatus.IN_PROGRESS).first()
+    if running:  # another stage is being inspected; a lot is in one inspection at a time
+        return no("IN_PROGRESS", running)
+    if version is None:
+        return no("NO_APPROVED_PLAN")
+    return Eligibility(True, None, None, version)
 
 
-def _display(r: Result | None, char) -> str:
-    if r is None:
-        return "—"
-    if r.status == ResultStatus.NOT_MEASURED:
-        return "NOT_MEASURED"
-    return str(r.value.normalize()) if char.kind == Kind.VARIABLE and r.value is not None else r.attribute
+def applicable_stages(lot: Lot) -> list[str]:
+    """Stages that apply to a lot by its origin (interpretation, docs/decisions.md): incoming for supplier
+    lots, in-process and final for work-order lots. Shared with task generation."""
+    return [Stage.INCOMING] if lot.supplier_id else [Stage.IN_PROCESS, Stage.FINAL]
 
 
-def save_result(user, ins: Inspection, payload: dict) -> Result:
-    require(user, "inspection.execute")
-    if ins.status != InspectionStatus.IN_PROGRESS:
-        raise ApiFailure(409, "inspection_signed", "Inspection already signed.")  # S7
-    if ins.lot.status == LotStatus.HELD:
-        raise ApiFailure(409, "lot_held", "Lot placed on hold.")
-    try:
-        number = int(payload.get("unit"))
-    except (TypeError, ValueError):
-        raise field_error("unit", "Unknown unit.") from None
-    unit = ins.units.filter(number=number).first()
-    char = ins.plan_version.characteristics.filter(id=payload.get("characteristicId")).first() if payload.get("characteristicId") else None
-    if not unit or not char:  # S3
-        raise ApiFailure(400, "validation", "Unknown unit or characteristic.")
+def remaining_stages(lot: Lot) -> list[str]:
+    """Applicable stages that have an approved plan and no signed inspection yet (decisions 48 and 54).
+    A rejected stage counts as done: the lot was held, and only a quality manager's release with a reason lets
+    it go on; the stage cannot be inspected again (decision 15), so waiting for it would never end.
+    Called inside the signing transaction, after the current inspection was saved as COMPLETED."""
+    done = set(lot.inspections.filter(status=InspectionStatus.COMPLETED).values_list("stage", flat=True))
+    return [s for s in applicable_stages(lot) if s not in done and approved_version_for(lot, s) is not None]
 
-    reason_nm = (payload.get("notMeasuredReason") or "").strip()
-    value = None
-    attribute = ""
-    if reason_nm:
-        status = ResultStatus.NOT_MEASURED
-    elif char.kind == Kind.VARIABLE:
-        raw = payload.get("value")
-        try:
-            value = Decimal(str(raw)) if raw is not None and raw != "" else None
-        except InvalidOperation:
-            raise field_error("value", "Enter a number.") from None
-        if value is None:
-            raise field_error("value", "Enter a number.")
-        if max(0, -value.normalize().as_tuple().exponent) > char.decimals:  # trailing zeros do not count
-            raise field_error("value", f"max_decimals:{char.decimals}")
-        status = evaluate(char, value, None)
-    else:
-        attribute = payload.get("attribute") or ""
-        status = evaluate(char, None, attribute)
-        if status is None:
-            raise field_error("attribute", "Answer pass or fail.")
 
-    correction = (payload.get("correctionReason") or "").strip()
-    expected = payload.get("expectedVersion")
+# --- start an inspection -----------------------------------------------------------------------------
+
+
+def create_inspection(
+    *,
+    actor,
+    lot_code: str,
+    stage: str,
+    plan_id: str,
+    plan_version: int,
+    shift_id: str,
+    station: str,
+    task_id: str | None = None,
+) -> Inspection:
+    _require(actor, "inspection.execute")
+    if stage not in Stage.values:
+        raise _field_error("stage", "invalid_choice")
+    lot = Lot.objects.filter(code=lot_code, site_id__in=user_site_ids(actor)).select_related("work_order").first()
+    if lot is None:
+        raise _field_error("lot_code", "not_found")
+
+    check = eligibility(lot, stage)
+    if not check.eligible:
+        if check.reason in ("IN_PROGRESS", "ALREADY_INSPECTED"):
+            raise Conflict(
+                "An inspection already exists for this lot.",
+                code="duplicate_inspection",
+                inspection_id=check.related.reference,
+                reason=check.reason,
+            )
+        codes = {
+            "LOT_HELD": "lot_held",
+            "LOT_CLOSED": "lot_closed",
+            "LOT_NOT_COMPLETE": "lot_not_complete",
+            "NO_APPROVED_PLAN": "no_approved_plan",
+        }
+        raise Conflict("This lot cannot be inspected now.", code=codes[check.reason], reason=check.reason)
+
+    version = check.version
+    if version.plan.code != plan_id or version.number != plan_version:
+        raise Conflict(
+            "The approved plan version changed. Reload and confirm the new version.",
+            code="plan_version_changed",
+            plan_id=version.plan.code,
+            current_version=version.number,
+        )
+
+    shift = Shift.objects.filter(pk=_uuid_or_none(shift_id), site_id=lot.site_id, active=True).first()
+    if shift is None:
+        raise _field_error("shift_id", "invalid_choice")
+    line_id = lot.line_id or (lot.work_order.line_id if lot.work_order_id else None)
+    stations = Station.objects.filter(code=station, active=True)
+    stations = stations.filter(line_id=line_id) if line_id else stations.filter(line__site_id=lot.site_id)
+    station_row = stations.first()
+    if station_row is None:
+        raise _field_error("station", "invalid_choice")
+
+    task = None
+    if task_id:
+        task = InspectionTask.objects.filter(reference=task_id, site_id=lot.site_id).first()
+        if task is None:
+            raise _field_error("task_id", "not_found")
+        if task.lot_id != lot.pk or task.stage != stage or task.status not in OPEN_TASK_STATUSES:
+            raise Conflict("This task does not match the lot and stage, or is closed.", code="task_mismatch")
+        if hasattr(task, "inspection"):
+            raise Conflict(
+                "This task already has an inspection.",
+                code="duplicate_inspection",
+                inspection_id=task.inspection.reference,
+            )
+
+    if task is None:
+        # An inspection started without a task (start page) takes over the open task of the same tracking
+        # operation, if there is one, so the schedule never shows a second, orphaned task (decision 47).
+        task = (
+            InspectionTask.objects.filter(lot=lot, stage=stage, status__in=OPEN_TASK_STATUSES, inspection__isnull=True)
+            .order_by("due_at")
+            .first()
+        )
+
+    plan = sampling.plan_for_version(version, lot.quantity)
     now = timezone.now()
+    try:
+        with transaction.atomic():
+            Lot.objects.select_for_update().get(pk=lot.pk)
+            first_char = version.characteristics.order_by("position").first()
+            inspection = Inspection.objects.create(
+                reference=next_reference("INS"),
+                site_id=lot.site_id,
+                lot=lot,
+                stage=stage,
+                task=task,
+                plan_version=version,
+                line_id=line_id,
+                station=station_row,
+                shift=shift,
+                inspector=actor,
+                sampling=plan.as_dict(),
+                sample_size=plan.sample_size,
+                acceptance_number=plan.acceptance_number,
+                rejection_number=plan.rejection_number,
+                sampling_request_id=current_request_id() or "",
+                started_at=now,
+                resume_characteristic=first_char,
+            )
+            InspectionUnit.objects.bulk_create(
+                [InspectionUnit(inspection=inspection, number=n) for n in range(1, plan.sample_size + 1)]
+            )
+            lot_services.change_status(
+                lot, LotStatus.IN_INSPECTION, actor=actor, trigger="INSPECTION_STARTED", source_ref=inspection.reference
+            )
+            if task is not None:
+                task.status = TaskStatus.IN_PROGRESS
+                task.assignee = task.assignee or actor
+                task.save(update_fields=["status", "assignee"])
+            _audit(
+                inspection,
+                actor,
+                "INSPECTION_CREATED",
+                detail=f"{lot.code} · {stage} · {version.plan.code} v{version.number}",
+            )
+            _audit(
+                inspection,
+                actor,
+                "SAMPLING_CALCULATED",
+                detail=(
+                    f"n = {plan.sample_size} · Ac = {plan.acceptance_number} · Re = {plan.rejection_number}"
+                    + (f" · {plan.table_id}" if plan.table_id else "")
+                ),
+                extra={"sampling": plan.as_dict()},
+            )
+    except IntegrityError:
+        existing = Inspection.objects.filter(lot=lot, stage=stage).first()
+        raise Conflict(
+            "An inspection already exists for this lot.",
+            code="duplicate_inspection",
+            inspection_id=existing.reference if existing else None,
+        ) from None
+    return inspection
+
+
+def _uuid_or_none(value):
+    import uuid
+
+    try:
+        return uuid.UUID(str(value))
+    except (TypeError, ValueError):
+        return None
+
+
+def _audit(inspection, actor, action, *, detail="", before=None, after=None, reason="", extra=None):
+    values = {"detail": detail}
+    if before is not None:
+        values["before"] = before
+    if after is not None:
+        values["after"] = after
+    if extra:
+        values.update(extra)
+    record_audit(
+        actor=actor,
+        action=action,
+        entity=inspection,
+        entity_ref=inspection.reference,
+        site=inspection.site,
+        new_values=values,
+        reason=reason,
+    )
+
+
+# --- results matrix -----------------------------------------------------------------------------------
+
+
+@dataclass
+class Matrix:
+    characteristics: list
+    units: list  # [(InspectionUnit, [Result | None per characteristic])]
+
+    def results_of(self, unit_results) -> list[str | None]:
+        return [r.result if r else None for r in unit_results]
+
+    def states(self) -> list[str]:
+        return [policies.unit_state(self.results_of(rs)) for _, rs in self.units]
+
+    def summary(self) -> dict:
+        states = self.states()
+        complete = [policies.unit_complete(self.results_of(rs)) for _, rs in self.units]
+        not_measured = sum(1 for _, rs in self.units if policies.NOT_MEASURED in self.results_of(rs))
+        return {
+            "units_total": len(self.units),
+            "units_complete": sum(complete),
+            "incomplete_units": len(self.units) - sum(complete),
+            "passed_units": states.count("PASS"),
+            "failed_units": states.count("FAIL"),
+            "not_measured_units": not_measured,
+            "defects_logged": sum(1 for _, rs in self.units for r in rs if r and r.defect_ref),
+        }
+
+
+def load_matrix(inspection: Inspection) -> Matrix:
+    chars = list(inspection.plan_version.characteristics.select_related("unit").order_by("position"))
+    index = {c.pk: i for i, c in enumerate(chars)}
+    units = list(inspection.units.order_by("number"))
+    by_unit = {u.pk: [None] * len(chars) for u in units}
+    results = (
+        Result.objects.filter(unit__inspection=inspection)
+        .select_related("recorded_by")
+        .prefetch_related("corrections__corrected_by")
+    )
+    for r in results:
+        by_unit[r.unit_id][index[r.characteristic_id]] = r
+    return Matrix(chars, [(u, by_unit[u.pk]) for u in units])
+
+
+def recommendation(inspection: Inspection, matrix: Matrix | None = None) -> dict:
+    matrix = matrix or load_matrix(inspection)
+    s = matrix.summary()
+    status = policies.recommendation_status(
+        incomplete_units=s["incomplete_units"],
+        nonconforming_units=s["failed_units"],
+        rejection_number=inspection.rejection_number,
+    )
+    failed = []
+    for unit, rs in matrix.units:
+        bad = [(c, r) for c, r in zip(matrix.characteristics, rs, strict=True) if r and r.result == policies.FAIL]
+        if bad:
+            failed.append({"unit": unit.number, "characteristics": bad})
+    return {
+        "status": status,
+        "nonconforming_units": s["failed_units"],
+        "acceptance_number": inspection.acceptance_number,
+        "rejection_number": inspection.rejection_number,
+        "incomplete_units": s["incomplete_units"],
+        "failed_units": failed,
+        "computed_at": timezone.now(),
+    }
+
+
+# --- record and correct results ------------------------------------------------------------------------
+
+
+def _assert_running(inspection: Inspection):
+    if inspection.status != InspectionStatus.IN_PROGRESS:
+        raise Conflict("This inspection is already signed.", code="inspection_signed", status=inspection.status)
+
+
+def _assert_lot_not_held(inspection: Inspection):
+    status = Lot.objects.filter(pk=inspection.lot_id).values_list("status", flat=True).first()
+    if status == LotStatus.HELD:
+        raise Conflict("The lot was placed on hold. Results can no longer be recorded.", code="lot_held")
+
+
+def _parse_value(raw) -> Decimal | None:
+    if raw is None or raw == "":
+        return None
+    if isinstance(raw, bool):
+        raise _field_error("value", "invalid")
+    try:
+        value = Decimal(str(raw))
+    except (InvalidOperation, ValueError):
+        raise _field_error("value", "invalid") from None
+    if not value.is_finite() or abs(value) >= Decimal("1e8"):
+        raise _field_error("value", "invalid")
+    return value
+
+
+def _display(characteristic, result: str | None, value, attribute) -> str:
+    if result == policies.NOT_MEASURED:
+        return "NOT_MEASURED"
+    if result is None:
+        return ""
+    if characteristic.kind == CharacteristicKind.VARIABLE:
+        return f"{Decimal(value):.{characteristic.decimals}f}"
+    return attribute or ""
+
+
+def _snapshot(result: Result) -> dict:
+    return {
+        "value": None if result.value is None else str(result.value),
+        "attribute": result.attribute or None,
+        "result": result.result,
+        "not_measured_reason": result.not_measured_reason or None,
+    }
+
+
+@dataclass
+class SavedResult:
+    result: Result
+    unit: InspectionUnit
+    unit_state: str
+    inspection_version: int
+
+
+def save_result(
+    inspection: Inspection,
+    *,
+    actor,
+    unit_number: int,
+    characteristic_id,
+    value=None,
+    attribute: str | None = None,
+    not_measured_reason: str | None = None,
+    correction_reason: str | None = None,
+    expected_version: int | None,
+) -> SavedResult:
+    _require(actor, "inspection.execute")
+    if expected_version is None:
+        raise VersionRequired()
+    not_measured_reason = (not_measured_reason or "").strip()
+    correction_reason = (correction_reason or "").strip()
+
     with transaction.atomic():
-        current = Result.objects.select_for_update().filter(inspection_unit=unit, characteristic=char).first()
-        current_version = current.version if current else 0
-        if expected is not None and int(expected) != current_version:
-            raise ApiFailure(409, "version_conflict", "The record changed since you loaded it.", currentVersion=current_version)
-        if current and not correction:
-            raise ApiFailure(409, "already_recorded", "Result already recorded; a correction reason is required.")
-        before = _display(current, char)
-        if current:
-            current.value, current.attribute, current.status = value, attribute, status
-            current.not_measured_reason = reason_nm
-            current.recorded_by, current.recorded_at = user, now
-            current.version += 1
-            current.save()
-            result = current
+        ins = Inspection.objects.select_for_update().select_related("site", "plan_version").get(pk=inspection.pk)
+        _assert_running(ins)
+        _assert_lot_not_held(ins)
+        unit = InspectionUnit.objects.filter(inspection=ins, number=unit_number).first()
+        if unit is None:
+            raise _field_error("unit", "not_found")
+        char = ins.plan_version.characteristics.filter(pk=_uuid_or_none(characteristic_id)).first()
+        if char is None:
+            raise _field_error("characteristic_id", "not_found")
+
+        row = Result.objects.select_for_update().filter(unit=unit, characteristic=char).first()
+        current = row.version if row else 0
+        if int(expected_version) != current:
+            raise VersionConflict(current_version=current)
+        if row is not None and not correction_reason:
+            raise Conflict("This result is already recorded. A correction needs a reason.", code="already_recorded")
+
+        # the new content
+        if not_measured_reason:
+            new_value, new_attr, new_result = None, "", policies.NOT_MEASURED
+        elif char.kind == CharacteristicKind.VARIABLE:
+            new_value = _parse_value(value)
+            if new_value is None:
+                raise _field_error("value", "required")
+            if policies.decimals_of(str(value)) > char.decimals:
+                raise _field_error("value", f"max_decimals:{char.decimals}")
+            new_attr = ""
+            new_result = policies.evaluate(char, new_value, None)
         else:
-            result = Result.objects.create(inspection_unit=unit, characteristic=char, value=value, attribute=attribute, status=status,
-                                           not_measured_reason=reason_nm, recorded_by=user, recorded_at=now)
-        detail = {"unit": number, "characteristicId": str(char.id), "code": char.code, "value": _display(result, char)}
-        if current is not None and correction:
-            record(actor=user, action="RESULT_CORRECTED", entity="Inspection", entity_id=ins.reference, site=ins.lot.site,
-                   old={**detail, "value": before}, new=detail, reason=correction)
+            if attribute not in ("PASS", "FAIL"):
+                raise _field_error("attribute", "required" if not attribute else "invalid_choice")
+            new_value, new_attr = None, attribute
+            new_result = policies.evaluate(char, None, attribute)
+
+        now = timezone.now()
+        if row is None:
+            row = Result(unit=unit, characteristic=char)
+            previous = None
         else:
-            record(actor=user, action="RESULT_RECORDED", entity="Inspection", entity_id=ins.reference, site=ins.lot.site, new=detail)
-        if unit.results.count() == ins.plan_version.characteristics.count() and not unit.completed_at:
-            unit.completed_at = now
-            unit.save(update_fields=["completed_at", "updated_at"])
-        ins.version += 1
-        ins.save(update_fields=["version", "updated_at"])
-    return result
+            previous = (_snapshot(row), _display(char, row.result, row.value, row.attribute))
+        row.value = new_value
+        row.attribute = new_attr
+        row.result = new_result
+        row.not_measured_reason = not_measured_reason
+        row.recorded_by = actor
+        row.recorded_at = now
+        row.save()
+        shown = _display(char, new_result, new_value, new_attr)
+        detail = f"Unit {unit.number:02d} · {char.code}"
+        if previous is not None:
+            ResultCorrection.objects.create(
+                result=row,
+                previous=previous[1],
+                next=shown,
+                previous_data=previous[0],
+                next_data=_snapshot(row),
+                reason=correction_reason,
+                corrected_by=actor,
+                corrected_at=now,
+            )
+            _audit(
+                ins, actor, "RESULT_CORRECTED", detail=detail, before=previous[1], after=shown, reason=correction_reason
+            )
+        else:
+            _audit(ins, actor, "RESULT_RECORDED", detail=f"{detail} · {shown}", reason=not_measured_reason)
+
+        # where the inspector continues: next characteristic of this unit, else first of the next unit
+        chars = list(ins.plan_version.characteristics.order_by("position").values_list("pk", flat=True))
+        pos = chars.index(char.pk)
+        if pos + 1 < len(chars):
+            ins.resume_unit, ins.resume_characteristic_id = unit.number, chars[pos + 1]
+        else:
+            ins.resume_unit, ins.resume_characteristic_id = min(unit.number + 1, ins.sample_size), chars[0]
+        ins.save(update_fields=["resume_unit", "resume_characteristic"])
+
+        unit_results = dict(Result.objects.filter(unit=unit).values_list("characteristic_id", "result"))
+        state = policies.unit_state([unit_results.get(pk) for pk in chars])
+    return SavedResult(result=row, unit=unit, unit_state=state, inspection_version=ins.version)
 
 
-def assign_serial(user, ins: Inspection, number: int, serial: str) -> InspectionUnit:
-    require(user, "inspection.execute")
+def assign_serial(inspection: Inspection, *, actor, unit_number: int, serial: str) -> InspectionUnit:
+    _require(actor, "inspection.execute")
     serial = (serial or "").strip()
     if not serial:
-        raise field_error("serial", "Enter a serial number.")
-    unit = ins.units.filter(number=number).first()
-    if not unit:
-        raise ApiFailure(404, "not_found", "Unknown unit.")
-    dup = ins.units.filter(serial=serial).exclude(pk=unit.pk).first()
-    if dup:
-        raise ApiFailure(409, "duplicate_serial", f"Already assigned to unit {dup.number}", unit=dup.number)
-    unit.serial = serial
-    unit.save(update_fields=["serial", "updated_at"])
-    record(actor=user, action="SERIAL_ASSIGNED", entity="Inspection", entity_id=ins.reference, site=ins.lot.site, new={"unit": number, "serial": serial})
+        raise _field_error("serial", "required")
+    if len(serial) > 80:
+        raise _field_error("serial", "max_length")
+    with transaction.atomic():
+        ins = Inspection.objects.select_for_update().select_related("site").get(pk=inspection.pk)
+        _assert_running(ins)
+        unit = InspectionUnit.objects.select_for_update().filter(inspection=ins, number=unit_number).first()
+        if unit is None:
+            raise ApiError("Unknown unit.", code="not_found")
+        other = InspectionUnit.objects.filter(inspection=ins, serial=serial).exclude(pk=unit.pk).first()
+        if other:
+            raise Conflict(f"Already assigned to unit {other.number}.", code="duplicate_serial", unit=other.number)
+        before = unit.serial
+        unit.serial = serial
+        unit.save(update_fields=["serial"])
+        _audit(ins, actor, "SERIAL_ASSIGNED", detail=f"Unit {unit.number:02d}", before=before or None, after=serial)
     return unit
 
 
-# --------------------------------------------------------------------------- decision
-def recommendation(ins: Inspection) -> dict:
-    """S5: proposal only when every unit is complete; a unit with any failed check is defective."""
-    count = ins.plan_version.characteristics.count()
-    units = list(ins.units.prefetch_related("results__characteristic"))
-    states = [unit_state(u, count) for u in units]
-    nonconforming = states.count("FAIL")
-    incomplete = sum(1 for s in states if s in ("EMPTY", "PARTIAL"))
-    status = "NOT_AVAILABLE" if incomplete else ("REJECT" if nonconforming >= ins.re else "ACCEPT")
-    failed = [
-        {"unit": u.number, "characteristics": [r.characteristic for r in u.results.all() if r.status == ResultStatus.FAIL]}
-        for u, s in zip(units, states) if s == "FAIL"
-    ]
-    return {"status": status, "nonconforming": nonconforming, "incomplete": incomplete, "failed": failed}
+# --- signing ---------------------------------------------------------------------------------------------
 
 
-def _is_last_planned_stage(lot: Lot, stage: str) -> bool:
-    later = STAGE_ORDER[STAGE_ORDER.index(stage) + 1:]
-    return not any(approved_version(lot, s) for s in later)
+@dataclass
+class SignOutcome:
+    inspection: Inspection
+    lot: Lot
 
 
-def sign(user, ins: Inspection, payload: dict) -> Inspection:
-    require(user, "inspection.sign")
-    decision = payload.get("decision")
-    if decision not in (Decision.ACCEPTED, Decision.REJECTED):
-        raise field_error("decision", "Choose accept or reject.")
-    # The PIN is checked outside the signing transaction so a refused attempt is kept (AUTH-03, AUD-01).
-    if user.pin_failed_attempts >= MAX_PIN_ATTEMPTS:
-        raise ApiFailure(423, "pin_locked", "PIN locked. Ask an administrator.", attemptsRemaining=0, locked=True)
-    if not user.check_pin(str(payload.get("pin", ""))):
-        with transaction.atomic():
-            user.pin_failed_attempts += 1
-            user.save(update_fields=["pin_failed_attempts"])
-            record(actor=user, action="PIN_REFUSED", entity="Inspection", entity_id=ins.reference, site=ins.lot.site)
-        left = MAX_PIN_ATTEMPTS - user.pin_failed_attempts
-        raise ApiFailure(423 if left <= 0 else 422, "pin_locked" if left <= 0 else "pin_invalid", "Wrong PIN.",
-                         attemptsRemaining=max(left, 0), locked=left <= 0)
+class OverrideNotAllowed(ApiError):
+    status_code = 403
+
+
+def _check_signable(ins: Inspection, expected_version: int, decision: str, override_reason: str, actor) -> dict:
+    if ins.version != expected_version:
+        raise VersionConflict(current_version=ins.version)
+    _assert_running(ins)
+    if Lot.objects.filter(pk=ins.lot_id, status=LotStatus.HELD).exists():
+        raise Conflict("The lot was placed on hold during the inspection.", code="lot_held")
+    rec = recommendation(ins)
+    if rec["status"] == "NOT_AVAILABLE":
+        raise Conflict(
+            "Results are incomplete. Every unit needs a PASS or FAIL result for each characteristic.",
+            code="incomplete",
+            incomplete_units=rec["incomplete_units"],
+        )
+    # Spec F4: a decision may differ from the proposal "with a recorded reason" (proposal item 12). Only a
+    # quality manager may make it (`inspection.override`, decision of 21 December 2026); an inspector signs
+    # the proposal. The right is checked before the reason, and before the PIN.
+    if decision != policies.DECISION_FOR[rec["status"]]:
+        if not user_can(actor, "inspection.override"):
+            raise OverrideNotAllowed(
+                "Only a quality manager can decide against the system's proposal.", code="override_not_allowed"
+            )
+        if not override_reason:
+            raise _field_error("override_reason", "required", "A decision against the proposal needs a reason.")
+    return rec
+
+
+def sign_inspection(
+    inspection: Inspection, *, actor, decision: str, pin: str, expected_version, override_reason: str = ""
+) -> SignOutcome:
+    _require(actor, "inspection.sign")
+    override_reason = (override_reason or "").strip()
+    if decision not in ("ACCEPTED", "REJECTED"):
+        raise _field_error("decision", "invalid_choice")
+    if expected_version is None:
+        raise VersionRequired()
+    expected_version = int(expected_version)
+
+    # Check the state before asking for the PIN, so a stale screen does not burn PIN attempts.
+    _check_signable(Inspection.objects.get(pk=inspection.pk), expected_version, decision, override_reason, actor)
+    verify_pin(actor, pin)  # its own durable transaction (apps/accounts/pin.py)
+
     with transaction.atomic():
-        ins = Inspection.objects.select_for_update().select_related("lot").get(pk=ins.pk)
-        if payload.get("expectedVersion") is not None and int(payload["expectedVersion"]) != ins.version:
-            raise ApiFailure(409, "version_conflict", "The record changed since you loaded it.", currentVersion=ins.version)
-        if ins.status != InspectionStatus.IN_PROGRESS:
-            raise ApiFailure(409, "inspection_signed", "Already signed.")
-        reco = recommendation(ins)
-        if reco["status"] == "NOT_AVAILABLE":
-            raise ApiFailure(409, "incomplete", "Results incomplete.")
-        proposal = Decision.ACCEPTED if reco["status"] == "ACCEPT" else Decision.REJECTED
-        reason = (payload.get("overrideReason") or "").strip()
-        if decision != proposal and not reason:  # S6 / D16: free choice, but a different decision needs a reason
-            raise ApiFailure(400, "override_reason_required", "Give a reason for deciding against the proposal.",
-                             errors={"overrideReason": ["required"]})
+        ins = (
+            Inspection.objects.select_for_update(of=("self",))
+            .select_related("site", "lot", "task")
+            .get(pk=inspection.pk)
+        )
+        rec = _check_signable(ins, expected_version, decision, override_reason, actor)
+        overridden = decision != policies.DECISION_FOR[rec["status"]]
         now = timezone.now()
-        user.pin_failed_attempts = 0
-        user.save(update_fields=["pin_failed_attempts"])
-        ins.status, ins.decision, ins.proposed_decision = InspectionStatus.SIGNED, decision, proposal
-        ins.override_reason = reason if decision != proposal else ""
-        ins.defective_units = reco["nonconforming"]
-        ins.signed_by, ins.signed_at = user, now
-        ins.version += 1
-        ins.save()
-        record(actor=user, action="SIGNED", entity="Inspection", entity_id=ins.reference, site=ins.lot.site,
-               new={"decision": decision, "proposal": proposal, "defectiveUnits": reco["nonconforming"]}, reason=ins.override_reason)
-        lot = Lot.objects.select_for_update().get(pk=ins.lot_id)
-        if decision == Decision.REJECTED:  # S8 / BR-08
-            lot.status = LotStatus.HELD
-            LotEvent.objects.create(lot=lot, type=LotEventType.HOLD, user=None, occurred_at=now, inspection=ins,
-                                    reason=f"{ins.reference}: {reco['nonconforming']} ≥ Re {ins.re}")
-            record(actor=None, action="LOT_HELD", entity="Lot", entity_id=lot.code, site=lot.site, new={"inspection": ins.reference})
-        else:  # S10: accepted only after the last planned stage
-            lot.status = LotStatus.ACCEPTED if _is_last_planned_stage(lot, ins.stage) else LotStatus.AWAITING
-            LotEvent.objects.create(lot=lot, type=LotEventType.ACCEPTED, user=user, occurred_at=now, inspection=ins)
-        lot.version += 1
-        lot.save(update_fields=["status", "version", "updated_at"])
-    return ins
+        ins.status = InspectionStatus.COMPLETED
+        ins.outcome = Outcome.ACCEPTED if decision == "ACCEPTED" else Outcome.REJECTED
+        ins.signed_by = actor
+        ins.signed_at = now
+        ins.recommendation_at_signing = {
+            "status": rec["status"],
+            "nonconforming_units": rec["nonconforming_units"],
+            "acceptance_number": rec["acceptance_number"],
+            "rejection_number": rec["rejection_number"],
+        }
+        ins.override_reason = override_reason if overridden else ""
+        ins.save(
+            update_fields=[
+                "status",
+                "outcome",
+                "signed_by",
+                "signed_at",
+                "recommendation_at_signing",
+                "override_reason",
+            ]
+        )
+        _audit(
+            ins,
+            actor,
+            "SIGNED",
+            detail=decision,
+            reason=ins.override_reason,
+            extra={"proposal": policies.DECISION_FOR[rec["status"]], "overridden": overridden},
+        )
+        if ins.task_id:
+            task = InspectionTask.objects.select_for_update().get(pk=ins.task_id)
+            task.status = TaskStatus.COMPLETED
+            task.save(update_fields=["status"])
 
-
-def release_lot(user, lot: Lot, reason: str, expected_version) -> Lot:
-    """BR-10: only a quality manager releases a held lot, with a reason. S9: nothing else releases it."""
-    require(user, "lot.release")
-    reason = (reason or "").strip()
-    if not reason:
-        raise field_error("reason", "required")
-    with transaction.atomic():
-        lot = Lot.objects.select_for_update().get(pk=lot.pk)
-        if expected_version is not None and int(expected_version) != lot.version:
-            raise ApiFailure(409, "version_conflict", "The record changed since you loaded it.", currentVersion=lot.version)
-        if lot.status != LotStatus.HELD:
-            raise ApiFailure(409, "not_held", "Lot is no longer on hold.")
-        now = timezone.now()
-        lot.status = LotStatus.RELEASED
-        lot.version += 1
-        lot.save(update_fields=["status", "version", "updated_at"])
-        LotEvent.objects.create(lot=lot, type=LotEventType.RELEASE, user=user, occurred_at=now, reason=reason)
-        record(actor=user, action="LOT_RELEASED", entity="Lot", entity_id=lot.code, site=lot.site, reason=reason)
-    return lot
+        if ins.outcome == Outcome.ACCEPTED:
+            remaining = remaining_stages(ins.lot)
+            if remaining:
+                # Multi-stage life cycle (decision 48): the lot is accepted only after the last applicable
+                # stage; until then it goes back to AWAITING for the next stage.
+                lot = lot_services.change_status(
+                    ins.lot, LotStatus.AWAITING, actor=actor, trigger="INSPECTION_ACCEPTED", source_ref=ins.reference
+                )
+                _audit(
+                    ins,
+                    actor,
+                    "STATUS_CHANGED",
+                    detail=f"{lot.code} · {LotStatus.AWAITING} · {', '.join(remaining)}",
+                    extra={"remaining_stages": remaining},
+                )
+            else:
+                lot = lot_services.change_status(
+                    ins.lot, LotStatus.ACCEPTED, actor=actor, trigger="INSPECTION_ACCEPTED", source_ref=ins.reference
+                )
+                _audit(ins, actor, "LOT_ACCEPTED", detail=lot.code)
+        else:
+            details = {
+                "kind": "INSPECTION_REJECTED",
+                "nonconforming_units": rec["nonconforming_units"],
+                "rejection_number": rec["rejection_number"],
+                "aql": ins.sampling.get("aql") or None,
+                "signed_by": actor.full_name,
+                "override_reason": ins.override_reason or None,
+            }
+            lot = lot_services.hold_lot(
+                ins.lot, trigger="INSPECTION_REJECTED", source_ref=ins.reference, actor=None, details=details
+            )
+            _audit(ins, None, "LOT_HELD", detail=lot.code)
+        events.emit("inspection.signed", inspection_id=str(ins.pk), outcome=ins.outcome, lot_id=str(ins.lot_id))
+    return SignOutcome(inspection=ins, lot=lot)

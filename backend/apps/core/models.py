@@ -1,60 +1,77 @@
-"""Shared building blocks (data model §1): UUID keys, timestamps, references, settings."""
-
 import uuid
 
-from django.db import models, transaction
-from django.utils import timezone
+from django.conf import settings
+from django.db import models
 
 
-class BaseModel(models.Model):
-    """UUID v4 key (supports future offline mode, F15) and UTC timestamps."""
+class VersionedModel(models.Model):
+    """UUID key, timestamps and an optimistic-concurrency version.
+
+    Every successful save of an existing row increments `version` (section 7, Concurrency).
+    """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    version = models.PositiveIntegerField(default=1, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         abstract = True
 
-
-class Bilingual(models.Model):
-    """French name required, Arabic optional; screens fall back to French (data model §1)."""
-
-    name_fr = models.CharField(max_length=200)
-    name_ar = models.CharField(max_length=200, blank=True)
-
-    class Meta:
-        abstract = True
-
-    def name(self, locale: str) -> str:
-        return self.name_ar if locale == "ar" and self.name_ar else self.name_fr
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            self.version += 1
+            update_fields = kwargs.get("update_fields")
+            if update_fields is not None:
+                kwargs["update_fields"] = set(update_fields) | {"version", "updated_at"}
+        super().save(*args, **kwargs)
 
 
 class ReferenceCounter(models.Model):
-    """Sequence per record type and year, taken under a row lock (BR-14)."""
+    """Yearly counters behind references such as DEF-2026-0891. Read under a row lock."""
 
-    type = models.CharField(max_length=8)
-    year = models.PositiveIntegerField()
+    prefix = models.CharField(max_length=8)
+    year = models.PositiveSmallIntegerField()
     last_number = models.PositiveIntegerField(default=0)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["type", "year"], name="refcounter_type_year_unique")]
+        constraints = [models.UniqueConstraint(fields=["prefix", "year"], name="refcounter_prefix_year_uniq")]
 
-    @classmethod
-    def next(cls, type_: str) -> str:
-        year = timezone.localdate().year
-        with transaction.atomic():
-            counter, _ = cls.objects.select_for_update().get_or_create(type=type_, year=year)
-            counter.last_number += 1
-            counter.save(update_fields=["last_number"])
-        return f"{type_}-{year}-{counter.last_number:04d}"
+    def __str__(self) -> str:
+        return f"{self.prefix}-{self.year}: {self.last_number}"
 
 
 class Setting(models.Model):
-    key = models.CharField(max_length=80, primary_key=True)
-    value = models.JSONField()
+    """Configurable business values. Keys and defaults are listed in apps/core/settings_registry.py.
 
-    @classmethod
-    def get(cls, key: str, default):
-        row = cls.objects.filter(key=key).first()
-        return row.value if row else default
+    A null value means "not set"; for some keys (task due delay) that disables the feature.
+    """
+
+    key = models.CharField(max_length=80, primary_key=True)
+    value = models.JSONField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+
+    def __str__(self) -> str:
+        return self.key
+
+
+class IdempotencyRecord(models.Model):
+    """Stored first response of a write sent with an Idempotency-Key (purged after 7 days)."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    key = models.CharField(max_length=100)
+    method = models.CharField(max_length=10)
+    path = models.CharField(max_length=300)
+    request_hash = models.CharField(max_length=64)
+    status_code = models.PositiveSmallIntegerField()
+    response_body = models.JSONField(null=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "key"], name="idempotency_user_key_uniq")]
+
+    def __str__(self) -> str:
+        return f"{self.method} {self.path} ({self.key})"
