@@ -49,6 +49,8 @@ Stage files by name (never `git add .`). Report: what works, commands run, what 
 
 ### Frozen contracts (camelCase JSON, UUID v4, UTC, `expectedVersion`/`If-Match`, `apps/core/errors.py`)
 
+**Status: Confirmed by PO (26 December 2026) — Sprint 1 is green-lit.** All agents may code against these contracts immediately.
+
 **F6 NCR** (`backend/apps/ncr/`, `/api/v1/`):
 - **Models:** `Ncr` (`reference` via `next_reference("NCR")`, `site`, `lot`, `inspection?`, `status`: `OPEN|CONTAINED|DISPOSITIONED|CLOSED`, `title`, `description`, `affected_quantity > 0`, `opened_by`, `disposition?`: `REWORK|SCRAP|USE_AS_IS|RETURN_TO_SUPPLIER|REGRADE`, `justification`, `decided_by?`, `decided_at?`, `disposition_done_at?`, `closed_by?`, `closed_at?`), `NcrDefect` (unique `ncr, defect`), `ContainmentAction` (`ncr`, `description`, `done_by`, `done_at`).
 - **Permissions:** `ncr.view` (`QM, IN, SU, AU`), `ncr.open` (`QM, IN, SU` — remove from `NOT_YET_AVAILABLE`), `ncr.contain` (`QM, IN, SU`), `ncr.disposition` (`QM`, also covers close).
