@@ -144,7 +144,7 @@ Small additions found while building the F4 backend, all in the spirit of §1:
 | `User` | `pin_failed_attempts` | Signature PIN locks after 3 wrong tries |
 | `ReferenceCounter`, `Setting` | built now | Needed by references |
 
-Inspection tasks are derived from lots and approved plans (no table) until scheduling (F3 frequency) is built.
+`InspectionTask` is now built for every-lot tracking operations (one open task per `(lot, stage)`, decision 47).
 
 ## 4. Tables added later
 
@@ -157,8 +157,8 @@ Inspection tasks are derived from lots and approved plans (no table) until sched
 | F5, F6, F7 | `ReferenceCounter` | type, year, last_number |
 | F5 | `Defect` | reference, lot, result?, defect_code, severity, quantity, location, station, shift, comment?, reported_by, detected_at |
 | F4 photo, F5, F7 | `Attachment` | result? **or** defect? **or** capa_action?, file_path, original_name, content_type, size, checksum, position?, uploaded_by |
-| F6 | `Ncr` | reference, lot, inspection?, status, affected_quantity, opened_by, disposition?, justification?, decided_by?, decided_at?, disposition_done_at?, closed_by?, closed_at? |
-| F6 | `NcrDefect` | ncr, defect |
+| F6 | `Ncr` | reference (`NCR-YYYY-NNNN`), site, lot, inspection?, status (`OPEN`, `CONTAINED`, `DISPOSITIONED`, `CLOSED`), title, description, affected_quantity (> 0), opened_by, disposition? (`REWORK`, `SCRAP`, `USE_AS_IS`, `RETURN_TO_SUPPLIER`, `REGRADE`), justification?, decided_by?, decided_at?, disposition_done_at?, closed_by?, closed_at?, version |
+| F6 | `NcrDefect` | ncr, defect (unique together) |
 | F6 | `ContainmentAction` | ncr, description, done_by, done_at |
 | F7 | `Capa` | reference, site, status, problem, root_cause?, opened_by, verification_days, verification_started_at?, closed_by?, closed_at? |
 | F7 | `CapaNcr`, `CapaMember` | capa + ncr; capa + user (8D team) |
