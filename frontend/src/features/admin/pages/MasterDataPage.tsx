@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
-  Button, ClearFilters, ConfirmDialog, DataTable, FilterBar, FilterSelect, Icon, PageHeader, Pagination, SearchInput, StateBlock, Tag, useToast,
+  Button, ButtonLink, Callout, ClearFilters, ConfirmDialog, DataTable, FilterBar, FilterSelect, Icon, PageHeader, Pagination, SearchInput, StateBlock, Tag, useToast,
   type Column,
 } from '@/design-system';
 import { ApiErrorState, PageSkeleton, PermissionDenied } from '@/components';
@@ -10,7 +10,8 @@ import { useI18n } from '@/i18n';
 import { cx } from '@/lib/utils/cx';
 import { MasterDataFormDialog, SaveError } from '../components/MasterDataFormDialog';
 import { useCanManageMasterData, useMasterRecords, useSetMasterRecordActive } from '../hooks/useMasterData';
-import { isMasterResource, RESOURCE_NAMES, RESOURCES } from '../resources';
+import { useParents } from '../hooks/useParents';
+import { canCreate, isMasterResource, nameOf, RESOURCE_NAMES, RESOURCES, shortTime } from '../resources';
 import type { ActiveFilter, MasterListParams, MasterRecord, MasterResource } from '../types';
 
 const INITIAL: MasterListParams = { active: 'true', q: '', page: 1 };
@@ -37,10 +38,15 @@ function MasterList({ resource }: { resource: MasterResource }) {
   const q = useMasterRecords(resource, p);
   const setActive = useSetMasterRecordActive(resource);
   const set = (patch: Partial<MasterListParams>) => setP((x) => ({ ...x, page: 1, ...patch }));
-  const title = t(RESOURCES[resource].labelKey);
+  const { labelKey, parent } = RESOURCES[resource];
+  const parents = useParents(parent);
+  const title = t(labelKey);
+  const creatable = canCreate(resource);
   const filtered = p.q.trim() !== '' || p.active !== INITIAL.active;
-  // French is the fallback for a missing translation, as on the server (apps/core/i18n.py)
-  const nameOf = (r: MasterRecord) => (locale === 'ar' ? r.nameAr : locale === 'en' ? r.nameEn : r.nameFr) || r.nameFr;
+  const parentName = (r: MasterRecord) => {
+    const ref = parent?.api?.read(r);
+    return ref && (ref.name ?? parents.options?.find((o) => o.id === ref.id)?.label);
+  };
 
   const activate = (record: MasterRecord) =>
     setActive.mutate({ record, active: true }, {
@@ -65,7 +71,11 @@ function MasterList({ resource }: { resource: MasterResource }) {
 
   const columns: Column<MasterRecord>[] = [
     { id: 'code', header: t('admin.fields.code'), primary: true, cell: (r) => <b className="id">{r.code}</b> },
-    { id: 'name', header: t('admin.fields.name'), cell: (r) => <><bdi>{nameOf(r)}</bdi>{r.isOther && <> <Tag>{t('admin.fields.isOther')}</Tag></>}</> },
+    { id: 'name', header: t('admin.fields.name'), cell: (r) => <><bdi>{nameOf(r, locale)}</bdi>{r.isOther && <> <Tag>{t('admin.fields.isOther')}</Tag></>}</> },
+    ...(parent?.api ? [{ id: 'parent', header: t(parent.labelKey), cell: (r: MasterRecord) => <bdi>{parentName(r) ?? '—'}</bdi> }] : []),
+    ...(resource === 'shifts'
+      ? [{ id: 'hours', header: t('admin.fields.hours'), cell: (r: MasterRecord) => <bdi dir="ltr" className="mono">{shortTime(r.startsAt ?? '')} – {shortTime(r.endsAt ?? '')}</bdi> }]
+      : []),
     {
       id: 'status', header: t('admin.fields.status'), badge: true,
       cell: (r) => <Tag tone={r.active ? 'ok' : 'neutral'} icon={<Icon name={r.active ? 'checkc' : 'pause'} size={13} />}>{t(r.active ? 'admin.status.active' : 'admin.status.inactive')}</Tag>,
@@ -93,7 +103,12 @@ function MasterList({ resource }: { resource: MasterResource }) {
         eyebrow={t('ui.sub.masterdata')}
         title={title}
         lead={t('admin.lead')}
-        actions={<Button variant="brand" icon={<Icon name="plus" />} onClick={() => setForm({})}>{t('admin.add')}</Button>}
+        actions={
+          <>
+            <ButtonLink to="/admin/master-data/import" icon={<Icon name="upload" />}>{t('admin.openImport')}</ButtonLink>
+            {creatable && <Button variant="brand" icon={<Icon name="plus" />} onClick={() => setForm({})}>{t('admin.add')}</Button>}
+          </>
+        }
       />
       {RESOURCE_NAMES.length > 1 && (
         <nav className="row" aria-label={t('admin.listsLabel')} style={{ marginBottom: 12 }}>
@@ -101,6 +116,9 @@ function MasterList({ resource }: { resource: MasterResource }) {
             <Link key={r} to={`/admin/master-data/${r}`} className={cx('btn sm', r === resource ? 'p' : 's')} aria-current={r === resource ? 'page' : undefined}>{t(RESOURCES[r].labelKey)}</Link>
           ))}
         </nav>
+      )}
+      {parent && !parent.api && (
+        <Callout tone="info" style={{ marginBottom: 12 }}>{t(creatable ? 'admin.noParent' : 'admin.noCreate', { field: t(parent.labelKey) })}</Callout>
       )}
       <FilterBar
         end={filtered && <ClearFilters onClick={() => setP(INITIAL)}>{t('common.filters.clear')}</ClearFilters>}
@@ -132,7 +150,7 @@ function MasterList({ resource }: { resource: MasterResource }) {
             empty={
               <StateBlock
                 title={t(filtered ? 'admin.emptyFiltered' : 'admin.empty')}
-                description={t(filtered ? 'common.filters.emptyHelp' : 'admin.emptyHelp')}
+                description={filtered ? t('common.filters.emptyHelp') : creatable ? t('admin.emptyHelp') : undefined}
                 actions={filtered ? <ClearFilters onClick={() => setP(INITIAL)}>{t('common.filters.clear')}</ClearFilters> : undefined}
               />
             }

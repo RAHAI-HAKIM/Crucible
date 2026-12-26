@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import type { FieldSpec } from '../resources';
-import type { MasterPayload, MasterRecord } from '../types';
+import { RESOURCES, shortTime, type FieldSpec } from '../resources';
+import type { MasterFormValues, MasterPayload, MasterRecord, MasterResource } from '../types';
 
 /** Messages are short codes under `admin.errors`. */
-export type MasterErrorCode = 'required' | 'tooLong' | 'duplicate' | 'invalid';
+export type MasterErrorCode = 'required' | 'tooLong' | 'duplicate' | 'sameTime' | 'invalid';
 
 /** Completeness checks only; the server validates everything again. */
 export function makeMasterSchema(fields: FieldSpec[]) {
@@ -18,13 +18,30 @@ export function makeMasterSchema(fields: FieldSpec[]) {
     if (f.maxLength) s = s.max(f.maxLength, 'tooLong');
     shape[f.key] = s;
   }
-  return z.object(shape);
+  return z.object(shape).superRefine((v, ctx) => {
+    // the rule of `Shift` in the backend; an end before the start is valid (the shift runs past midnight)
+    if (v.startsAt && v.startsAt === v.endsAt) ctx.addIssue({ code: 'custom', path: ['endsAt'], message: 'sameTime' });
+  });
 }
 
-export const initialValues = (fields: FieldSpec[], record?: MasterRecord): MasterPayload =>
-  Object.fromEntries(
-    fields.map((f) => [f.key, (record as Partial<MasterPayload> | undefined)?.[f.key] ?? (f.kind === 'checkbox' ? false : '')]),
-  );
+export function initialValues(resource: MasterResource, fields: FieldSpec[], record?: MasterRecord): MasterFormValues {
+  const parentId = record && RESOURCES[resource].parent?.api?.read(record)?.id;
+  const valueOf = (f: FieldSpec) => {
+    if (f.kind === 'parent') return parentId ?? '';
+    const value = (record as Partial<MasterFormValues> | undefined)?.[f.key] ?? (f.kind === 'checkbox' ? false : '');
+    return f.kind === 'time' ? shortTime(String(value)) : value;
+  };
+  return Object.fromEntries(fields.map((f) => [f.key, valueOf(f)]));
+}
+
+/** The form's values as the API takes them: the parent goes under the API's own field name. */
+export function toPayload(resource: MasterResource, values: MasterFormValues, record?: MasterRecord): MasterPayload {
+  const { parent } = RESOURCES[resource];
+  if (!parent?.api) return values;
+  const { [parent.key]: parentId, ...rest } = values;
+  if (record && !parent.api.changeable) return rest;
+  return { ...rest, [parent.api.write]: parentId || null };
+}
 
 /** Server error codes (Django and DRF validators) as messages the form can show. */
 export function errorCode(serverCode: string | undefined): MasterErrorCode {
