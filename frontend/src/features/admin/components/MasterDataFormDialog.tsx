@@ -60,7 +60,13 @@ export function MasterDataFormDialog({ resource, record, onClose }: { resource: 
     >
       <form id={formId} onSubmit={(e) => void submit(e)} noValidate className="grid" style={{ gap: 14 }}>
         {fields.map((f) => {
-          if (f.kind === 'checkbox') return <Checkbox key={f.key} label={t(f.labelKey)} {...register(f.key)} />;
+          if (f.kind === 'checkbox')
+            return (
+              <div key={f.key} className="f">
+                <Checkbox label={t(f.labelKey)} aria-describedby={f.helpKey && `${formId}-${f.key}`} {...register(f.key)} />
+                {f.helpKey && <span id={`${formId}-${f.key}`} className="help">{t(f.helpKey)}</span>}
+              </div>
+            );
           const code = errors[f.key]?.message as MasterErrorCode | undefined;
           return (
             <Field

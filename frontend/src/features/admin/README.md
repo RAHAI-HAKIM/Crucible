@@ -1,7 +1,8 @@
 # admin: master data (F2)
 
 `MasterDataPage` lists, adds, edits, deactivates and activates the records of one F2 list. It is built from the table in
-`resources.ts`. The first list is product families.
+`resources.ts`. Its lists are product families and defect
+categories.
 
 The page is not routed yet. It expects `/admin/master-data` and `/admin/master-data/:resource`, and it checks the
 `masterdata.manage` right itself.

@@ -31,6 +31,10 @@ export const NAMED_FIELDS: FieldSpec[] = [
 /** The screens are built from this table: a new list needs its `MasterResource` name and one entry here. */
 export const RESOURCES: Record<MasterResource, ResourceSpec> = {
   'product-families': { labelKey: 'admin.resources.product-families', extra: [] },
+  'defect-categories': {
+    labelKey: 'admin.resources.defect-categories',
+    extra: [{ key: 'isOther', labelKey: 'admin.fields.isOther', helpKey: 'admin.help.isOther', kind: 'checkbox' }],
+  },
 };
 
 export const RESOURCE_NAMES = Object.keys(RESOURCES) as MasterResource[];
