@@ -1,13 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, useMemo } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Button, Callout, Checkbox, Field, Icon, Input, Modal, useToast } from '@/design-system';
 import { useI18n } from '@/i18n';
 import { isApiError } from '@/lib/api';
 import { useSaveMasterRecord } from '../hooks/useMasterData';
 import { fieldsOf, RESOURCES } from '../resources';
-import { errorCode, initialValues, makeMasterSchema, type MasterErrorCode } from '../schemas/masterDataSchema';
-import type { MasterPayload, MasterRecord, MasterResource } from '../types';
+import { errorCode, initialValues, makeMasterSchema, toPayload, type MasterErrorCode } from '../schemas/masterDataSchema';
+import type { MasterFormValues, MasterRecord, MasterResource } from '../types';
+import { ParentSelect } from './ParentSelect';
 
 /** Create form, or edit form when `record` is given. Mount it only while open, so it always starts fresh. */
 export function MasterDataFormDialog({ resource, record, onClose }: { resource: MasterResource; record?: MasterRecord; onClose: () => void }) {
@@ -15,10 +16,12 @@ export function MasterDataFormDialog({ resource, record, onClose }: { resource: 
   const toast = useToast();
   const formId = useId();
   const fields = useMemo(() => fieldsOf(resource), [resource]);
+  const { parent } = RESOURCES[resource];
+  const initial = useMemo(() => initialValues(resource, fields, record), [resource, fields, record]);
   const save = useSaveMasterRecord(resource, record);
-  const { register, handleSubmit, setError, formState: { errors } } = useForm<MasterPayload>({
+  const { register, control, handleSubmit, setError, formState: { errors } } = useForm<MasterFormValues>({
     resolver: zodResolver(makeMasterSchema(fields)),
-    defaultValues: initialValues(fields, record),
+    defaultValues: initial,
   });
   const conflict = isApiError(save.error) && save.error.code === 'version_conflict';
   // Field errors are shown on their fields; anything else needs a message of its own.
@@ -26,7 +29,7 @@ export function MasterDataFormDialog({ resource, record, onClose }: { resource: 
 
   const submit = handleSubmit((values) => {
     if (save.isPending) return;
-    save.mutate(values, {
+    save.mutate(toPayload(resource, values, record), {
       onSuccess: () => {
         toast.show('ok', t(record ? 'admin.updated' : 'admin.created', { code: String(values.code) }));
         onClose();
@@ -36,7 +39,8 @@ export function MasterDataFormDialog({ resource, record, onClose }: { resource: 
         for (const [name, codes] of Object.entries(e.fieldErrors)) {
           const code = errorCode(codes[0]);
           // A code repeated within its parent (for example a line's site) is reported without a field name.
-          const field = fields.some((f) => f.key === name) ? name : code === 'duplicate' ? 'code' : undefined;
+          const key = name === parent?.api?.write ? parent.key : name;
+          const field = fields.some((f) => f.key === key) ? key : code === 'duplicate' ? 'code' : undefined;
           if (field) setError(field, { message: code });
         }
       },
@@ -68,6 +72,20 @@ export function MasterDataFormDialog({ resource, record, onClose }: { resource: 
               </div>
             );
           const code = errors[f.key]?.message as MasterErrorCode | undefined;
+          if (f.kind === 'parent' && parent)
+            return (
+              <Field key={f.key} label={t(f.labelKey)} required={f.required} requiredLabel={t('common.validation.requiredMark')} error={code && t(`admin.errors.${code}`)}>
+                {(ids) => (
+                  <Controller
+                    control={control}
+                    name={f.key}
+                    render={({ field }) => (
+                      <ParentSelect {...ids} parent={parent} value={String(field.value)} onChange={field.onChange} current={String(initial[f.key])} disabled={record && !parent.api?.changeable} />
+                    )}
+                  />
+                )}
+              </Field>
+            );
           return (
             <Field
               key={f.key}
@@ -101,5 +119,5 @@ export function SaveError({ error }: { error: unknown }) {
   const kind = isApiError(error) ? error.kind : undefined;
   if (kind === 'conflict')
     return <Callout tone="warn" role="alert" title={t('states.conflict.title')}>{t('states.conflict.body')}</Callout>;
-  return <Callout tone="bad" role="alert">{t(kind === 'forbidden' ? 'admin.who' : 'admin.errors.saveFailed')}</Callout>;
+  return <Callout tone="bad" role="alert">{t(kind === 'forbidden' ? 'admin.who' : kind === 'validation' ? 'admin.errors.invalid' : 'admin.errors.saveFailed')}</Callout>;
 }
