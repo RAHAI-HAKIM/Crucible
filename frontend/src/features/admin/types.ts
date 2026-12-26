@@ -1,7 +1,7 @@
 import type { Paginated, Versioned } from '@/types/api';
 
 /** F2 lists that have a screen. The rest of the contract's lists are managed in the Django admin for now. */
-export type MasterResource = 'product-families';
+export type MasterResource = 'product-families' | 'defect-categories';
 
 export type ActiveFilter = 'true' | 'false' | 'all';
 
@@ -17,6 +17,8 @@ export interface MasterRecord extends Pick<Versioned, 'version'> {
   nameAr: string;
   nameEn: string;
   active: boolean;
+  /** defect categories only */
+  isOther?: boolean;
 }
 
 /** List envelope of every Crucible list (backend/docs/api.md, "Lists"). */
