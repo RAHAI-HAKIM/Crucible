@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth';
+import { defectKeys } from '@/features/defects/services/defectService';
 import { masterDataKeys, masterDataService } from '../services/masterDataService';
 import type { MasterListParams, MasterPayload, MasterRecord, MasterResource } from '../types';
 
@@ -24,8 +25,12 @@ function useMasterMutation<V>(fn: (v: V) => Promise<unknown>) {
     networkMode: 'always',
     mutationFn: fn,
     // After an error too: on a version conflict the list then shows the current record. All lists are refreshed
-    // because one list can show the names of another.
-    onSettled: () => void qc.invalidateQueries({ queryKey: masterDataKeys.all }),
+    // because one list can show the names of another. The defect screens keep their choices (categories, lines,
+    // shifts) for 30 minutes, so those are refreshed as well.
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: masterDataKeys.all });
+      void qc.invalidateQueries({ queryKey: defectKeys.catalogue });
+    },
   });
 }
 

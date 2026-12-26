@@ -65,7 +65,7 @@ function MasterList({ resource }: { resource: MasterResource }) {
 
   const columns: Column<MasterRecord>[] = [
     { id: 'code', header: t('admin.fields.code'), primary: true, cell: (r) => <b className="id">{r.code}</b> },
-    { id: 'name', header: t('admin.fields.name'), cell: (r) => <bdi>{nameOf(r)}</bdi> },
+    { id: 'name', header: t('admin.fields.name'), cell: (r) => <><bdi>{nameOf(r)}</bdi>{r.isOther && <> <Tag>{t('admin.fields.isOther')}</Tag></>}</> },
     {
       id: 'status', header: t('admin.fields.status'), badge: true,
       cell: (r) => <Tag tone={r.active ? 'ok' : 'neutral'} icon={<Icon name={r.active ? 'checkc' : 'pause'} size={13} />}>{t(r.active ? 'admin.status.active' : 'admin.status.inactive')}</Tag>,
