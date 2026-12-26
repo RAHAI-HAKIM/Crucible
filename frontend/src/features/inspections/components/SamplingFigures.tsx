@@ -16,22 +16,22 @@ export function SamplingFigures({ sampling }: { sampling: Sampling }) {
         </div>
         <div>
           <span className="lbl">{t('inspections.sampling.level')}</span>
-          <b>{sampling.inspectionLevel}</b>
+          <b>{sampling.inspectionLevel || '—'}</b>
         </div>
         <div>
           <span className="lbl">{t('inspections.sampling.aql')}</span>
-          <b>{sampling.aql}</b>
+          <b>{sampling.aql || '—'}</b>
         </div>
         <div className="hl">
           <span className="lbl">{t('inspections.sampling.codeLetter')}</span>
-          <b>{sampling.codeLetter}</b>
+          <b>{sampling.codeLetter || '—'}</b>
         </div>
       </div>
       <div className="card" style={{ padding: 26, display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr)', gap: 28, alignItems: 'center', position: 'relative', overflow: 'hidden' }}>
         <div className="blueprint" style={{ position: 'absolute', inset: 0, opacity: 0.7, pointerEvents: 'none' }} />
         <div style={{ position: 'relative' }}>
           <span className="lbl">{t('inspections.sampling.sampleSize')}</span>
-          <div className="num" style={{ font: '600 56px/1 var(--f-ui)', marginTop: 8 }}>{sampling.sampleSize}</div>
+          <div className="num" style={{ font: '700 140px/.8 var(--f-disp)', letterSpacing: '-.02em', marginTop: 8 }}>{sampling.sampleSize}</div>
           <span className="muted">{t('inspections.sampling.units')}</span>
         </div>
         <div style={{ position: 'relative', display: 'grid', gap: 12 }}>
@@ -53,7 +53,7 @@ export function SamplingFigures({ sampling }: { sampling: Sampling }) {
             <Icon name="server" />
             <div>
               <b style={{ color: 'var(--info)' }}>{t('inspections.sampling.returnedBy')}</b> ·{' '}
-              <span className="mono" style={{ fontSize: 16 }}>
+              <span className="mono" style={{ fontSize: 11.5 }}>
                 POST /api/sampling · {sampling.serviceVersion} · {sampling.requestId}
               </span>
             </div>

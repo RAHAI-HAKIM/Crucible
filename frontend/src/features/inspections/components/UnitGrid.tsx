@@ -16,7 +16,7 @@ export function UnitGrid({ units, current, onSelect, legend = true }: { units: U
   const { t } = useI18n();
   return (
     <div>
-      <div className="umap" role="list" aria-label={t('inspections.units.label')}>
+      <div className={cx('umap', onSelect && 'pick')} role="list" aria-label={t('inspections.units.label')}>
         {units.map((u) => {
           const label = `${t('inspections.units.unit')} ${u.unit} · ${t(`enums.unitState.${u.state}`)}${u.queued ? ` · ${t('common.queued')}` : ''}`;
           const cls = cx('uc', CLS[u.state], u.unit === current && 'cur');

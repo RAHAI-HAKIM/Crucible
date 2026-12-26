@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cx } from '@/lib/utils/cx';
 import { Button } from '../button/Button';
 import { Checkbox, Field, Textarea } from '../form/Form';
@@ -191,12 +191,35 @@ export function Drawer({ open, onClose, label, children }: DrawerProps) {
 }
 
 /** Click/keyboard popover for metric definitions and small menus. */
+const VIEWPORT_MARGIN = 8;
+
 export function Popover({
   trigger, children, align = 'end', label,
 }: { trigger: (p: { onClick: () => void; 'aria-expanded': boolean; 'aria-controls': string }) => ReactNode; children: ReactNode; align?: 'start' | 'end'; label: string }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const wrap = useRef<HTMLSpanElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  // Keep the panel inside the viewport (LTR and RTL): shift it sideways by the amount it would overflow.
+  // Measured from layout (offsetLeft, offsetWidth), not from the animated box; `translate` composes with the
+  // open animation's `transform`, so the animation is unchanged.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const fit = () => {
+      const el = panel.current;
+      const parent = el?.offsetParent;
+      if (!el || !parent) return;
+      el.style.translate = '';
+      const left = parent.getBoundingClientRect().left + el.offsetLeft;
+      const right = left + el.offsetWidth;
+      const edge = document.documentElement.clientWidth - VIEWPORT_MARGIN;
+      const dx = left < VIEWPORT_MARGIN ? VIEWPORT_MARGIN - left : right > edge ? edge - right : 0;
+      if (dx) el.style.translate = `${Math.round(dx)}px 0`;
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const onDoc = (e: MouseEvent) => !wrap.current?.contains(e.target as Node) && setOpen(false);
@@ -213,11 +236,12 @@ export function Popover({
       {trigger({ onClick: () => setOpen((o) => !o), 'aria-expanded': open, 'aria-controls': id })}
       {open && (
         <div
+          ref={panel}
           id={id}
           role="dialog"
           aria-label={label}
           className="menu glass"
-          style={{ padding: 14, minWidth: 280, maxWidth: 340, fontSize: 13, ...(align === 'start' ? { insetInlineStart: 0, insetInlineEnd: 'auto' } : null) }}
+          style={{ padding: 14, minWidth: 'min(280px, calc(100vw - 16px))', maxWidth: 'min(340px, calc(100vw - 16px))', fontSize: 13, ...(align === 'start' ? { insetInlineStart: 0, insetInlineEnd: 'auto' } : null) }}
         >
           {children}
         </div>

@@ -41,5 +41,5 @@ export const useTrend = (f: DashboardFilters, g: TrendGranularity) => useQuery({
 export const useAttention = (f: DashboardFilters) => useQuery({ queryKey: metricsKeys.attention(f), queryFn: () => metricsService.attention(f), ...opts });
 export const useCapaStatus = (f: DashboardFilters) => useQuery({ queryKey: metricsKeys.capa(f), queryFn: () => metricsService.capaStatus(f), ...opts });
 export const useRecentInspections = (f: DashboardFilters) => useQuery({ queryKey: metricsKeys.recent(f), queryFn: () => metricsService.recentInspections(f), ...opts });
-export const useActivity = () => useQuery({ queryKey: metricsKeys.activity, queryFn: metricsService.activity, staleTime: 30e3 });
+export const useActivity = (f: DashboardFilters) => useQuery({ queryKey: metricsKeys.activity(f), queryFn: () => metricsService.activity(f), staleTime: 30e3 });
 export const useDrilldown = (k: KpiId, f: DashboardFilters) => useQuery({ queryKey: metricsKeys.drill(k, f), queryFn: () => metricsService.drilldown(k, f), ...opts });

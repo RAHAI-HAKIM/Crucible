@@ -12,3 +12,6 @@ export { HoldBanner } from './HoldBanner';
 export { ConnectivityChip } from './ConnectivityChip';
 export { FutureFeature } from './FutureFeature';
 export { AuditTimeline } from './AuditTimeline';
+export { RouteFrame } from './RouteFrame';
+export { CountUp } from './CountUp';
+export { Illustration, type IllustrationKind } from './Illustration';

@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       // In live mode, Django REST Framework runs on VITE_API_PROXY_TARGET (default :8000).
       proxy: env.VITE_API_MODE === 'live'
-        ? { '/api': { target: env.VITE_API_PROXY_TARGET || 'http://localhost:8000', changeOrigin: true } }
+        ? { '/api': { target: env.VITE_API_PROXY_TARGET || 'http://localhost:8000', changeOrigin: true }, '/accounts': { target: env.VITE_API_PROXY_TARGET || 'http://localhost:8000', changeOrigin: true } }
         : undefined,
     },
     build: single

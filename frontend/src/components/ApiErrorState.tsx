@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { OFFLINE_QUEUE_ENABLED } from '@/lib/api/config';
 import { Button, ButtonLink, Icon, StateBlock } from '@/design-system';
 import { useI18n } from '@/i18n';
 import { isApiError } from '@/lib/api';
@@ -30,7 +31,7 @@ export function ApiErrorState({ error, onRetry, compact, backTo }: { error: unkn
         tone="warn"
         icon={<Icon name="wifioff" size={26} />}
         title={t('states.offline.title')}
-        description={t('states.offline.body')}
+        description={t(OFFLINE_QUEUE_ENABLED ? 'states.offline.body' : 'states.offline.bodyNoQueue')}
         actions={retry}
         compact={compact}
         role="status"

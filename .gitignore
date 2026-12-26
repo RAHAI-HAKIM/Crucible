@@ -75,5 +75,22 @@ desktop.ini
 
 # --- Office lock files (docs/) ----------------------------------------------
 ~$*
-# ---  (docs/) ----------------------------------------------
+
+# --- Customer / personal data and local reports (never commit) --------------
+customer-data/
+customer_data/
+client-data/
+client_data/
+real-data/
+personal-data/
+backend/reports/
+reports/
+**/interviews/raw/
+*.local.*
+*.csv
+!docs/**/*.csv
+!backend/tests/**/*.csv
+!backend/apps/**/tests/**/*.csv
+!frontend/**/*.csv
+# --- Local tool files -------------------------------------------------------
 CLAUDE.md

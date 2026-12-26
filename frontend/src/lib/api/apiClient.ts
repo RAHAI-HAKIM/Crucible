@@ -12,6 +12,8 @@ export interface RequestOptions {
   body?: unknown;
   /** Client-generated key so a retried POST never creates a duplicate record. */
   idempotencyKey?: string;
+  /** Signed owner of a replayed offline operation (Stage 6.2, decision 30). Sent as X-Crucible-Queue-Owner. */
+  queueOwnerToken?: string;
   /** Optimistic concurrency: the version the client last saw. Sent as If-Match. */
   ifMatchVersion?: number;
   signal?: AbortSignal;
@@ -59,6 +61,7 @@ async function liveTransport<T>(req: TransportRequest): Promise<T> {
     if (csrf) headers['X-CSRFToken'] = decodeURIComponent(csrf);
   }
   if (req.idempotencyKey) headers['Idempotency-Key'] = req.idempotencyKey;
+  if (req.queueOwnerToken) headers['X-Crucible-Queue-Owner'] = req.queueOwnerToken;
   if (req.ifMatchVersion != null) headers['If-Match'] = `"${req.ifMatchVersion}"`;
 
   if (req.file) return uploadWithProgress<T>(url, headers, req);

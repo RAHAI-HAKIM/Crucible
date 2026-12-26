@@ -1,5 +1,5 @@
 import { useLocation, useParams, useSearchParams } from 'react-router';
-import { Icon, ButtonLink, Callout, KeyValue, PageHeader, StateBlock, Tag } from '@/design-system';
+import { Icon, ButtonLink, Callout, KeyValue, PageHeader, StateBlock, Tag, SplitText } from '@/design-system';
 import { ApiErrorState, DefectStatusTag, HoldBanner, IntegrationQuestion, MockDataPill, PageSkeleton, RecordId, SeverityBadge } from '@/components';
 import { useI18n } from '@/i18n';
 import { useFormat } from '@/lib/format';
@@ -46,12 +46,12 @@ function CreatedReceipt({ reference }: { reference: string }) {
     <div className="grid" style={{ gap: 16 }}>
       <PageHeader crumbs={[{ label: t('ui.p.nav_def'), to: '/defects' }, { label: t('defects.submitted.title') }]} code="F5.2" eyebrow={t('defects.eyebrow')} title={t('defects.submitted.title')} meta={<MockDataPill />} />
       <div className="confirm" role="status">
-        <div className="cf-l blueprint" style={{ backgroundColor: 'var(--navy)' }}>
+        <div className="cf-l">
           <svg className="check-anim" viewBox="0 0 56 56" aria-hidden><circle cx="28" cy="28" r="26" /><path d="m17 29 7 7 15-16" /></svg>
-          <div style={{ font: '600 30px/1 var(--f-disp)', textTransform: 'uppercase', marginTop: 18, letterSpacing: '.02em' }}>{t('defects.submitted.title')}</div>
-          <span className="lbl" style={{ color: '#9AA0A6', marginTop: 14, display: 'block' }}>{t('defects.submitted.reference')}</span>
+          <div className="cf-word"><SplitText text={t('defects.submitted.title')} delay={200} /></div>
+          <span className="lbl" style={{ color: 'var(--muted)', marginTop: 14, display: 'block' }}>{t('defects.submitted.reference')}</span>
           <div className="cf-ref">{reference}</div>
-          <p style={{ color: '#C9C5BE', margin: 0 }}>{t('defects.submitted.recordedAt', { at: f.dateTimeFull(st?.result.createdAt ?? d.data?.detectedAt) })}</p>
+          <p style={{ color: 'var(--ink2)', margin: 0 }}>{t('defects.submitted.recordedAt', { at: f.dateTimeFull(st?.result.createdAt ?? d.data?.detectedAt) })}</p>
         </div>
         <div className="cf-r">
           <div className="tagrow">
@@ -103,12 +103,12 @@ function QueuedReceipt({ id }: { id: string }) {
     <div className="grid" style={{ gap: 16 }}>
       <PageHeader crumbs={[{ label: t('ui.p.nav_def'), to: '/defects' }, { label: t('defects.submitted.title') }]} code="F5.2" eyebrow={t('defects.eyebrow')} title={synced ? t('defects.submitted.title') : t('defects.submitted.queuedTitle')} />
       <div className="confirm" role="status" aria-live="polite">
-        <div className="cf-l blueprint" style={{ backgroundColor: 'var(--navy)' }}>
-          <span style={{ display: 'inline-grid', placeItems: 'center', width: 56, height: 56, border: '2px solid #8BCBFF', borderRadius: '50%', color: '#8BCBFF' }}><Icon name={synced ? 'checkc' : 'cloud'} /></span>
-          <div style={{ font: '600 30px/1 var(--f-disp)', textTransform: 'uppercase', marginTop: 18, letterSpacing: '.02em' }}>{synced ? t('defects.submitted.title') : t('defects.submitted.queuedTitle')}</div>
-          <span className="lbl" style={{ color: '#9AA0A6', marginTop: 14, display: 'block' }}>{synced ? t('defects.submitted.reference') : t('defects.submitted.localKey')}</span>
+        <div className="cf-l">
+          <span style={{ display: 'inline-grid', placeItems: 'center', width: 56, height: 56, border: '2px solid var(--warn-fill)', borderRadius: '50%', color: 'var(--warn)' }}><Icon name={synced ? 'checkc' : 'cloud'} /></span>
+          <div className="cf-word"><SplitText text={synced ? t('defects.submitted.title') : t('defects.submitted.queuedTitle')} delay={200} /></div>
+          <span className="lbl" style={{ color: 'var(--muted)', marginTop: 14, display: 'block' }}>{synced ? t('defects.submitted.reference') : t('defects.submitted.localKey')}</span>
           <div className="cf-ref">{synced ? item.serverRef : t('defects.submitted.pendingRef')}</div>
-          <p style={{ color: '#C9C5BE', margin: 0 }}>{t('defects.submitted.queuedAt', { at: f.dateTimeFull(item.createdAt) })}</p>
+          <p style={{ color: 'var(--ink2)', margin: 0 }}>{t('defects.submitted.queuedAt', { at: f.dateTimeFull(item.createdAt) })}</p>
         </div>
         <div className="cf-r">
           <div className="tagrow">

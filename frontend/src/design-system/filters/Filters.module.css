@@ -3,7 +3,7 @@
   padding-block: var(--sp-3);
   border-block: var(--rule-strong) solid var(--c-rule);
 }
-.lead { font: 900 var(--fs-xs) / 1 var(--font-sans);  letter-spacing:0;  }
+.lead { font: 900 var(--fs-xs) / 1 var(--font-sans); font-stretch: var(--stretch-expanded); letter-spacing: 0.04em; text-transform: uppercase; }
 .spacer { flex: 1; }
 .chip {
   position: relative; display: inline-flex; align-items: baseline; gap: 6px;
@@ -12,7 +12,7 @@
 }
 .chip:focus-within { border-block-end-color: var(--c-focus); }
 .chip[data-active='true'] { border-block-end-color: var(--c-ink); }
-.chipLabel { font: 700 var(--fs-micro) / 1 var(--font-sans);  letter-spacing: var(--tracking-label);  color: var(--c-muted); }
+.chipLabel { font: 700 var(--fs-micro) / 1 var(--font-sans); font-stretch: var(--stretch-condensed); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--c-muted); }
 .chipValue { font-weight: 800; font-size: var(--fs-sm); white-space: nowrap; }
 .chip select { position: absolute; inset: 0; opacity: 0; inline-size: 100%; cursor: pointer; font-size: 16px; }
 .chevron { position: absolute; inset-inline-end: 2px; inset-block-start: 50%; translate: 0 -50%; pointer-events: none; }

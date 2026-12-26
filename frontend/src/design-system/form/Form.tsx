@@ -105,7 +105,7 @@ export function NumberStepper({ id, value, onChange, min = 1, max, decreaseLabel
   const clamp = (n: number) => Math.max(min, max != null ? Math.min(max, n) : n);
   return (
     <div className="row" style={{ gap: 0, flexWrap: 'nowrap' }}>
-      <button type="button" className="btn s" style={{ width: 44, padding: 0, height: 42 }} aria-label={decreaseLabel} onClick={() => onChange(clamp(value - 1))} disabled={value <= min}>
+      <button type="button" className="btn s" style={{ width: 44, padding: 0, height: 'var(--stepper-h, 42px)' }} aria-label={decreaseLabel} onClick={() => onChange(clamp(value - 1))} disabled={value <= min}>
         <Icon name="flat" />
       </button>
       <input
@@ -121,7 +121,7 @@ export function NumberStepper({ id, value, onChange, min = 1, max, decreaseLabel
           onChange(Number.isNaN(n) ? 0 : n);
         }}
       />
-      <button type="button" className="btn s" style={{ width: 44, padding: 0, height: 42 }} aria-label={increaseLabel} onClick={() => onChange(clamp(value + 1))} disabled={max != null && value >= max}>
+      <button type="button" className="btn s" style={{ width: 44, padding: 0, height: 'var(--stepper-h, 42px)' }} aria-label={increaseLabel} onClick={() => onChange(clamp(value + 1))} disabled={max != null && value >= max}>
         <Icon name="plus" />
       </button>
     </div>

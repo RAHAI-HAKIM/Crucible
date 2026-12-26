@@ -29,7 +29,7 @@ export function MetricCell({ no, label, value, unit, sub, delta, tone = 'neutral
   const valueColor = tone === 'bad' || tone === 'hold' ? 'var(--bad)' : tone === 'ok' ? 'var(--ok)' : undefined;
   const body = (
     <>
-      <div className="mi-h">
+      <div className="mi-h" style={info ? { paddingInlineEnd: 26 } : undefined}>
         {icon && <Icon name={icon} size={15} />}
         {no && <span className="mi-n">{no}</span>}
         <span className="lbl">{label}</span>
@@ -104,6 +104,8 @@ export interface TimelineEvent {
   time: ReactNode;
   before?: ReactNode;
   after?: ReactNode;
+  /** extra lines under the entry, such as a list of field changes */
+  details?: ReactNode;
   reason?: ReactNode;
 }
 
@@ -122,6 +124,7 @@ export function Timeline({ events, label }: { events: TimelineEvent[]; label: st
                 {e.before != null && <del style={{ color: 'var(--muted)' }}>{e.before}</del>} → {e.after != null && <ins style={{ textDecoration: 'none', fontWeight: 600 }}>{e.after}</ins>}
               </small>
             )}
+            {e.details}
             {e.reason && <small style={{ display: 'block', fontSize: 12, color: 'var(--ink2)' }}>{e.reason}</small>}
           </div>
           <time>{e.time}</time>

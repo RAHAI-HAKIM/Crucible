@@ -59,7 +59,7 @@ export function ToleranceScale({ lsl, usl, nominal, value, decimals = 2, unit = 
           <g className="mk" style={{ transform: `translateX(${x(value)}px)` }}>
             <line x1={0} x2={0} y1={10} y2={50} stroke={mk} strokeWidth={2.5} />
             <path d="M-7 2h14L0 12z" fill={mk} />
-            <text x={0} y={-2} textAnchor="middle" style={{ fill: mk, fontWeight: 700, fontSize: 16 }}>{f.measure(value, decimals)}</text>
+            <text x={0} y={-2} textAnchor="middle" style={{ fill: mk, fontWeight: 700, fontSize: 13 }}>{f.measure(value, decimals)}</text>
           </g>
         )}
       </svg>

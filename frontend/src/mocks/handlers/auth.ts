@@ -4,6 +4,8 @@ import { PEOPLE, SITES } from '../data/master';
 import { loc } from '../data/util';
 import { route } from '../router';
 
+route('POST', '/auth/logout', () => undefined);
+
 route('GET', '/auth/me', ({ role, locale }): SessionUser => {
   const p = PEOPLE[role];
   return {

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { OFFLINE_QUEUE_ENABLED } from '@/lib/api/config';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Breadcrumbs, Button, ButtonLink, Callout, Icon, StateBlock, Tag, useToast } from '@/design-system';
-import { ApiErrorState, IntegrationQuestion, MockDataPill, RecordId, ServerTag, ToleranceScale } from '@/components';
+import { ApiErrorState, MockDataPill, RecordId, ServerTag, ToleranceScale } from '@/components';
 import { useI18n } from '@/i18n';
-import { DEFECTS_ENABLED, IS_MOCK, isApiError } from '@/lib/api';
+import { IS_MOCK, isApiError } from '@/lib/api';
 import { useFormat } from '@/lib/format';
 import { useNetwork } from '@/lib/offline';
 import { InspectionContextBar, InspectionStepper } from '../components/InspectionChrome';
@@ -41,6 +42,18 @@ export function InspectionExecutionPage() {
   const [draft, setDraft] = useState('');
   const [modal, setModal] = useState<null | 'missing' | 'correct'>(null);
   useEffect(() => setDraft(''), [unit, charId]);
+
+  /* After a save advances to another characteristic, the focused control (for example the measurement input) can unmount,
+     which leaves focus on <body> and the P/F and arrow shortcuts with no target. Put focus back on the execution panel,
+     but only when nothing else holds it, so typing, dialogs and pointer focus are left alone. */
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (panel.current && (!active || active === document.body)) panel.current.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [unit, charId]);
 
   const goto = useCallback(
     (nextUnit: number, nextChar?: string) => {
@@ -160,7 +173,7 @@ export function InspectionExecutionPage() {
   );
 
   return (
-    <div onKeyDown={onKeys}>
+    <div ref={panel} tabIndex={-1} style={{ outline: 'none' }} onKeyDown={onKeys}>
       <Breadcrumbs items={[{ label: t('ui.p.nav_insp'), to: '/inspections' }, { label: i.id, to: `/inspections/${i.id}` }, { label: t('inspections.steps.execute') }]} label={t('shell.breadcrumbs')} />
       <div className="row" style={{ margin: '12px 0 14px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <h1 className="t" style={{ fontSize: 'clamp(26px,2.4vw,34px)' }}>
@@ -168,15 +181,15 @@ export function InspectionExecutionPage() {
         </h1>
         <span className="sp" style={{ flex: 1 }} />
         <MockDataPill />
-        <span className="muted" style={{ fontSize: 16, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <Icon name="save" size={14} /> {online ? t('inspections.exec.savedServer', { time: f.time(i.updatedAt) }) : <b style={{ color: 'var(--warn)' }}>{t('inspections.exec.offlineSaving')}</b>}
+        <span className="muted" style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <Icon name="save" size={14} /> {online ? t('inspections.exec.savedServer', { time: f.time(i.updatedAt) }) : <b style={{ color: 'var(--warn)' }}>{t(OFFLINE_QUEUE_ENABLED ? 'inspections.exec.offlineSaving' : 'inspections.exec.offlineSavingNoQueue')}</b>}
         </span>
       </div>
       <InspectionStepper current="execute" inspectionId={id} />
       <InspectionContextBar inspection={i} />
       {!online && (
-        <Callout tone="warn" icon="wifioff" title={t('ui.p.net_offline')} style={{ marginBottom: 14 }} action={<ButtonLink size="sm" variant="secondary" to="/inspections/sync">{t('ui.p.o_queue')}</ButtonLink>}>
-          {t('ui.p.o_banner')}
+        <Callout tone="warn" icon="wifioff" title={t('ui.p.net_offline')} style={{ marginBottom: 14 }} action={OFFLINE_QUEUE_ENABLED ? <ButtonLink size="sm" variant="secondary" to="/inspections/sync">{t('ui.p.o_queue')}</ButtonLink> : undefined}>
+          {t(OFFLINE_QUEUE_ENABLED ? 'ui.p.o_banner' : 'ui.p.o_bannerNoQueue')}
         </Callout>
       )}
       {save.isError && (
@@ -187,7 +200,7 @@ export function InspectionExecutionPage() {
           title={isApiError(save.error) && save.error.kind === 'conflict' ? t('states.conflict.title') : t('inspections.exec.saveFailed')}
           action={<Button size="sm" variant="secondary" onClick={() => { save.reset(); void res.refetch(); void ins.refetch(); }}>{t('common.actions.reload')}</Button>}
         >
-          {isApiError(save.error) && save.error.kind === 'conflict' ? t('inspections.exec.conflictBody') : isApiError(save.error) && save.error.kind === 'validation' ? t('inspections.exec.precision', { n: dec }) : t('inspections.exec.saveFailedBody')}
+          {isApiError(save.error) && save.error.kind === 'conflict' ? t('inspections.exec.conflictBody') : isApiError(save.error) && save.error.kind === 'validation' ? t('inspections.exec.precision', { n: dec }) : isApiError(save.error) && save.error.kind === 'network' ? t('inspections.exec.saveFailedNetwork') : t('inspections.exec.saveFailedBody')}
         </Callout>
       )}
 
@@ -205,7 +218,7 @@ export function InspectionExecutionPage() {
               <i style={{ width: `${(p.failedUnits / p.unitsTotal) * 100}%`, background: 'var(--bad-fill)' }} />
             </div>
             <div className="row" style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'space-between', border: '1px dashed var(--line2)', borderRadius: 8, padding: '8px 10px' }}>
-              <span style={{ fontSize: 16 }}>{u.serial ? <span className="mono">{u.serial}</span> : <span className="muted">{t('ui.f4.ex.notId')}</span>}</span>
+              <span style={{ fontSize: 12.5 }}>{u.serial ? <span className="mono">{u.serial}</span> : <span className="muted">{t('ui.f4.ex.notId')}</span>}</span>
               <ButtonLink size="sm" variant="ghost" to={`/inspections/${id}/sampling`} icon={<Icon name="scan" />}>{u.serial ? t('ui.f4.ex.change') : t('ui.f4.ex.scanEnter')}</ButtonLink>
             </div>
             <div className="counts">
@@ -222,13 +235,13 @@ export function InspectionExecutionPage() {
               <dt>Ac / Re</dt>
               <dd className="mono">{i.sampling.acceptanceNumber} / {i.sampling.rejectionNumber}</dd>
               <dt>AQL</dt>
-              <dd className="mono">{i.sampling.aql} · {i.sampling.inspectionLevel}</dd>
+              <dd className="mono">{i.sampling.aql ? `${i.sampling.aql} · ${i.sampling.inspectionLevel}` : '—'}</dd>
             </dl>
             <ServerTag label={`${i.sampling.standard} · ${t('common.server.short')}`} />
             {p.failedUnits >= i.sampling.rejectionNumber && (
               <div className="al bad" style={{ padding: '8px 10px' }}>
                 <Icon name="alert" />
-                <div className="t" style={{ fontSize: 16 }}>{p.failedUnits} ≥ Re {i.sampling.rejectionNumber}</div>
+                <div className="t" style={{ fontSize: 12 }}>{p.failedUnits} ≥ Re {i.sampling.rejectionNumber}</div>
               </div>
             )}
           </div>
@@ -252,12 +265,12 @@ export function InspectionExecutionPage() {
               <span className={`b ${c.type === 'VARIABLE' ? 'info' : 'neu'}`}><Icon name={c.type === 'VARIABLE' ? 'ruler' : 'checkc'} />{c.type === 'VARIABLE' ? t('ui.p.x_variable') : t('ui.p.x_attribute')}</span>
               {c.photoOnFail && <span className="b warn"><Icon name="camera" />{t('ui.p.x_photoreq')}</span>}
               <span className="sp" style={{ flex: 1 }} />
-              <span className="mono muted" style={{ fontSize: 16 }}>{t('ui.p.x_unit')} {pad2(unit)}{u.serial ? ` · ${u.serial}` : ''}</span>
+              <span className="mono muted" style={{ fontSize: 12 }}>{t('ui.p.x_unit')} {pad2(unit)}{u.serial ? ` · ${u.serial}` : ''}</span>
             </div>
             <div className="focus-b">
               <span className="lbl">{t('ui.p.x_char')}</span>
               <div className="ch-name" id="char-name">{c.name}</div>
-              <div className="row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 16, alignItems: 'center' }}>
+              <div className="row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 12.5, alignItems: 'center' }}>
                 {statusBadge}
                 {entry.recordedAt && <span className="muted"><Icon name="save" size={13} /> {t('inspections.exec.recordedBy', { who: entry.recordedBy ?? '—', time: f.time(entry.recordedAt) })}</span>}
                 {entry.corrections.length > 0 && <span className="b info"><Icon name="pen" />{t('inspections.exec.corrected', { n: entry.corrections.length })}</span>}
@@ -267,6 +280,8 @@ export function InspectionExecutionPage() {
                 <div className="al warn" style={{ marginTop: 18 }}>
                   <Icon name="help" />
                   <div className="t"><b>{t('enums.result.NOT_MEASURED')}</b><p>{entry.notMeasuredReason}</p></div>
+                  {/* Option B (decision 3): measure it now through the existing correction dialog */}
+                  <Button size="sm" variant="secondary" onClick={() => setModal('correct')} disabled={!online}>{t('inspections.exec.measureNowBtn')}</Button>
                 </div>
               ) : c.type === 'VARIABLE' ? (
                 <>
@@ -278,7 +293,7 @@ export function InspectionExecutionPage() {
                         inputMode="decimal"
                         autoComplete="off"
                         value={recorded ? f.measure(entry.value, dec) : q ? String(q.payload.value ?? '') : draft}
-                        placeholder="—"
+                        placeholder={f.measure(0, dec)}
                         readOnly={recorded || !!q}
                         onChange={(e) => setDraft(e.target.value.replace(/[^\d.,-]/g, ''))}
                         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); recordVariable(); } }}
@@ -300,7 +315,7 @@ export function InspectionExecutionPage() {
                       )}
                     </div>
                   </div>
-                  <div className="row" id="measp" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 16, color: 'var(--muted)', marginTop: 10 }}>
+                  <div className="row" id="measp" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 12.5, color: 'var(--muted)', marginTop: 10 }}>
                     <span>LSL <b className="mono" style={{ color: 'var(--ink)' }}>{f.measure(c.lsl, dec)}</b></span>
                     <span>{t('ui.p.x_nominal')} <b className="mono" style={{ color: 'var(--ink)' }}>{f.measure(c.nominal, dec)}</b></span>
                     <span>USL <b className="mono" style={{ color: 'var(--ink)' }}>{f.measure(c.usl, dec)}</b></span>
@@ -311,7 +326,7 @@ export function InspectionExecutionPage() {
                   {recorded && (
                     <div className="al info" style={{ padding: '10px 12px', marginTop: 12 }}>
                       <Icon name="lock" />
-                      <div className="t" style={{ fontSize: 16 }}><b>{t('ui.f4.ex.valRec')}</b> · {t('ui.f4.ex.valRecB')}</div>
+                      <div className="t" style={{ fontSize: 12.5 }}><b>{t('ui.f4.ex.valRec')}</b> · {t('ui.f4.ex.valRecB')}</div>
                       <Button size="sm" variant="secondary" onClick={() => setModal('correct')} disabled={!online}>{t('inspections.exec.correctBtn')}</Button>
                     </div>
                   )}
@@ -349,7 +364,7 @@ export function InspectionExecutionPage() {
                   <Icon name="octa" className="pulse" />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <b>{t('ui.p.x_oos')}</b>
-                    <dl className="kv" style={{ marginTop: 8, fontSize: 16 }}>
+                    <dl className="kv" style={{ marginTop: 8, fontSize: 13 }}>
                       <dt>{t('ui.f4.ex.reason')}</dt>
                       <dd>{c.type === 'VARIABLE' ? (c.usl != null && (entry.value ?? 0) > c.usl ? t('ui.f4.ex.aboveL') : t('ui.f4.ex.belowL')) : t('ui.f4.ex.attrFail')}</dd>
                       {c.type === 'VARIABLE' && (
@@ -365,7 +380,7 @@ export function InspectionExecutionPage() {
                     <div className="ok-l"><Icon name="checkc" />{t('ui.p.x_logged')} · <RecordId to={`/defects/${entry.defectRef}`}>{entry.defectRef}</RecordId></div>
                   ) : (
                     <div className="grid" style={{ gap: 6, justifyItems: 'end' }}>
-                      {DEFECTS_ENABLED && <ButtonLink variant="danger" size="lg" to={failLink} icon={<Icon name="defect" />} arrow>{t('ui.p.x_logdef')}</ButtonLink>}
+                      <ButtonLink variant="danger" size="lg" to={failLink} icon={<Icon name="defect" />} arrow>{t('ui.p.x_logdef')}</ButtonLink>
                       <small className="muted">{t('ui.f4.ex.returns')} {t('ui.p.x_unit')} {pad2(unit)} · {c.code}</small>
                     </div>
                   )}
@@ -391,7 +406,7 @@ export function InspectionExecutionPage() {
             <Button variant="primary" size="lg" arrow onClick={nextChar} disabled={ci >= chars.length - 1 && unit >= p.unitsTotal}>{ci < chars.length - 1 ? t('ui.p.x_nextc') : t('ui.p.x_nextu')}</Button>
             <Button variant="brand" size="lg" icon={<Icon name="list" />} onClick={() => nav(`/inspections/${id}/review`)}>{t('ui.p.x_review')}</Button>
           </div>
-          <div className="row kbdrow" aria-hidden style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 10, fontSize: 16, color: 'var(--muted)', alignItems: 'center' }}>
+          <div className="row kbdrow" aria-hidden style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 10, fontSize: 12, color: 'var(--muted)', alignItems: 'center' }}>
             <Icon name="kbd" />
             <span><kbd>{locale === 'ar' ? '→' : '←'}</kbd> <kbd>{locale === 'ar' ? '←' : '→'}</kbd> {t('ui.f4.ex.unit')}</span>
             <span><kbd>↑</kbd> <kbd>↓</kbd> {t('ui.f4.ex.characteristic')}</span>
@@ -405,7 +420,7 @@ export function InspectionExecutionPage() {
           <div className="card pad" style={{ display: 'grid', gap: 10 }}>
             <div className="row" style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span className="lbl">{t('ui.p.x_chars')} {pad2(unit)}</span>
-              <span className="mono muted" style={{ fontSize: 16 }}>{u.results.filter((r) => r.result && r.result !== 'NOT_MEASURED').length}/{chars.length} {t('ui.f4.ex.recorded')}</span>
+              <span className="mono muted" style={{ fontSize: 12 }}>{u.results.filter((r) => r.result && r.result !== 'NOT_MEASURED').length}/{chars.length} {t('ui.f4.ex.recorded')}</span>
             </div>
             <div className="chlist">
               {chars.map((cc, k) => {
@@ -446,9 +461,6 @@ export function InspectionExecutionPage() {
             </div>
           </div>
         </aside>
-      </div>
-      <div style={{ marginTop: 16 }}>
-        <IntegrationQuestion>{t('inspections.exec.openDecision')}</IntegrationQuestion>
       </div>
 
       <NotMeasuredDialog open={modal === 'missing'} onClose={() => setModal(null)} pending={save.isPending} onConfirm={(reason) => void submit({ notMeasuredReason: reason }, true)} />

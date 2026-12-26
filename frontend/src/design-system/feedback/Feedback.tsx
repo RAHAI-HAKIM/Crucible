@@ -37,7 +37,7 @@ export function StateBlock({ tone = 'neutral', icon, code, title, description, a
   return (
     <div className={cx('empty', !compact && 'blueprint')} role={role} style={compact ? { padding: '28px 16px' } : undefined}>
       {code ? (
-        <span className="mono" style={{ font: '600 28px/1.25 var(--f-ui)', fontStretch: '112%', color: TONE_COLOR[tone] ?? 'var(--ink)' }}>
+        <span className="mono" style={{ font: '900 44px/1 var(--f-ui)', fontStretch: '112%', color: TONE_COLOR[tone] ?? 'var(--ink)' }}>
           {code}
         </span>
       ) : (

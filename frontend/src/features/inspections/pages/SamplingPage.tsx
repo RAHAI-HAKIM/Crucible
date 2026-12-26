@@ -2,8 +2,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useParams } from 'react-router';
 import { Button, ButtonLink, Callout, Icon, PageHeader, Section, SegmentedControl } from '@/design-system';
-import { ApiErrorState, IntegrationQuestion, MockDataPill, OutcomeTag, PageSkeleton, RecordId, ServerTag } from '@/components';
+import { ApiErrorState, MockDataPill, OutcomeTag, PageSkeleton, RecordId, ServerTag } from '@/components';
 import { useI18n } from '@/i18n';
+import { useAuth } from '@/features/auth';
 import { isApiError } from '@/lib/api';
 import { useFormat } from '@/lib/format';
 import { InspectionContextBar, InspectionStepper } from '../components/InspectionChrome';
@@ -19,6 +20,7 @@ type IdMode = 'sequential' | 'scan';
 export function SamplingPage() {
   const { id = '' } = useParams();
   const { t } = useI18n();
+  const { can } = useAuth();
   const f = useFormat();
   const qc = useQueryClient();
   const ins = useInspection(id);
@@ -48,7 +50,7 @@ export function SamplingPage() {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: t('ui.p.nav_insp'), to: '/inspections' }, { label: i.id, to: `/inspections/${id}/execute` }, { label: t('ui.p.s_t') }]}
+        crumbs={[{ label: t('ui.p.nav_insp'), to: '/inspections' }, { label: i.id, to: can('inspection.execute') ? `/inspections/${id}/execute` : `/inspections/${id}` }, { label: t('ui.p.s_t') }]}
         code="F4.2"
         eyebrow={`${t('ui.p.i_eyebrow')} · ${sp.standard}`}
         title={t('ui.p.s_t')}
@@ -62,12 +64,12 @@ export function SamplingPage() {
         <div className="grid">
           <SamplingFigures sampling={sp} />
           <Section flush no="01" title={t('inspections.sampling.why', { n: sp.sampleSize })} aside={<ServerTag label={t('inspections.sampling.explanationFromServer')} />}>
-            <ol style={{ margin: 0, paddingInlineStart: 20, display: 'grid', gap: 8, fontSize: 16 }}>
+            <ol style={{ margin: 0, paddingInlineStart: 20, display: 'grid', gap: 8, fontSize: 14 }}>
               {sp.explanation.map((x, k) => <li key={k}>{x}</li>)}
             </ol>
             <p className="help" style={{ margin: '12px 0 0' }}>{t('inspections.sampling.illustrative')}</p>
           </Section>
-          <Section flush no="02" title={t('ui.f4.sa.units')} aside={<span className="mono muted" style={{ fontSize: 16 }}>{identified} / {sp.sampleSize} {t('ui.f4.sa.ident')}</span>}>
+          <Section flush no="02" title={t('ui.f4.sa.units')} aside={<span className="mono muted" style={{ fontSize: 12 }}>{identified} / {sp.sampleSize} {t('ui.f4.sa.ident')}</span>}>
             <div className="grid" style={{ gap: 12 }}>
               <SegmentedControl<IdMode>
                 label={t('inspections.sampling.idMode')}
@@ -96,7 +98,6 @@ export function SamplingPage() {
                 </Callout>
               )}
               {res.data && <UnitGrid legend={false} units={res.data.units.map((u) => ({ unit: u.unit, state: u.serial ? 'PASS' : 'EMPTY' }))} />}
-              <IntegrationQuestion>{t('inspections.sampling.idDecision')}</IntegrationQuestion>
             </div>
           </Section>
         </div>
@@ -106,32 +107,32 @@ export function SamplingPage() {
               <dt>{t('inspections.sampling.standard')}</dt>
               <dd>{sp.standard}</dd>
               <dt>{t('inspections.sampling.edition')}</dt>
-              <dd>{sp.edition ?? <span className="b warn"><Icon name="help" />{t('common.toBeConfirmed')}</span>}</dd>
+              <dd>{sp.edition ?? (sp.codeLetter ? <span className="b warn"><Icon name="help" />{t('common.toBeConfirmed')}</span> : '—')}</dd>
               <dt>{t('inspections.sampling.type')}</dt>
               <dd>{t('inspections.sampling.single')}</dd>
               <dt>{t('ui.f4.sa.sev')}</dt>
               <dd>{t(`enums.samplingSeverity.${sp.severity}`)}</dd>
               <dt>{t('inspections.sampling.level')}</dt>
-              <dd>{sp.inspectionLevel}</dd>
+              <dd>{sp.inspectionLevel || '—'}</dd>
               <dt>AQL</dt>
-              <dd>{sp.aql}</dd>
+              <dd>{sp.aql || '—'}</dd>
               <dt>{t('inspections.sampling.lotSize')}</dt>
               <dd>{f.number(sp.lotSize)} · {t('inspections.sampling.fromLot')}</dd>
               <dt>{t('inspections.sampling.codeLetter')}</dt>
-              <dd style={{ fontWeight: 700 }}>{sp.codeLetter}</dd>
+              <dd style={{ fontWeight: 700 }}>{sp.codeLetter || '—'}</dd>
               <dt>{t('inspections.sampling.sampleSize')}</dt>
               <dd style={{ fontWeight: 700 }}>{sp.sampleSize}</dd>
               <dt>Ac · Re</dt>
               <dd className="mono">{sp.acceptanceNumber} · {sp.rejectionNumber}</dd>
               <dt>{t('inspections.sampling.table')}</dt>
-              <dd>{sp.tableReference}</dd>
+              <dd>{sp.tableReference || '—'}</dd>
               <dt>{t('inspections.sampling.calculated')}</dt>
               <dd className="mono">{f.dateTimeFull(sp.calculatedAt)}</dd>
               <dt>{t('inspections.sampling.request')}</dt>
-              <dd className="mono">{sp.requestId}</dd>
+              <dd className="mono" style={{ overflowWrap: 'anywhere' }}>{sp.requestId}</dd>
             </dl>
           </Section>
-          <Section flush no="04" title={t('inspections.sampling.switching')} aside={<span className="muted" style={{ fontSize: 16 }}>{i.product.id} · {t(`enums.stage.${i.stage}`)}</span>}>
+          <Section flush no="04" title={t('inspections.sampling.switching')} aside={<span className="muted" style={{ fontSize: 12 }}>{i.product.id} · {t(`enums.stage.${i.stage}`)}</span>}>
             <table className="tb">
               <tbody>
                 {sp.switchingHistory.map((h) => (
@@ -144,9 +145,6 @@ export function SamplingPage() {
                 ))}
               </tbody>
             </table>
-            <div style={{ marginTop: 10 }}>
-              <IntegrationQuestion>{t('inspections.sampling.switchingDecision')}</IntegrationQuestion>
-            </div>
           </Section>
           {i.allowedActions.canExecute && (
             <ButtonLink to={`/inspections/${id}/execute`} variant="brand" size="lg" arrow block>

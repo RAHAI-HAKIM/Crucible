@@ -2,7 +2,7 @@ import { apiClient } from '@/lib/api';
 import type { InspectionStage } from '@/types/domain';
 import type {
   AuditEvent, CreateInspectionPayload, InspectionTask, Eligibility, Inspection, LotOption, Recommendation, ResultEntry, ResultsMatrix, SaveResultPayload,
-  SignPayload, SignResult, StartContext, TaskListParams, TaskListResponse, UnitState,
+  ScheduleFilters, SignPayload, SignResult, StartContext, TaskListParams, TaskListResponse, UnitState,
 } from '../types';
 
 /**
@@ -16,13 +16,14 @@ export const inspectionService = {
     }),
   getTask: (id: string) => apiClient.get<InspectionTask>(`/inspection-tasks/${id}`),
   startContext: () => apiClient.get<StartContext>('/inspections/start-context'),
+  scheduleFilters: () => apiClient.get<ScheduleFilters>('/inspections/schedule-filters'),
   lotsForWorkOrder: (workOrder: string) => apiClient.get<LotOption[]>('/lots', { workOrder }),
   eligibility: (lotCode: string, stage: InspectionStage) => apiClient.get<Eligibility>(`/lots/${encodeURIComponent(lotCode)}/eligibility`, { stage }),
   create: (payload: CreateInspectionPayload, idempotencyKey: string) => apiClient.post<{ id: string }>('/inspections', payload, { idempotencyKey }),
   get: (id: string) => apiClient.get<Inspection>(`/inspections/${id}`),
   results: (id: string) => apiClient.get<ResultsMatrix>(`/inspections/${id}/results`),
-  saveResult: (id: string, payload: SaveResultPayload, idempotencyKey?: string) =>
-    apiClient.put<{ entry: ResultEntry; unitState: UnitState; version: number }>(`/inspections/${id}/results`, payload, { idempotencyKey }),
+  saveResult: (id: string, payload: SaveResultPayload, idempotencyKey?: string, queueOwnerToken?: string) =>
+    apiClient.put<{ entry: ResultEntry; unitState: UnitState; version: number }>(`/inspections/${id}/results`, payload, { idempotencyKey, queueOwnerToken }),
   assignSerial: (id: string, unit: number, serial: string) => apiClient.post<{ unit: number; serial: string }>(`/inspections/${id}/units/${unit}/serial`, { serial }),
   recommendation: (id: string) => apiClient.get<Recommendation>(`/inspections/${id}/recommendation`),
   sign: (id: string, payload: SignPayload) => apiClient.post<SignResult>(`/inspections/${id}/sign`, payload),

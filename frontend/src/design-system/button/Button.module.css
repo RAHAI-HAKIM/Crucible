@@ -10,9 +10,9 @@
   color: var(--c-ink);
   font-weight: 700;
   font-size: var(--fs-sm);
-  
-  letter-spacing:0;
-  
+  font-stretch: var(--stretch-normal);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   text-decoration: none;
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform var(--dur-fast);
   white-space: nowrap;

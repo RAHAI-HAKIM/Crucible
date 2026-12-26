@@ -1,6 +1,6 @@
 # Data model v1 (EN-008)
 
-**Status:** technical design derived from the adopted specification and agent context; backend lead review open (RS-021).
+**Status:** technical design derived from the adopted specification and agent context; backend lead review open (RS-021). **26 December 2026 note:** F4, F5 (`Defect`, `Attachment`), and F9 are now implemented on PostgreSQL 16 (see `handover/README.md` and `backend/docs/decisions.md` decisions 47–55 for the exact accepted deltas: role-based plan self-approval with recorded reason, interim sampling table refused in `prod`, QM-only override, and re-inspection after rejection + QM release).
 **Sources:** [Specification v1.2](../specification/Crucible_Specification_v1.2.md) and [agent context](../Crucible_Agent_Context.md). The SRS is an ID index, not a requirements source. Any model change needs an approved card and an update here.
 
 - **Now** = built in sprint 1 for F4. **Later** = designed here, migrated with its feature.

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Delta, Icon, MetricCell, Popover, Tag } from '@/design-system';
-import { ServerTag } from '@/components';
+import { CountUp, ServerTag } from '@/components';
 import { useI18n } from '@/i18n';
 import { useFormat, type Formatters } from '@/lib/format';
 import type { Kpi } from '../types';
@@ -8,6 +8,10 @@ import type { Kpi } from '../types';
 const NO: Record<Kpi['id'], string> = {
   defect_rate: '01', first_pass_yield: '02', open_ncrs: '03', capa_on_time: '04', inspections_today: '05', held_lots: '06', overdue_actions: '07',
 };
+
+/** KPIs whose records arrive with F6 / F7 (decision 7, mirrors the backend NOT_BUILT): their empty state names the
+ * module instead of suggesting a filter. Remove an entry when its module ships. */
+export const NOT_BUILT: Partial<Record<Kpi['id'], 'f6' | 'f7'>> = { open_ncrs: 'f6', capa_on_time: 'f7', overdue_actions: 'f7' };
 
 export const kpiValue = (k: Kpi, f: Formatters) => (k.value == null ? '—' : k.unit === 'percent' ? f.number(k.value, k.id === 'defect_rate' ? 2 : 1) : f.number(k.value));
 
@@ -37,12 +41,13 @@ export function KpiDefinition({ kpi, onDark }: { kpi: Kpi; onDark?: boolean }) {
       <div className="grid" style={{ gap: 8, color: 'var(--ink)' }}>
         <b>{t('ui.p.k_def')} · {t(`dashboard.kpi.${kpi.id}`)}</b>
         <span>{t(`dashboard.def.${kpi.id}`)}</span>
+        {/* the backend basis already states the FPY limitation; show the frontend copy only when there is no basis */}
+        {kpi.id === 'first_pass_yield' && !kpi.definition.basis && <span>{t('dashboard.def.first_pass_yield_limits')}</span>}
         {kpi.definition.basis && <span className="muted">{t('dashboard.def.basis')}: {kpi.definition.basis}</span>}
         {kpi.sampleBase != null && <span className="muted">{t('dashboard.def.sample', { n: kpi.sampleBase })}</span>}
         {!kpi.definition.formulaConfirmed && <span className="help">{t('ui.p.k_formula')}</span>}
         {!kpi.definition.formulaConfirmed && <Tag tone="warn" icon={<Icon name="help" />}>{t('dashboard.def.unconfirmed')}</Tag>}
-        <ServerTag endpoint={kpi.definition.endpoint} />
-        <code className="mono muted" style={{ fontSize: 11 }}>{kpi.definition.endpoint}</code>
+        <ServerTag />
       </div>
     </Popover>
   );
@@ -66,7 +71,8 @@ export function KpiCell({ kpi, to }: { kpi: Kpi; to: string }) {
 
   let sub: ReactNode;
   let viz: ReactNode;
-  if (!ok) sub = kpi.status === 'INSUFFICIENT_DATA' ? t('dashboard.kpi.insufficient') : t('dashboard.kpi.noData');
+  const notBuilt = NOT_BUILT[kpi.id];
+  if (!ok) sub = notBuilt && kpi.status === 'NO_DATA' ? t(`dashboard.states.${notBuilt}`) : kpi.status === 'INSUFFICIENT_DATA' ? t('dashboard.kpi.insufficient') : t('dashboard.kpi.noData');
   else if (kpi.id === 'first_pass_yield' || kpi.id === 'capa_on_time') {
     sub = kpi.previous != null ? t('ui.dash.vsPrevShort', { v: `${f.number(kpi.previous, 1)}%` }) : undefined;
     viz = (
@@ -106,7 +112,8 @@ export function KpiCell({ kpi, to }: { kpi: Kpi; to: string }) {
   } else if (kpi.id === 'held_lots') {
     sub = (
       <>
-        {b.oldestHours != null && <span>{t('ui.p.k_oldest')}: <b>{b.oldestHours} h</b></span>}{' '}
+        <span style={{ display: 'block' }}>{t('dashboard.kpi.heldScope')}</span>
+        {b.oldestHours != null && <span>{t('ui.p.k_oldest')}: <b>{f.hours(b.oldestHours)}</b></span>}{' '}
         <span className="lnk">{t('ui.p.k_view')} <Icon name="arrow" className="flip" /></span>
       </>
     );
@@ -118,7 +125,7 @@ export function KpiCell({ kpi, to }: { kpi: Kpi; to: string }) {
     <MetricCell
       no={NO[kpi.id]}
       label={t(`dashboard.kpi.${kpi.id}`)}
-      value={kpiValue(kpi, f)}
+      value={kpi.value == null ? '—' : <CountUp value={kpi.value} format={(n) => (kpi.unit === 'percent' ? f.number(n, kpi.id === 'defect_rate' ? 2 : 1) : f.number(Math.round(n)))} />}
       unit={kpi.value != null && kpi.unit === 'percent' ? '%' : undefined}
       sub={sub}
       delta={kpi.id === 'held_lots' || kpi.id === 'open_ncrs' || kpi.id === 'inspections_today' ? undefined : delta}

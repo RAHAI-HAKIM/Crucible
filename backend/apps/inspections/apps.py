@@ -4,4 +4,9 @@ from django.apps import AppConfig
 class InspectionsConfig(AppConfig):
     name = "apps.inspections"
     label = "inspections"
-    default_auto_field = "django.db.models.BigAutoField"
+    verbose_name = "Inspections (F4)"
+
+    def ready(self):
+        from apps.inspections import checks, tasks  # noqa: F401 - checks registers itself
+
+        tasks.connect()

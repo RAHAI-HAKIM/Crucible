@@ -7,6 +7,23 @@ export type DefectStatus = 'NEW' | 'CLASSIFIED' | 'IN_PROGRESS' | 'PENDING_VERIF
 export type TriageState = 'AWAITING' | 'DONE' | 'REJECTED';
 export type Recurrence = 'NOT_ASSESSED' | 'NONE' | 'POSSIBLE' | 'CONFIRMED';
 
+/**
+ * One structured change in a defect history entry (C1). Codes as the audit log stores them; the screen translates
+ * severity and recurrence, and shows the master-data name (label) for category and process area.
+ */
+export interface DefectHistoryChange {
+  field: 'severity' | 'category' | 'processArea' | 'recurrence';
+  before: string | null;
+  after: string | null;
+  beforeLabel: string | null;
+  afterLabel: string | null;
+}
+
+export interface DefectHistoryEvent extends AuditEvent {
+  /** present for classification and recurrence events; before/after keep the raw stored text */
+  changes?: DefectHistoryChange[];
+}
+
 export interface DefectSummary {
   ref: string;
   code: string;
@@ -94,7 +111,7 @@ export interface DefectDetail extends DefectSummary, Versioned {
     inspections: Array<{ id: string; outcome: string; at: string }>;
     defects: DefectSummary[];
   };
-  history: AuditEvent[];
+  history: DefectHistoryEvent[];
   /** record-level permissions computed by the backend */
   allowedActions: { canTriage: boolean; canReject: boolean; canInitiateNcr: boolean; canCorrect: boolean; canAddEvidence: boolean };
 }
@@ -107,11 +124,41 @@ export interface DefectCode {
   characteristicIds: string[];
 }
 
+/** A catalogue line, with its site (decision 36). */
+export interface CatalogueLine extends NamedRef {
+  siteId: string;
+}
+
+/** A catalogue shift, with its site and its scheduled hours (decision 36). `startsAt` and `endsAt` are `HH:MM`, for
+ *  display only: the client never works out which shift covers a time. */
+export interface CatalogueShift extends NamedRef {
+  siteId: string;
+  startsAt: string;
+  endsAt: string;
+}
+
+/**
+ * Decisions 35 and 36: GET /defects/shift-at for a line (`line=`). `siteId` is the site answered for (the line's site),
+ * `candidates` the active shifts of that site covering the time, earliest start first, and `shiftId` set only when
+ * there is exactly one candidate. `candidates` is not the list to choose from by hand: that is every catalogue shift
+ * of the line's site.
+ */
+export interface ShiftAtTime {
+  siteId: string;
+  shiftId: string | null;
+  candidates: string[];
+}
+
+/** How the reporter's shift was set, as the client states it (decision 36): the time default or a manual choice. */
+export type ShiftOrigin = 'DEFAULT' | 'MANUAL';
+
 export interface DefectCatalogue {
+  /** the user's assigned sites that are active (decision 36) */
+  sites: NamedRef[];
   codes: DefectCode[];
   categories: NamedRef[];
-  lines: NamedRef[];
-  shifts: NamedRef[];
+  lines: CatalogueLine[];
+  shifts: CatalogueShift[];
   stations: Record<string, string[]>;
   partZones: NamedRef[];
   /** policy flags returned by the backend; never assumed by the client */
@@ -136,6 +183,8 @@ export interface CreateDefectPayload {
   quantity: number;
   locationZoneId: string | null;
   attachmentIds: string[];
+  /** routine reports only; never sent on an inspection-linked report (decision 36) */
+  shiftOrigin?: ShiftOrigin;
 }
 
 export interface CreateDefectResult {

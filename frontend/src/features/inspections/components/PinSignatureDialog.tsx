@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Button, Callout, Icon, Modal } from '@/design-system';
-import { IntegrationQuestion } from '@/components';
 import { useI18n } from '@/i18n';
 import { isApiError } from '@/lib/api';
 import type { SessionUser } from '@/features/auth';
@@ -100,7 +99,6 @@ export function PinSignatureDialog({ open, onClose, user, recommendation, pendin
           {error.kind === 'conflict' ? t('states.conflict.body') : t('states.error.body')}
         </Callout>
       )}
-      <IntegrationQuestion>{t('inspections.pin.openDecision')}</IntegrationQuestion>
     </Modal>
   );
 }

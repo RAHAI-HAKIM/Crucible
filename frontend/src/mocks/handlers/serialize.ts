@@ -85,6 +85,8 @@ export function inspection(ins: MInspection, locale: string, role: UserRole): In
     allowedActions: {
       canExecute: ins.status === 'IN_PROGRESS' && roleCan(role, 'inspection.execute') && L.status !== 'HELD',
       canSign: ins.status === 'IN_PROGRESS' && roleCan(role, 'inspection.sign'),
+      // as the backend: only the quality manager may decide against the proposal (decision 18)
+      canOverride: ins.status === 'IN_PROGRESS' && L.status !== 'HELD' && roleCan(role, 'inspection.sign') && roleCan(role, 'inspection.override'),
     },
   };
 }

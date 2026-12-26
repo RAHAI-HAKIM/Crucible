@@ -1,13 +1,14 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Breadcrumbs, ButtonLink, Delta, Eyebrow, Icon, MetricRow, Skeleton, StateBlock, type IconName } from '@/design-system';
-import { ApiErrorState, HoldTag, IntegrationQuestion, MockDataPill, OutcomeTag, RecordId, ServerTag } from '@/components';
+import { Breadcrumbs, ButtonLink, Delta, Eyebrow, Icon, MetricRow, Skeleton, SplitText, StateBlock, type IconName } from '@/design-system';
+import { ApiErrorState, CountUp, HoldTag, MockDataPill, OutcomeTag, RecordId, ServerTag } from '@/components';
 import { useAuth } from '@/features/auth';
 import { useI18n } from '@/i18n';
 import { useFormat } from '@/lib/format';
 import { cx } from '@/lib/utils/cx';
 import { HeroSpark, ParetoFigure, TipRow, TrendFigure } from '../components/Figures';
 import { KpiCell, KpiDefinition } from '../components/Kpi';
+import { keepTogether } from '../components/keepTogether';
 import {
   useActivity, useAttention, useCapaStatus, useDashboardFilters, useFilterOptions, useKpis, usePareto, useRecentInspections, useTrend,
 } from '../hooks/useDashboard';
@@ -21,7 +22,7 @@ const PERIODS: DashboardFilters['period'][] = ['today', 'yesterday', '7d', '30d'
 
 /** Identifiers inside backend sentences render LTR/mono. */
 const withIds = (s: string): ReactNode =>
-  s.split(/((?:LOT|DEF|INS|CA|NCR|IP)-[\w-]+)/g).map((p, i) => (i % 2 ? <span key={i} className="id">{p}</span> : <Fragment key={i}>{p}</Fragment>));
+  keepTogether(s).split(/((?:LOT|DEF|INS|CA|NCR|IP)-[\w-]+)/g).map((p, i) => (i % 2 ? <span key={i} className="id">{p}</span> : <Fragment key={i}>{p}</Fragment>));
 
 function MastLines() {
   return (
@@ -75,8 +76,22 @@ export function DashboardPage() {
   const f = useFormat();
   const navigate = useNavigate();
   const { can, user } = useAuth();
+  // links only to pages the user may open (Stage 6.1); otherwise the reference stays as plain text
+  const canDefects = can('defect.view');
+  const canLots = can('lot.view');
+  const canInspections = can('inspection.view');
+  const toDefects = (path: string) => () => { if (canDefects) navigate(path); };
   const { filters, granularity, update, reset, isFiltered, search } = useDashboardFilters();
   const opts = useFilterOptions();
+  // Stage 6.2 D: heading and breadcrumb name the selected scope (never a site id). "All assigned sites" for a user
+  // with several sites; a single-site user keeps the site name.
+  const scopeSites = opts.data?.sites ?? user?.siteScope ?? [];
+  const scopeLabel =
+    filters.site !== 'all'
+      ? (scopeSites.find((x) => x.id === filters.site)?.name ?? user?.site.name ?? '')
+      : scopeSites.length > 1
+        ? t('ui.dash.allSites')
+        : (scopeSites[0]?.name ?? user?.site.name ?? '');
   const kpis = useKpis(filters);
   const pareto = usePareto(filters);
   const trend = useTrend(filters, granularity);
@@ -84,7 +99,7 @@ export function DashboardPage() {
   const attention = useAttention(filters);
   const capa = useCapaStatus(filters);
   const recent = useRecentInspections(filters);
-  const activity = useActivity();
+  const activity = useActivity(filters);
   const [paretoTable, setParetoTable] = useState(false);
   const [trendTable, setTrendTable] = useState(false);
   const qs = search ? `?${search}` : '';
@@ -113,13 +128,13 @@ export function DashboardPage() {
   const mast = (
     <section className="mast" aria-labelledby="dash-h">
       <MastLines />
-      <Breadcrumbs label={t('shell.breadcrumbs')} items={[{ label: t('ui.nav.dash'), to: '/dashboard' }, { label: user?.site.id ?? '' }]} />
+      <Breadcrumbs label={t('shell.breadcrumbs')} items={[{ label: t('ui.nav.dash'), to: '/dashboard' }, { label: scopeLabel }]} />
       <div className="mast-g">
         <div>
-          <Eyebrow no="F9">{t('ui.p.d_eyebrow').replace(/^F9 · /, '')} · {user?.site.name}</Eyebrow>
+          <Eyebrow no="F9">{t('ui.p.d_eyebrow').replace(/^F9 · /, '')} · {scopeLabel}</Eyebrow>
           <h1 className="mega" id="dash-h">
-            {t('ui.p.d_eyebrow').replace(/^F9 · /, '').split(' ')[0]}
-            <span>{t('ui.p.d_eyebrow').replace(/^F9 · /, '').split(' ').slice(1).join(' ')}</span>
+            <span className="m1"><SplitText text={t('ui.p.d_eyebrow').replace(/^F9 · /, '').split(' ')[0] ?? ''} /></span>{' '}
+            <span className="m2"><SplitText text={t('ui.p.d_eyebrow').replace(/^F9 · /, '').split(' ').slice(1).join(' ')} delay={220} /></span>
           </h1>
           <p className="lede">{lede}</p>
           <div className="row" style={{ gap: 10 }}>
@@ -128,9 +143,12 @@ export function DashboardPage() {
                 {t('ui.p.d_newinsp')}
               </ButtonLink>
             )}
-            <ButtonLink variant="secondary" size="lg" to={`/defects${qs}`} icon={<Icon name="upload" />}>
-              {t('ui.p.d_export')}
-            </ButtonLink>
+            {/* the shortcut opens the inbox to export, so it needs both the inbox and the export right (Stage 6.1.1) */}
+            {canDefects && can('defect.export') && (
+              <ButtonLink variant="secondary" size="lg" to={`/defects${qs}`} icon={<Icon name="upload" />}>
+                {t('ui.p.d_export')}
+              </ButtonLink>
+            )}
           </div>
         </div>
         <div
@@ -142,7 +160,7 @@ export function DashboardPage() {
           aria-label={`${t('dashboard.kpi.defect_rate')} · ${per}`}
         >
           <div className="hm-top">
-            <span className="lbl">01 — {t('dashboard.kpi.defect_rate')} · {per}</span>
+            <span className="lbl">{t('dashboard.kpi.defect_rate')} · {per}</span>
             <span className="sp" />
             {dr && <KpiDefinition kpi={dr} onDark />}
           </div>
@@ -151,7 +169,7 @@ export function DashboardPage() {
           ) : kpis.isError ? null : (
             <>
               <div className="hm-num">
-                {dr?.value == null ? '—' : f.number(dr.value, 2)}
+                {dr?.value == null ? '—' : <CountUp value={dr.value} format={(n) => f.number(n, 2)} duration={900} />}
                 <small>%</small>
               </div>
               <div className="hm-meta">
@@ -167,7 +185,7 @@ export function DashboardPage() {
                 )}
                 {dr?.status === 'INSUFFICIENT_DATA' && <span>{t('dashboard.kpi.insufficient')}</span>}
                 <span>
-                  <ServerTag endpoint={dr?.definition.endpoint} />
+                  <ServerTag />
                 </span>
               </div>
             </>
@@ -192,7 +210,7 @@ export function DashboardPage() {
 
   const filterBar = (
     <div className="dfilters glass" role="region" aria-label={t('dashboard.filters.scope')}>
-      <Chip icon="factory" label={t('ui.p.f_site')} value={filters.site} active={filters.site !== 'all'} onChange={(v) => update({ site: v })} options={[{ value: 'all', label: user?.site.id ?? t('ui.dash.mySite') }, ...(opts.data?.sites ?? []).filter((x) => x.id !== user?.site.id).map((x) => ({ value: x.id, label: x.name }))]} />
+      <Chip icon="factory" label={t('ui.p.f_site')} value={filters.site} active={filters.site !== 'all'} onChange={(v) => update({ site: v })} options={[{ value: 'all', label: t('ui.dash.allSites') }, ...(opts.data?.sites ?? []).map((x) => ({ value: x.id, label: x.name }))]} /* D5: 'all' = every assigned site; each site selectable */ />
       <span className="fdiv" />
       <Chip icon="line" label={t('ui.p.f_line')} value={filters.line} active={filters.line !== 'all'} onChange={(v) => update({ line: v })} options={options(opts.data?.lines)} />
       <Chip icon="box" label={t('ui.p.f_product')} value={filters.product} active={filters.product !== 'all'} onChange={(v) => update({ product: v })} options={options(opts.data?.products)} />
@@ -245,7 +263,7 @@ export function DashboardPage() {
           </div>
           <div className="attn" style={{ height: 380 }} />
         </div>
-        <div className="row" role="status" style={{ justifyContent: 'center', marginTop: 20, color: 'var(--muted)', font: '500 11px var(--f-mono)', letterSpacing: '.08em', textTransform: 'uppercase' }}>
+        <div className="row" role="status" style={{ justifyContent: 'center', marginTop: 20, color: 'var(--muted)', font: '500 13px var(--f-ui)' }}>
           <Icon name="sync" className="spin" />
           &nbsp;{t('ui.dash.loadingMetrics')}
         </div>
@@ -254,7 +272,7 @@ export function DashboardPage() {
   }
 
   const parRows = (pareto.data?.categories ?? []).map((c) => ({ id: c.id, label: c.label, count: c.count, share: c.share, cumulative: c.cumulative }));
-  const trendPts = (trend.data?.points ?? []).map((p) => ({ label: granularity === 'month' ? f.date(p.bucketStart).slice(3) : f.date(p.bucketStart).slice(0, 5), value: p.defects, previous: p.previousDefects, rate: p.defectRate }));
+  const trendPts = (trend.data?.points ?? []).map((p) => ({ label: granularity === 'month' ? f.monthYear(p.bucketStart) : f.dayMonth(p.bucketStart), value: p.defects, previous: p.previousDefects, rate: p.defectRate }));
   const ref = pareto.data?.referenceLine ?? null;
   const chartEmpty = (status?: string) => (
     <div className="empty" style={{ padding: '40px 16px' }}>
@@ -263,7 +281,7 @@ export function DashboardPage() {
       <p>{status === 'INSUFFICIENT_DATA' ? t('dashboard.states.insufficientBody') : t('dashboard.states.emptyBody')}</p>
     </div>
   );
-  const capaRows: Array<[string, number, string]> = capa.data
+  const capaRows: Array<[string, number, string]> = capa.data && capa.data.status !== 'NO_DATA'
     ? [
         ['ui.p.capa_open', capa.data.open, 'var(--steel)'],
         ['ui.p.capa_soon', capa.data.dueSoon, 'var(--warn-fill)'],
@@ -280,7 +298,7 @@ export function DashboardPage() {
       {filterBar}
       <MetricRow label={t('dashboard.kpis.title')}>
         {kpis.data.kpis.filter((k) => k.id !== 'defect_rate').map((k) => (
-          <KpiCell key={k.id} kpi={k} to={k.id === 'held_lots' ? '/lots' : `/dashboard/kpi/${k.id}${qs}`} />
+          <KpiCell key={k.id} kpi={k} to={k.id === 'held_lots' && canLots ? '/lots' : `/dashboard/kpi/${k.id}${qs}`} />
         ))}
       </MetricRow>
 
@@ -302,7 +320,7 @@ export function DashboardPage() {
           <section className="card ap tick" aria-labelledby="par-h">
             <div className="panel-t">
               <div>
-                <span className="px">A.1 — {t('ui.dash.px.focus')}</span>
+                <span className="px">{t('ui.dash.px.focus')}</span>
                 <h3 id="par-h">{t('ui.p.c_pareto')}</h3>
                 <p>{t('ui.p.c_pareto_s')}</p>
               </div>
@@ -333,7 +351,7 @@ export function DashboardPage() {
                     </thead>
                     <tbody>
                       {parRows.map((r, i) => (
-                        <tr key={r.id} onClick={() => navigate(`/defects?category=${r.id}`)}>
+                        <tr key={r.id} onClick={toDefects(`/defects?category=${r.id}`)}>
                           <td className="mono">{i + 1}</td><td>{r.label}</td><td className="r mono">{r.count}</td><td className="r mono">{f.number(r.share, 1)}%</td><td className="r mono">{f.number(r.cumulative, 1)}%</td>
                         </tr>
                       ))}
@@ -345,7 +363,7 @@ export function DashboardPage() {
                   rows={parRows}
                   reference={ref}
                   label={t('dashboard.pareto.summary', { n: parRows.length, total: pareto.data.total, top: parRows[0]?.label ?? '', share: `${f.number(parRows[0]?.share, 1)}%` })}
-                  onPick={(r) => navigate(`/defects?category=${r.id}`)}
+                  onPick={(r) => toDefects(`/defects?category=${r.id}`)()}
                   tipFor={(r, i) => (
                     <>
                       <b>#{i + 1} · {r.label}</b>
@@ -364,7 +382,7 @@ export function DashboardPage() {
           <aside className="attn" aria-labelledby="at-h">
             <div className="at-h">
               <div>
-                <span className="px">B — {t('ui.dash.px.action')}</span>
+                <span className="px">{t('ui.dash.px.action')}</span>
                 <h3 id="at-h">{t('ui.dash.attention')}</h3>
               </div>
               <span className="sp" />
@@ -380,43 +398,51 @@ export function DashboardPage() {
               <>
                 <div className="at-sec">
                   <div className="at-sl"><Icon name="hold" />{t('ui.p.pn_held')}<b>{attention.data.heldLots.length}</b></div>
-                  {attention.data.heldLots.map((h) => (
-                    <Link key={h.code} className="at-i h" to={`/lots/${h.code}`}>
-                      <i />
-                      <div>
-                        <b><span className="id">{h.code}</span> · {h.product}</b>
-                        <small>{h.line} · {withIds(h.reason)}</small>
-                      </div>
-                      <time>{f.relative(h.heldAt)}</time>
-                    </Link>
-                  ))}
+                  {attention.data.heldLots.map((h) => {
+                    const body = (
+                      <>
+                        <i />
+                        <div>
+                          <b><span className="id">{h.code}</span> · {h.product}</b>
+                          <small>{h.line} · {withIds(h.reason)}</small>
+                        </div>
+                        <time>{f.relative(h.heldAt)}</time>
+                      </>
+                    );
+                    return canLots ? <Link key={h.code} className="at-i h" to={`/lots/${h.code}`}>{body}</Link> : <div key={h.code} className="at-i h">{body}</div>;
+                  })}
                 </div>
                 <div className="at-sec" style={{ borderTop: '1px solid rgba(220,230,240,.1)' }}>
                   <div className="at-sl"><Icon name="octa" />{t('ui.p.pn_crit')}<b>{attention.data.criticalDefects.length}</b></div>
-                  {attention.data.criticalDefects.map((d) => (
-                    <Link key={d.ref} className="at-i" to={`/defects/${d.ref}`}>
-                      <i />
-                      <div>
-                        <b className="id">{d.ref}</b>
-                        <small>{d.title}{d.lotCode && <> · <span className="id">{d.lotCode}</span></>}</small>
-                      </div>
-                      <time>{f.time(d.detectedAt)}</time>
-                    </Link>
-                  ))}
+                  {attention.data.criticalDefects.map((d) => {
+                    const body = (
+                      <>
+                        <i />
+                        <div>
+                          <b className="id">{d.ref}</b>
+                          <small>{d.title}{d.lotCode && <> · <span className="id">{d.lotCode}</span></>}</small>
+                        </div>
+                        <time>{f.time(d.detectedAt)}</time>
+                      </>
+                    );
+                    return canDefects ? <Link key={d.ref} className="at-i" to={`/defects/${d.ref}`}>{body}</Link> : <div key={d.ref} className="at-i">{body}</div>;
+                  })}
                 </div>
               </>
             )}
-            <div className="at-f">
-              <ButtonLink size="sm" to="/defects">{t('ui.sub.inbox')}</ButtonLink>
-              <ButtonLink size="sm" to="/lots">{t('ui.p.k_view')}</ButtonLink>
-            </div>
+            {(canDefects || canLots) && (
+              <div className="at-f">
+                {canDefects && <ButtonLink size="sm" to="/defects">{t('ui.sub.inbox')}</ButtonLink>}
+                {canLots && <ButtonLink size="sm" to="/lots">{t('ui.p.k_view')}</ButtonLink>}
+              </div>
+            )}
           </aside>
 
           {/* A.2 — trend */}
           <section className="card ap" aria-labelledby="tr-h">
             <div className="panel-t">
               <div>
-                <span className="px">A.2 — {t('ui.dash.px.time')}</span>
+                <span className="px">{t('ui.dash.px.time')}</span>
                 <h3 id="tr-h">{t('ui.p.c_trend')}</h3>
                 <p>{t('ui.p.c_trend_s')}</p>
               </div>
@@ -465,7 +491,7 @@ export function DashboardPage() {
                   points={trendPts}
                   label={t('ui.p.c_trend')}
                   rateLabel={t('ui.p.c_rate')}
-                  onPick={() => navigate(`/defects${qs}`)}
+                  onPick={toDefects(`/defects${qs}`)}
                   tipFor={(d) => (
                     <>
                       <b>{d.label}</b>
@@ -483,7 +509,7 @@ export function DashboardPage() {
           <section className="card ap4" aria-labelledby="capa-h">
             <div className="panel-t">
               <div>
-                <span className="px">A.3 — CAPA</span>
+                <span className="px">CAPA</span>
                 <h3 id="capa-h">{t('ui.p.pn_capa')}</h3>
               </div>
             </div>
@@ -492,11 +518,16 @@ export function DashboardPage() {
             ) : capa.isError ? (
               <ApiErrorState compact error={capa.error} onRetry={() => void capa.refetch()} />
             ) : capa.data.status === 'NO_DATA' ? (
-              chartEmpty('NO_DATA')
+              // CAPA arrives with F7 (decision 7): name the module, do not suggest a filter
+              <div className="empty" style={{ padding: '40px 16px' }}>
+                {EMPTY_ART}
+                <h3>{t('dashboard.states.unavailable')}</h3>
+                <p>{t('dashboard.states.f7')}</p>
+              </div>
             ) : (
               <div className="capa-viz">
                 <div className="capa-big">
-                  <span className="v">{capaKpi?.value == null ? '—' : f.number(capaKpi.value, 0)}<small>%</small></span>
+                  <span className="v">{capaKpi?.value == null ? '—' : <CountUp value={capaKpi.value} format={(n) => f.number(n, 0)} />}<small>%</small></span>
                   <span className="muted" style={{ fontSize: 12, paddingBottom: 6 }}>
                     {t('ui.p.k_capa')}
                     <br />
@@ -527,14 +558,16 @@ export function DashboardPage() {
           <section className="card ap" aria-labelledby="rec-h">
             <div className="panel-t">
               <div>
-                <span className="px">C.1 — {t('ui.dash.px.floor')}</span>
+                <span className="px">{t('ui.dash.px.floor')}</span>
                 <h3 id="rec-h">{t('ui.p.pn_recent')}</h3>
               </div>
               <span className="sp" />
-              <ButtonLink variant="ghost" size="sm" to="/inspections" icon={undefined}>
-                {t('ui.p.pn_viewall')}
-                <Icon name="arrow" className="flip" />
-              </ButtonLink>
+              {canInspections && (
+                <ButtonLink variant="ghost" size="sm" to="/inspections" icon={undefined}>
+                  {t('ui.p.pn_viewall')}
+                  <Icon name="arrow" className="flip" />
+                </ButtonLink>
+              )}
             </div>
             {recent.isPending ? (
               <div style={{ padding: 20 }}><Skeleton height={180} /></div>
@@ -552,7 +585,7 @@ export function DashboardPage() {
                     </thead>
                     <tbody>
                       {recent.data.map((r) => (
-                        <tr key={r.id} tabIndex={0} onClick={() => navigate(`/inspections/${r.id}`)} onKeyDown={(e) => e.key === 'Enter' && navigate(`/inspections/${r.id}`)}>
+                        <tr key={r.id} tabIndex={canInspections ? 0 : undefined} onClick={canInspections ? () => navigate(`/inspections/${r.id}`) : undefined} onKeyDown={canInspections ? (e) => e.key === 'Enter' && navigate(`/inspections/${r.id}`) : undefined}>
                           <td><RecordId>{r.id}</RecordId></td>
                           <td><RecordId>{r.lotCode}</RecordId></td>
                           <td className="mono">{r.line}</td>
@@ -565,12 +598,15 @@ export function DashboardPage() {
                   </table>
                 </div>
                 <div className="cards-only" style={{ padding: 12 }}>
-                  {recent.data.map((r) => (
-                    <Link key={r.id} className="mcard" to={`/inspections/${r.id}`}>
-                      <div className="top"><RecordId>{r.id}</RecordId><OutcomeTag outcome={r.outcome} /></div>
-                      <small className="muted"><span className="id">{r.lotCode}</span> · {r.line} · {r.inspector} · {f.time(r.at)}</small>
-                    </Link>
-                  ))}
+                  {recent.data.map((r) => {
+                    const body = (
+                      <>
+                        <div className="top"><RecordId>{r.id}</RecordId><OutcomeTag outcome={r.outcome} /></div>
+                        <small className="muted"><span className="id">{r.lotCode}</span> · {r.line} · {r.inspector} · {f.time(r.at)}</small>
+                      </>
+                    );
+                    return canInspections ? <Link key={r.id} className="mcard" to={`/inspections/${r.id}`}>{body}</Link> : <div key={r.id} className="mcard">{body}</div>;
+                  })}
                 </div>
               </>
             )}
@@ -580,7 +616,7 @@ export function DashboardPage() {
           <section className="card ap4" aria-labelledby="act-h">
             <div className="panel-t">
               <div>
-                <span className="px">C.2 — {t('ui.dash.px.log')}</span>
+                <span className="px">{t('ui.dash.px.log')}</span>
                 <h3 id="act-h">{t('ui.p.pn_act')}</h3>
               </div>
             </div>
@@ -607,9 +643,6 @@ export function DashboardPage() {
           </section>
         </div>
       )}
-      <div style={{ marginTop: 16 }}>
-        <IntegrationQuestion>{t('dashboard.openDecision')}</IntegrationQuestion>
-      </div>
       {!empty && dr?.status === 'INSUFFICIENT_DATA' && <StateBlock compact tone="info" title={t('dashboard.states.insufficient')} description={t('dashboard.states.insufficientBody')} />}
     </>
   );

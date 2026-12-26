@@ -9,7 +9,7 @@ import { defectService } from './defectService';
 export function registerDefectSync() {
   syncQueue.register('defect.create', async (item: SyncItem) => {
     const payload = item.payload as CreateDefectPayload;
-    const res = await defectService.create(payload, item.id);
+    const res = await defectService.create(payload, item.id, item.owner?.token); // sent as its owner (decision 30)
     return { serverRef: res.reference };
   });
 }

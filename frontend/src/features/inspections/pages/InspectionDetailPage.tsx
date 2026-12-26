@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router';
 import { Button, ButtonLink, Callout, Icon, PageHeader, Section } from '@/design-system';
 import { ApiErrorState, AuditTimeline, LotStatusTag, MockDataPill, OutcomeTag, PageSkeleton, RecordId } from '@/components';
+import { useShiftLabel } from '@/features/defects/shiftLabel';
 import { useI18n } from '@/i18n';
 import { useFormat } from '@/lib/format';
 import { useSyncQueue } from '@/lib/offline';
@@ -15,6 +16,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 export function InspectionDetailPage() {
   const { id = '' } = useParams();
   const { t } = useI18n();
+  const shiftLabel = useShiftLabel();
   const f = useFormat();
   const [tab, setTab] = useState<Tab>('overview');
   const ins = useInspection(id);
@@ -81,7 +83,7 @@ export function InspectionDetailPage() {
                 <dt>{t('ui.p.col_product')}</dt><dd>{i.product.name}</dd>
                 <dt>{t('ui.p.col_line')}</dt><dd>{i.line.name} · {i.station}</dd>
                 <dt>{t('ui.p.i_stage')}</dt><dd>{t(`enums.stage.${i.stage}`)}</dd>
-                <dt>{t('ui.p.f_shift')}</dt><dd>{i.shift.name}</dd>
+                <dt>{t('ui.p.f_shift')}</dt><dd>{shiftLabel(i.shift.name)}</dd>
                 <dt>{t('ui.p.col_inspector')}</dt><dd>{i.inspector.name}</dd>
                 <dt>{t('inspections.detail.started')}</dt><dd className="mono">{f.dateTimeFull(i.startedAt)}</dd>
               </dl>
@@ -90,9 +92,9 @@ export function InspectionDetailPage() {
               <dl className="kv">
                 <dt>{t('ui.f4.dt.plan1')}</dt><dd><RecordId>{i.plan.id}</RecordId> · v{i.plan.version}</dd>
                 <dt>{t('ui.f4.dt.app')}</dt><dd>{i.plan.approvedBy} · {f.date(i.plan.approvedAt)}</dd>
-                <dt>{t('ui.f4.dt.std')}</dt><dd>{i.sampling.standard}{i.sampling.edition ? ` · ${i.sampling.edition}` : ` · ${t('common.toBeConfirmed')}`}</dd>
-                <dt>{t('inspections.sampling.level')} · AQL</dt><dd>{i.sampling.inspectionLevel} · {i.sampling.aql} · {t(`enums.samplingSeverity.${i.sampling.severity}`)}</dd>
-                <dt>n · Ac · Re</dt><dd className="mono">{i.sampling.sampleSize} · {i.sampling.acceptanceNumber} · {i.sampling.rejectionNumber} ({i.sampling.codeLetter})</dd>
+                <dt>{t('ui.f4.dt.std')}</dt><dd>{i.sampling.standard}{i.sampling.edition ? ` · ${i.sampling.edition}` : i.sampling.codeLetter ? ` · ${t('common.toBeConfirmed')}` : ''}</dd>
+                <dt>{t('inspections.sampling.level')} · AQL</dt><dd>{i.sampling.inspectionLevel || '—'} · {i.sampling.aql || '—'} · {t(`enums.samplingSeverity.${i.sampling.severity}`)}</dd>
+                <dt>n · Ac · Re</dt><dd className="mono">{i.sampling.sampleSize} · {i.sampling.acceptanceNumber} · {i.sampling.rejectionNumber}{i.sampling.codeLetter ? ` (${i.sampling.codeLetter})` : ''}</dd>
                 <dt>{t('inspections.sampling.calculated')}</dt><dd className="mono">{f.time(i.sampling.calculatedAt)}</dd>
               </dl>
             </Section>
