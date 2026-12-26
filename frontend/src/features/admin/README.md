@@ -1,7 +1,13 @@
-# admin — placeholder (F13)
+# admin: master data (F2)
 
-Not built in this release (F4, F5, F9 only). The route renders `FutureFeature` from `app/router.tsx`.
+`MasterDataPage` lists, adds, edits, deactivates and activates the records of one F2 list. It is built from the table in
+`resources.ts`. The first list is product families.
 
-Scope: Users, roles, sites, lines, master data. Owns /admin/*.
+The page is not routed yet. It expects `/admin/master-data` and `/admin/master-data/:resource`, and it checks the
+`masterdata.manage` right itself.
 
-When built, follow the same layout as `features/defects`: `pages/`, `components/`, `hooks/`, `services/`, `schemas/`, `types.ts`, and an `index.ts` barrel exporting pages for lazy routes.
+To add a list whose extra fields are text, time or checkbox: add its name to `MasterResource` in `types.ts` and one entry
+in `resources.ts`. A field that points to another list (a product's family, a line's site, a station's line) needs a new
+field kind first: the F2 contract does not name these fields yet.
+
+Sites, suppliers, units, defect codes and part zones stay in the Django admin for now.

@@ -1,0 +1,38 @@
+import type { MessageKey } from '@/i18n';
+import type { MasterResource } from './types';
+
+export interface FieldSpec {
+  /** field name in the API */
+  key: string;
+  labelKey: MessageKey;
+  helpKey?: MessageKey;
+  kind: 'text' | 'time' | 'checkbox';
+  required?: boolean;
+  maxLength?: number;
+  /** text direction of the value, whatever the interface language */
+  dir?: 'ltr' | 'rtl';
+  mono?: boolean;
+}
+
+export interface ResourceSpec {
+  labelKey: MessageKey;
+  /** fields after the ones every list has (code and the three names) */
+  extra: FieldSpec[];
+}
+
+/** Lengths and required fields are those of `Named` in backend/apps/masterdata/models.py. */
+export const NAMED_FIELDS: FieldSpec[] = [
+  { key: 'code', labelKey: 'admin.fields.code', kind: 'text', required: true, maxLength: 40, dir: 'ltr', mono: true },
+  { key: 'nameFr', labelKey: 'admin.fields.nameFr', kind: 'text', required: true, maxLength: 200, dir: 'ltr' },
+  { key: 'nameAr', labelKey: 'admin.fields.nameAr', helpKey: 'admin.help.nameAr', kind: 'text', maxLength: 200, dir: 'rtl' },
+  { key: 'nameEn', labelKey: 'admin.fields.nameEn', helpKey: 'admin.help.nameEn', kind: 'text', maxLength: 200, dir: 'ltr' },
+];
+
+/** The screens are built from this table: a new list needs its `MasterResource` name and one entry here. */
+export const RESOURCES: Record<MasterResource, ResourceSpec> = {
+  'product-families': { labelKey: 'admin.resources.product-families', extra: [] },
+};
+
+export const RESOURCE_NAMES = Object.keys(RESOURCES) as MasterResource[];
+export const isMasterResource = (v: string): v is MasterResource => Object.hasOwn(RESOURCES, v);
+export const fieldsOf = (resource: MasterResource): FieldSpec[] => [...NAMED_FIELDS, ...RESOURCES[resource].extra];
