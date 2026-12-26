@@ -1,5 +1,5 @@
 import { apiClient } from '@/lib/api';
-import type { MasterListParams, MasterListResponse, MasterPayload, MasterRecord, MasterResource } from '../types';
+import type { ImportKind, ImportResult, MasterListParams, MasterListResponse, MasterPayload, MasterRecord, MasterResource } from '../types';
 
 const base = (resource: MasterResource) => `/masterdata/${resource}`;
 const record = (resource: MasterResource, id: string) => `${base(resource)}/${encodeURIComponent(id)}`;
@@ -14,6 +14,15 @@ export const masterDataService = {
       q: p.q.trim(),
       page: p.page,
     }),
+  /** Every record of a list, inactive ones included, for choosing a parent. 100 is the API's largest page. */
+  listAll: async (resource: MasterResource): Promise<MasterRecord[]> => {
+    const rows: MasterRecord[] = [];
+    for (let page = 1; ; page++) {
+      const r = await apiClient.get<MasterListResponse>(base(resource), { active: ['all'], page, pageSize: 100 });
+      rows.push(...r.results);
+      if (r.results.length === 0 || rows.length >= r.count) return rows;
+    }
+  },
   create: (resource: MasterResource, payload: MasterPayload) => apiClient.post<unknown>(base(resource), payload),
   update: (resource: MasterResource, id: string, payload: MasterPayload, expectedVersion: number) =>
     apiClient.patch<unknown>(record(resource, id), { ...payload, expectedVersion }, { ifMatchVersion: expectedVersion }),
@@ -23,10 +32,13 @@ export const masterDataService = {
       { expectedVersion: r.version },
       { ifMatchVersion: r.version },
     ),
+  /** With `dryRun` the server checks the file and saves nothing. */
+  importCsv: (kind: ImportKind, file: File, dryRun: boolean, onUploadProgress?: (fraction: number) => void) =>
+    apiClient.upload<ImportResult>(`/masterdata/import/${kind}`, file, { query: dryRun ? { dryRun: true } : undefined, onUploadProgress }),
 };
 
 export const masterDataKeys = {
   all: ['masterdata'] as const,
-  resource: (resource: MasterResource) => ['masterdata', resource] as const,
+  parents: (resource: MasterResource) => ['masterdata', resource, 'parents'] as const,
   list: (resource: MasterResource, p: MasterListParams) => ['masterdata', resource, 'list', p] as const,
 };

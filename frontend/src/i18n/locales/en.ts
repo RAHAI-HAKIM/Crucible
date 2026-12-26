@@ -840,7 +840,7 @@ export const en = {
       sites: 'Sites', lines: 'Lines', stations: 'Stations', shifts: 'Shifts', 'product-families': 'Product families', products: 'Products', suppliers: 'Suppliers', units: 'Units', 'defect-categories': 'Defect categories', 'defect-codes': 'Defect codes', 'part-zones': 'Part zones',
     },
     fields: {
-      code: 'Code', nameFr: 'Name (French)', nameAr: 'Name (Arabic)', nameEn: 'Name (English)', name: 'Name', status: 'Status', site: 'Site', line: 'Line', startsAt: 'Starts at', endsAt: 'Ends at', family: 'Product family', symbol: 'Symbol', category: 'Category', defaultSeverity: 'Default severity', isOther: '“Other” category', position: 'Display order',
+      code: 'Code', nameFr: 'Name (French)', nameAr: 'Name (Arabic)', nameEn: 'Name (English)', name: 'Name', status: 'Status', site: 'Site', line: 'Line', startsAt: 'Starts at', endsAt: 'Ends at', hours: 'Hours', family: 'Product family', symbol: 'Symbol', category: 'Category', defaultSeverity: 'Default severity', isOther: '“Other” category', position: 'Display order',
     },
     help: {
       nameAr: 'Optional. The French name is shown when this is empty.',
@@ -869,6 +869,10 @@ export const en = {
     activate: 'Activate',
     activated: '{code} activated',
     who: 'Only an administrator or a quality manager can change master data.',
+    openImport: 'CSV import',
+    noCreate: 'Records cannot be added to this list yet. Existing records can be edited, deactivated and activated.',
+    noParent: '“{field}” cannot be shown or changed on this screen yet.',
+    parent: { none: 'None', inactive: '{name} (inactive)', unlisted: 'Not available to you', empty: 'There is no active record to choose.', failed: 'The choices could not be loaded.' },
     errors: {
       required: 'Required', tooLong: 'Too long.', duplicate: 'This code is already used.', sameTime: 'Start and end cannot be the same time.', range: 'Enter a whole number from {min} to {max}.', invalid: 'This value was not accepted. Check it and try again.', saveFailed: 'The record was not saved. Check your connection and try again.',
     },
@@ -881,6 +885,9 @@ export const en = {
       steps: { file: 'File', check: 'Check', result: 'Result' },
       file: 'CSV file',
       fileHelp: 'UTF-8 encoding, {mb} MB maximum.',
+      choose: 'Choose a CSV file or drop it here',
+      excelHelp: 'In Excel, save the file as “CSV UTF‑8”. The file is checked before anything is saved.',
+      sending: 'Sending: {pct}%',
       check: 'Check the file',
       checking: 'Checking…',
       checkTitle: 'Check result',
@@ -888,6 +895,9 @@ export const en = {
       ready: 'Rows ready: {n}',
       rejected: 'Rows with errors: {n}',
       noErrors: 'No errors found.',
+      nothing: 'The file has no rows to import.',
+      fixFirst: 'Correct these rows in your file, then choose it again. The import opens when every row is ready.',
+      partial: 'Some rows were not imported. They are listed below.',
       confirm: 'Import',
       importing: 'Importing…',
       resultTitle: 'Import finished',
@@ -895,7 +905,7 @@ export const en = {
       another: 'Import another file',
       errorsTitle: 'Errors by row',
       cols: { row: 'Row', field: 'Field', message: 'Problem' },
-      errors: { type: 'Choose a CSV file.', size: 'The file is over {mb} MB.', empty: 'The file is empty.', failed: 'The file could not be processed. Check its format and try again.' },
+      errors: { type: 'Choose a CSV file.', size: 'The file is over {mb} MB.', empty: 'The file is empty.', encoding: 'The file is not in UTF-8. Save it again as “CSV UTF‑8”.', unknown: 'The connection was lost or the server failed, so some rows may already be imported. Check the file again before you retry.', failed: 'The file could not be processed. Check its format and try again.' },
     },
   },
   dashboard: {

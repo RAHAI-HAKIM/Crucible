@@ -843,7 +843,7 @@ export const fr: Shape<typeof en> = {
       sites: 'Sites', lines: 'Lignes', stations: 'Postes', shifts: 'Équipes', 'product-families': 'Familles de produits', products: 'Produits', suppliers: 'Fournisseurs', units: 'Unités', 'defect-categories': 'Catégories de défauts', 'defect-codes': 'Codes défaut', 'part-zones': 'Zones de la pièce',
     },
     fields: {
-      code: 'Code', nameFr: 'Nom (français)', nameAr: 'Nom (arabe)', nameEn: 'Nom (anglais)', name: 'Nom', status: 'Statut', site: 'Site', line: 'Ligne', startsAt: 'Début', endsAt: 'Fin', family: 'Famille de produits', symbol: 'Symbole', category: 'Catégorie', defaultSeverity: 'Gravité par défaut', isOther: 'Catégorie « Autre »', position: 'Ordre d’affichage',
+      code: 'Code', nameFr: 'Nom (français)', nameAr: 'Nom (arabe)', nameEn: 'Nom (anglais)', name: 'Nom', status: 'Statut', site: 'Site', line: 'Ligne', startsAt: 'Début', endsAt: 'Fin', hours: 'Horaires', family: 'Famille de produits', symbol: 'Symbole', category: 'Catégorie', defaultSeverity: 'Gravité par défaut', isOther: 'Catégorie « Autre »', position: 'Ordre d’affichage',
     },
     help: {
       nameAr: 'Facultatif. Le nom français est affiché si ce champ est vide.',
@@ -872,6 +872,10 @@ export const fr: Shape<typeof en> = {
     activate: 'Activer',
     activated: '{code} activé',
     who: 'Seuls un administrateur ou un responsable qualité peuvent modifier les données de base.',
+    openImport: 'Import CSV',
+    noCreate: 'L’ajout n’est pas encore possible dans cette liste. Les enregistrements existants peuvent être modifiés, désactivés et activés.',
+    noParent: 'Le champ « {field} » ne peut pas encore être affiché ni modifié sur cet écran.',
+    parent: { none: 'Aucune', inactive: '{name} (inactif)', unlisted: 'Non disponible pour vous', empty: 'Aucun enregistrement actif à choisir.', failed: 'Les choix n’ont pas pu être chargés.' },
     errors: {
       required: 'Obligatoire', tooLong: 'Trop long.', duplicate: 'Ce code est déjà utilisé.', sameTime: 'Le début et la fin ne peuvent pas être identiques.', range: 'Saisissez un nombre entier de {min} à {max}.', invalid: 'Cette valeur a été refusée. Vérifiez-la et réessayez.', saveFailed: 'L’enregistrement a échoué. Vérifiez la connexion et réessayez.',
     },
@@ -884,6 +888,9 @@ export const fr: Shape<typeof en> = {
       steps: { file: 'Fichier', check: 'Vérification', result: 'Résultat' },
       file: 'Fichier CSV',
       fileHelp: 'Encodage UTF-8, {mb} Mo maximum.',
+      choose: 'Choisissez un fichier CSV ou déposez-le ici',
+      excelHelp: 'Dans Excel, enregistrez le fichier au format « CSV UTF‑8 ». Le fichier est vérifié avant tout enregistrement.',
+      sending: 'Envoi : {pct} %',
       check: 'Vérifier le fichier',
       checking: 'Vérification…',
       checkTitle: 'Résultat de la vérification',
@@ -891,6 +898,9 @@ export const fr: Shape<typeof en> = {
       ready: 'Lignes prêtes : {n}',
       rejected: 'Lignes en erreur : {n}',
       noErrors: 'Aucune erreur trouvée.',
+      nothing: 'Le fichier ne contient aucune ligne à importer.',
+      fixFirst: 'Corrigez ces lignes dans votre fichier, puis choisissez-le à nouveau. L’import est possible quand toutes les lignes sont prêtes.',
+      partial: 'Certaines lignes n’ont pas été importées. Elles sont listées ci-dessous.',
       confirm: 'Importer',
       importing: 'Import en cours…',
       resultTitle: 'Import terminé',
@@ -898,7 +908,7 @@ export const fr: Shape<typeof en> = {
       another: 'Importer un autre fichier',
       errorsTitle: 'Erreurs par ligne',
       cols: { row: 'Ligne', field: 'Champ', message: 'Problème' },
-      errors: { type: 'Choisissez un fichier CSV.', size: 'Le fichier dépasse {mb} Mo.', empty: 'Le fichier est vide.', failed: 'Le fichier n’a pas pu être traité. Vérifiez son format et réessayez.' },
+      errors: { type: 'Choisissez un fichier CSV.', size: 'Le fichier dépasse {mb} Mo.', empty: 'Le fichier est vide.', encoding: 'Le fichier n’est pas en UTF-8. Enregistrez-le à nouveau au format « CSV UTF‑8 ».', unknown: 'La connexion a été perdue ou le serveur a échoué : certaines lignes sont peut-être déjà importées. Vérifiez à nouveau le fichier avant de réessayer.', failed: 'Le fichier n’a pas pu être traité. Vérifiez son format et réessayez.' },
     },
   },
   dashboard: {
