@@ -12,10 +12,19 @@ import type { ChainNode } from '../types';
 const chainLink = (n: ChainNode) =>
   n.kind === 'INSPECTION' ? `/inspections/${n.ref}` : n.kind === 'DEFECT' ? `/defects/${n.ref}` : n.kind === 'NCR' ? `/ncr/${n.ref}` : undefined;
 
+/** The server sends status codes in the chain; each kind of record has its own set of labels. */
+const chainStatusKey = (n: ChainNode) => {
+  if (n.kind === 'PLAN') return `enums.planStatus.${n.status}`;
+  if (n.kind === 'INSPECTION') return n.status === 'IN_PROGRESS' ? 'enums.inspectionStatus.IN_PROGRESS' : `enums.outcome.${n.status}`;
+  if (n.kind === 'DEFECT') return `enums.severity.${n.status}`;
+  if (n.kind === 'RELEASE') return `enums.lotStatus.${n.status}`;
+  return n.status;
+};
+
 /** F4.5 — Lot on hold: the hold record, containment, traceability chain and QM release. */
 export function LotHoldPage() {
   const { code = '' } = useParams();
-  const { t } = useI18n();
+  const { t, tDynamic } = useI18n();
   const f = useFormat();
   const toast = useToast();
   const qc = useQueryClient();
@@ -143,7 +152,7 @@ export function LotHoldPage() {
                     <>
                       <div className="row" style={{ display: 'flex', gap: 6, color: 'var(--muted)' }}><Icon name={CHAIN_ICON[n.kind]} /></div>
                       <b style={{ display: 'block', fontSize: 12.5, marginTop: 6 }} className="id">{n.ref}</b>
-                      <small className="muted">{n.status}</small>
+                      <small className="muted">{tDynamic(chainStatusKey(n), n.status)}</small>
                     </>
                   );
                   return (
@@ -186,7 +195,7 @@ export function LotHoldPage() {
                 <p style={{ margin: 0, fontSize: 14 }}>{t('ui.p.h_next_v')}</p>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <LotStatusTag status={L.status} />
-                  {L.ncrRef ? <RecordId to={`/ncr/${L.ncrRef}`}>{L.ncrRef}</RecordId> : <span className="st"><span>NCR</span><span className="b neu"><Icon name="clock" />{t('ui.f4.ho.notOpen')}</span></span>}
+                  {L.ncrRef ? <RecordId to={`/ncr/${L.ncrRef}`}>{L.ncrRef}</RecordId> : <span className="st"><span>{t('defects.detail.ncr')}</span><span className="b neu"><Icon name="clock" />{t('ui.f4.ho.notOpen')}</span></span>}
                 </div>
                 {/* INTEGRATION: NCR workflow is F6 (not in this release). */}
                 <Button variant="secondary" size="lg" block icon={<Icon name="file" />} disabled title={t('common.notConnected')}>{t('ui.p.h_opencr')}</Button>

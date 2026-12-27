@@ -341,7 +341,7 @@ function Triage({ d, onReload, onReject }: { d: DefectDetail; onReload: () => vo
           <KeyValue
             ruled
             items={[
-              { label: t('defects.report.f.category'), value: cls.category.name },
+              { label: t('defects.filters.category'), value: cls.category.name },
               { label: t('defects.report.f.severity'), value: <SeverityBadge severity={cls.severity} /> },
               { label: t('defects.detail.processArea'), value: cls.processArea.name },
               { label: t('defects.detail.recurrence'), value: <RecurrenceTag recurrence={d.recurrence} /> },
@@ -363,7 +363,7 @@ function Triage({ d, onReload, onReject }: { d: DefectDetail; onReload: () => vo
       <form className="grid" onSubmit={(e) => void onSubmit(e)} noValidate>
         {cat.isError && <ApiErrorState compact error={cat.error} onRetry={() => void cat.refetch()} />}
         <div className="g2">
-          <Field label={t('defects.report.f.category')} required error={err('categoryId')} requiredLabel={t('common.validation.requiredMark')}>
+          <Field label={t('defects.filters.category')} required error={err('categoryId')} requiredLabel={t('common.validation.requiredMark')}>
             {(ids) => (
               <Select id={ids.id} aria-describedby={ids.describedBy} aria-invalid={ids.invalid || undefined} {...register('categoryId')}>
                 <option value="">{t('common.select')}</option>
