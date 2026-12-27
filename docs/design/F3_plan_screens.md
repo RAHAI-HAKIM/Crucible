@@ -7,10 +7,10 @@ Input for the F3 API contract. Requirements stay in the specification (§ 5.2, �
 | Mark | Meaning |
 |---|---|
 | **B** | Rule or table already in the backend (`apps/plans`). It has no REST endpoint: plans are managed only in the Django administration. |
-| **S** | Required by the specification, not built. |
+| **S** | Required by the specification, not in the backend. |
 | **C** | Needs an answer in the backend contract (see [Contract questions](#contract-questions)). |
 
-`/inspection-plans/*` shows the "later release" page today.
+**State of the screens.** The three screens are built in `frontend/src/features/inspection-plans` and tested in a browser against a temporary API only. They are not connected: the REST API does not exist and `/inspection-plans/*` still shows the "later release" page. The assumed API and the known limits are in the [README of the feature](../../frontend/src/features/inspection-plans/README.md).
 
 ## Workflow
 
@@ -43,7 +43,7 @@ These four codes are the ones in the backend (**B**). `data-model.md` still list
 | 2 | Create a plan | `/inspection-plans/new` |
 | 3 | Plan page: current version, draft editor, review and history | `/inspection-plans/:id` |
 
-Approval is a panel of screen 3, not another page: the reviewer reads the same content the author wrote.
+Approval is part of screen 3, not another page: the reviewer reads the same content the author wrote.
 
 ### 1. Plan list
 
@@ -74,13 +74,14 @@ IP-DS20-INPR    Contrôle en cours   DS-20    En c.   v1          À approuver (
 | Code | Required, 40 characters, unique in the site | B |
 | Name | French required; Arabic and English optional; 200 characters | B |
 
-Only one active plan is allowed per site, product and stage. The error names that plan and links to it. Creating a plan creates version 1 as a draft (**C**: no service creates a plan today).
+Only one active plan is allowed per site, product and stage. The error names that plan and links to it (**C**: needs its own error code). Creating a plan does not create a version, because the sampling rule is required and has no default: the plan page then asks for the rules and starts version 1 (**C**: no service creates a plan today).
 
 ### 3. Plan page
 
 ```text
-IP-DS20-FINAL · Arbre de transmission Ø20 · Final
-[Version 2 Brouillon] [Version 1 Approuvée]            [Soumettre]
+Contrôle final arbre DS-20                              [Soumettre]
+IP-DS20-FINAL · Produit · Étape · Site · Version en vigueur
+[Version 2 Brouillon] [Version 1 Approuvée]
 Échantillonnage   Règle · Niveau · NQA
 Fréquence         Chaque lot
 Caractéristiques  1 C-01 Diamètre  19,80–20,20 mm  Majeur  [^][v][…]
@@ -119,7 +120,7 @@ Two notes stay on the page because users would otherwise be misled: the sampling
 | Photo requested on failure | optional | optional | | B |
 | Instruction on failure | optional | optional | shown to the inspector | B, one language |
 
-Changing the type clears the fields that no longer apply, after a warning. Order is changed with "up" and "down" buttons, so it also works with a keyboard and on a tablet.
+Changing the type clears the fields that no longer apply when the characteristic is saved, after a warning. Order is changed with "up" and "down" buttons, so it also works with a keyboard and on a tablet.
 
 **Actions on a version**
 
@@ -132,16 +133,16 @@ Changing the type clears the fields that no longer apply, after a warning. Order
 
 Approving retires the previous approved version. Inspections already started keep theirs. When a draft already exists, "new version" opens it instead of creating another (proposal **C**).
 
-**History** shows, for each version: author, submission, each review with reviewer, outcome, comment and self-approval mark. Reviews are never edited. A comparison with the previous version is useful to the reviewer but not required by the specification, so it comes last.
+**History** shows, for each version: author, submission, each review with reviewer, outcome, comment and self-approval mark. Reviews are never edited. A comparison with the previous version is useful to the reviewer but not required by the specification: it is not built.
 
 ## Errors
 
 | Server answer | Screen |
 |---|---|
-| `required`, `max_value`, `invalid_choice`, `lsl_usl`, `not_allowed` on a field | message under that field |
-| 409 `plan_version_locked` | the page becomes read-only and offers a new version |
-| 409 `invalid_plan_status` | "The status has changed", reload |
-| 409 `version_conflict` | "Changed in the meantime", reload; the typed text stays visible for copying |
+| `required`, `max_length`, `unique_together`, `max_value`, `invalid_choice`, `lsl_usl`, `not_allowed` on a field | message under that field |
+| 409 `plan_version_locked`, `invalid_plan_status` | "The status has changed"; the page shows the new status, and typed text stays visible for copying |
+| 409 `version_conflict` in a form | the typed text stays; the saved and typed values are compared, and the user keeps theirs or takes the saved ones |
+| 409 `version_conflict` on submit, approve or return | refused until the dialog is closed and the current version read |
 
 ## Contract questions
 
@@ -156,7 +157,10 @@ Asked to the feature owner.
 | 5 | Criterion and failure instruction | one language in the code, French and Arabic in the data model. Two languages are needed for an Arabic shop floor |
 | 6 | Deactivating a plan | `active` exists; say what happens to its open tasks |
 | 7 | AQL and level lists | served by the API so that the screen keeps no copy |
-| 8 | Data model names | update the status names and rule C4 in `data-model.md`, or record the difference as a decision (product owner) |
+| 8 | Version check | submit, approve and return refuse an outdated `expectedVersion`, so nobody approves content they have not seen |
+| 9 | Duplicate active plan | 409 `active_plan_exists` with `planId` and `planCode`; the model answers `invalid` today |
+| 10 | Position and stable key | set by the server when a characteristic is added |
+| 11 | Data model names | update the status names and rule C4 in `data-model.md`, or record the difference as a decision (product owner) |
 
 ## Coverage of the definition of done
 
