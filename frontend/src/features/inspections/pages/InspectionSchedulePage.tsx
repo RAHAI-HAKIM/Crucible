@@ -81,7 +81,7 @@ export function InspectionSchedulePage() {
       <FilterBar
         end={<><FilterCount>{q.data ? `${q.data.results.length} / ${q.data.count}` : '…'}</FilterCount><MockDataPill /></>}
       >
-        <SearchInput value={p.q ?? ''} onChange={(v) => set({ q: v })} placeholder="TSK-…, LOT-…, WO-…" label={t('common.search')} />
+        <SearchInput value={p.q ?? ''} onChange={(v) => set({ q: v })} placeholder={t('inspections.schedule.search')} label={t('common.search')} />
         <FilterSelect label={t('common.filters.line')} value={p.line ?? 'all'} onChange={(v) => set({ line: v })} options={[{ value: 'all', label: all }, ...(ctx.data?.lines ?? []).map((l) => ({ value: l.id, label: l.name }))]} />
         <FilterSelect label={t('ui.f4.q.prio')} value={p.priority ?? 'all'} onChange={(v) => set({ priority: v })} options={[{ value: 'all', label: all }, ...(['HIGH', 'NORMAL', 'LOW'] as const).map((x) => ({ value: x, label: t(`enums.priority.${x}`) }))]} />
         <FilterSelect label={t('common.filters.shift')} value={p.shift ?? 'all'} onChange={(v) => set({ shift: v })} options={[{ value: 'all', label: all }, ...(ctx.data?.shifts ?? []).map((l) => ({ value: l.id, label: shiftLabel(l.name) }))]} />

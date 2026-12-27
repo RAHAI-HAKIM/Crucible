@@ -114,7 +114,7 @@ export function SamplingPage() {
               <dd>{t(`enums.samplingSeverity.${sp.severity}`)}</dd>
               <dt>{t('inspections.sampling.level')}</dt>
               <dd>{sp.inspectionLevel || '—'}</dd>
-              <dt>AQL</dt>
+              <dt>{t('inspections.sampling.aql')}</dt>
               <dd>{sp.aql || '—'}</dd>
               <dt>{t('inspections.sampling.lotSize')}</dt>
               <dd>{f.number(sp.lotSize)} · {t('inspections.sampling.fromLot')}</dd>
