@@ -219,7 +219,7 @@ export function DefectInboxPage() {
                   <dt>{t('defects.detail.detected')}</dt><dd>{f.dateTime(selected.detectedAt)} <small className="muted">· {f.relative(selected.detectedAt)}</small></dd>
                   <dt>{t('defects.detail.reporter')}</dt><dd>{selected.reportedBy.name}</dd>
                   <dt>{t('ui.f5.in.rec')}</dt><dd><RecurrenceTag recurrence={selected.recurrence} /></dd>
-                  <dt>NCR</dt><dd>{selected.ncrRef ? <RecordId>{selected.ncrRef}</RecordId> : '—'}</dd>
+                  <dt>{t('defects.detail.ncr')}</dt><dd>{selected.ncrRef ? <RecordId>{selected.ncrRef}</RecordId> : '—'}</dd>
                 </dl>
                 <div><span className="lbl">{t('ui.f5.in.ev')} · {selected.photoCount}/5</span>{selected.photoCount === 0 && <p className="muted" style={{ fontSize: 12.5, margin: '6px 0 0' }}>{t('ui.f5.in.noPhoto')}</p>}</div>
                 <div className="grid" style={{ gap: 8 }}>
