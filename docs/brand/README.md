@@ -1,5 +1,7 @@
 # Name and logo review
 
+> **Updated:** the [T16 brand validation](../design/T16_brand_validation.md) replaces the name findings and the logo recommendation below. The registers of the European Union and the United States have since been read.
+
 Reviewed on 27 December 2026. It covers the open points of § 8 of the specification. **It is not a legal clearance.** Nobody has cleared the name, and no register was searched directly.
 
 ## Name

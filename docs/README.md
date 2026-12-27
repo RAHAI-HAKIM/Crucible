@@ -15,7 +15,7 @@
 | [`process/`](process/) | Scrum agreement, Trello guidance, templates, and historical sprint records |
 | [`architecture/`](architecture/) | Technical data model derived from the product baseline |
 | [`research/`](research/) | Practitioner interview guide and anonymised research |
-| [`brand/`](brand/) | Current brand assets, with the name and logo review |
+| [`brand/`](brand/) | Current brand assets and first review; the name and logo recommendation is in [T16](design/T16_brand_validation.md) |
 | [`design/`](design/) | Screen designs and field lists: F3 (screens built, waiting for the API) and F7 (not built); [language and right-to-left status](design/F14_languages_and_rtl.md) (F14); [words for reports, traceability and backup](design/F11_F12_F18_terminology.md) (F11, F12, F18) |
 | [`user-guide/`](user-guide/) | User guide by role, in [French](user-guide/fr.md) and [Arabic](user-guide/ar.md), for the features that work today |
 
