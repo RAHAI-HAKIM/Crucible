@@ -15,7 +15,9 @@
 | [`process/`](process/) | Scrum agreement, Trello guidance, templates, and historical sprint records |
 | [`architecture/`](architecture/) | Technical data model derived from the product baseline |
 | [`research/`](research/) | Practitioner interview guide and anonymised research |
-| [`brand/`](brand/) | Current brand assets |
+| [`brand/`](brand/) | Current brand assets, with the name and logo review |
+| [`design/`](design/) | Screen designs and field lists for features not built yet (F3, F7) |
+| [`user-guide/`](user-guide/) | User guide by role, in French, for the features that work today |
 
 ## Writing rules
 
