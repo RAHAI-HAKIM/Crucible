@@ -21,6 +21,8 @@ Status on 27 December 2026. The requirement is in the [specification](../specifi
 | Record, history | Fiche, historique | سجل، السجل الزمني | Record, history |
 | Signature PIN | PIN | رمز التوقيع | PIN |
 
+Words for reports, lot traceability and backup: [F11, F12 and F18](F11_F12_F18_terminology.md).
+
 Rules for new texts:
 
 - The three locale files have no plural forms. Write counts as « Lots bloqués : {n} » or `الدفعات الموقوفة: {n}`, not as a noun after the number.
