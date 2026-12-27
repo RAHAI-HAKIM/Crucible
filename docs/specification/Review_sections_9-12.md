@@ -33,7 +33,7 @@ These sentences describe the target product. They are correct as a plan, but not
 | 12.1 | Managers see open NCRs, held lots and overdue actions in one place | Held lots only. NCR and CAPA figures show "not available" (F6, F7) |
 | 12.1 | NCRs and CAPA traceable by lot | Inspections and defects only (F6, F7, F12) |
 | 12.1, 9.1 | Records export to PDF, Excel and CSV | CSV export of defects only (F11) |
-| 12.1 | Short guides in Arabic and French | French guide written for F4 and F5; Arabic to follow |
+| 12.1 | Short guides in Arabic and French | Both written for F4 and F5; the Arabic one still needs a native reader |
 | 9.1 | Offline mode, control charts, notifications and the read-only API in Standard; supplier quality and machine import in Business | Not built and outside the four sprints. Keep them marked as future |
 | 9.1 | On-premise and hosted deployment | Compose file present; no hosted environment confirmed |
 
