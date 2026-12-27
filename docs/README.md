@@ -16,7 +16,7 @@
 | [`architecture/`](architecture/) | Technical data model derived from the product baseline |
 | [`research/`](research/) | Practitioner interview guide and anonymised research |
 | [`brand/`](brand/) | Current brand assets, with the name and logo review |
-| [`design/`](design/) | Screen designs and field lists for features not built yet (F3, F7) |
+| [`design/`](design/) | Screen designs and field lists: F3 (screens built, waiting for the API) and F7 (not built) |
 | [`user-guide/`](user-guide/) | User guide by role, in French, for the features that work today |
 
 ## Writing rules
