@@ -1,5 +1,7 @@
 # Guide d'utilisation de Crucible
 
+[النسخة العربية](ar.md)
+
 Ce guide couvre ce qui fonctionne aujourd'hui : le **contrôle d'un lot** et la **déclaration d'un défaut**, jusqu'au blocage et à la libération du lot. Les captures montrent des données de démonstration.
 
 **Trouvez votre rôle**
@@ -16,7 +18,7 @@ Ce guide couvre ce qui fonctionne aujourd'hui : le **contrôle d'un lot** et la 
 
 | Mot | Sens |
 |---|---|
-| Contrôle, inspection | La même chose. Les deux mots apparaissent à l'écran. |
+| Contrôle | Certaines définitions du tableau de bord disent encore « inspection ». C'est la même chose. |
 | OF | Ordre de fabrication. |
 | NQA (ou AQL) | Niveau de qualité acceptable choisi dans le plan. |
 | Ac, Re | Ac : nombre maximal d'unités non conformes pour accepter le lot. Re : nombre à partir duquel il est rejeté. |
@@ -33,6 +35,8 @@ Après 5 mots de passe incorrects, le compte est verrouillé 15 minutes. Un admi
 
 Le contrôleur et le responsable qualité ont aussi besoin d'un **PIN** pour signer. L'administrateur le met en place. Ne le communiquez à personne : il vaut votre signature.
 
+**Choisir la langue.** Ouvrez le menu de votre compte (vos initiales, en haut de l'écran), puis choisissez la langue sur la ligne **Langue**. Le choix est gardé dans ce navigateur : refaites-le sur un autre appareil. Sur un poste partagé, vérifiez la langue en arrivant. La page de connexion suit la langue du navigateur.
+
 **Gardez la connexion.** Les résultats, les défauts et la signature ne sont enregistrés qu'avec le réseau. Si Crucible indique « Hors ligne », attendez le retour du réseau, puis vérifiez votre dernière saisie.
 
 ## 2. Contrôler un lot
@@ -41,12 +45,12 @@ Le contrôleur et le responsable qualité ont aussi besoin d'un **PIN** pour sig
 
 ### Démarrer
 
-1. Ouvrez **Inspections**. Le planning montre les tâches à faire.
+1. Ouvrez **Contrôles**. Le planning montre les tâches à faire.
 2. Appuyez sur **Démarrer** sur la ligne du lot. Pour un contrôle déjà commencé, appuyez sur **Reprendre**.
 3. Vérifiez la ligne, l'OF, le lot et l'étape, puis choisissez l'équipe et le poste.
 4. Appuyez sur **Continuer vers l'échantillonnage**.
 
-Pour un lot absent du planning, utilisez **Inspection non planifiée**.
+Pour un lot absent du planning, utilisez **Contrôle non planifié**.
 
 ![Planning des contrôles](images/01-planning.png)
 
@@ -186,4 +190,4 @@ Le responsable qualité et le chef de production peuvent aussi exporter les déf
 
 ## Pas encore disponible
 
-Ces fonctions apparaissent parfois à l'écran, grisées ou marquées « Plus tard » : ouverture d'un RNC et décision sur le lot, CAPA et « Mes actions », notifications, rapports PDF et Excel, création des plans de contrôle dans l'application, travail hors ligne. Ce guide sera complété quand elles fonctionneront.
+Ces fonctions apparaissent parfois à l'écran, grisées ou marquées « Version ultérieure » : ouverture d'un RNC et décision sur le lot, CAPA et « Mes actions », notifications, rapports PDF et Excel, création des plans de contrôle dans l'application, travail hors ligne. Ce guide sera complété quand elles fonctionneront.
