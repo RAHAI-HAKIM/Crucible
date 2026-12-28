@@ -13,7 +13,8 @@
         var l = localStorage.getItem('crucible.locale');
         var dark = t ? t === '"dark"' : matchMedia('(prefers-color-scheme: dark)').matches;
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-        if (l) { var v = JSON.parse(l); document.documentElement.lang = v; document.documentElement.dir = v === 'ar' ? 'rtl' : 'ltr'; }
+        var v = l && JSON.parse(l);
+        if (v === 'fr' || v === 'ar' || v === 'en') { document.documentElement.lang = v; document.documentElement.dir = v === 'ar' ? 'rtl' : 'ltr'; }
       } catch (e) {}
     </script>
   </head>

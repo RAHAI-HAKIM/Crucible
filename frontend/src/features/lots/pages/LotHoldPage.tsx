@@ -97,7 +97,7 @@ export function LotHoldPage() {
             <MockDataPill />
           </div>
           <div className="card-b">
-            <dl className="kv" style={{ gridTemplateColumns: 'auto 1fr auto 1fr' }}>
+            <dl className="kv kv2">
               <dt>{t('ui.f4.ho.trig')}</dt>
               <dd>{t(`lots.trigger.${L.hold.trigger}`)} · <RecordId to={srcLink}>{L.hold.sourceRef}</RecordId></dd>
               <dt>{t('ui.f4.ho.hr')}</dt>
