@@ -83,4 +83,5 @@ The questions listed in [F14 languages](F14_languages_and_rtl.md#for-a-native-ar
 - The first sign-in with a forced new password, the account lock and the signature lock were not repeated for T15. Their text comes from the earlier guide work and did not change.
 - No inspection was signed and no defect was sent again: the demo data was left as it is. Those screens did not change in T15.
 - The images show a computer screen. The guides describe the phone menu without an image.
-- F2 and F3 screens have no route in the application and are not in the guides.
+- F2 and F3 screens were opened only through test routes, in T13. Users cannot reach them: `inspection-plans/*` and `admin/*` in `frontend/src/app/router.tsx` lead to the "later version" page. They are not in the guides.
+- On phones, the global search in the top bar is hidden. The search fields inside the pages are shown. The guides say which one to use.

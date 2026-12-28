@@ -46,7 +46,7 @@ Le contrôleur et le responsable qualité ont aussi besoin d'un **PIN** pour sig
 | Élément | À quoi il sert |
 |---|---|
 | Logo Crucible, en haut | Ouvre le menu complet. Les parties non disponibles portent la mention « Version ultérieure ». |
-| Recherche, en haut | Saisissez le code complet d'un lot, d'un contrôle ou d'un défaut, puis Entrée pour l'ouvrir. Tout autre mot est cherché dans les défauts. Cette recherche n'apparaît pas sur téléphone. |
+| Recherche, en haut | Saisissez le code complet d'un lot, d'un contrôle ou d'un défaut, puis Entrée pour l'ouvrir. Tout autre mot est cherché dans les défauts. Sur téléphone, cette recherche du haut n'apparaît pas : utilisez le champ de recherche des pages **Contrôles** et **Défauts / RNC**, ou le code du lot dans **Traçabilité des lots**. |
 | **En ligne** ou **Hors ligne** | Indique l'état du réseau. |
 | Bandeau rouge | Apparaît quand des lots sont bloqués, et y conduit. |
 | Vos initiales | Menu de votre compte : langue, thème et **Se déconnecter**. |
