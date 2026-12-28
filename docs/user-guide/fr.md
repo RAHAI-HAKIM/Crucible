@@ -2,15 +2,15 @@
 
 [النسخة العربية](ar.md)
 
-Ce guide couvre ce qui fonctionne aujourd'hui : le **contrôle d'un lot** et la **déclaration d'un défaut**, jusqu'au blocage et à la libération du lot. Les captures montrent des données de démonstration.
+Ce guide couvre ce qui fonctionne aujourd'hui : le **contrôle d'un lot** et la **déclaration d'un défaut**, jusqu'au blocage et à la libération du lot. Les captures montrent des données de démonstration. Les textes écrits par les utilisateurs, comme le titre d'un défaut, restent dans la langue de leur auteur.
 
 **Trouvez votre rôle**
 
 | Vous êtes | Lisez |
 |---|---|
-| Contrôleur qualité | 1, 2, 3 |
-| Chef de production | 1, 2 (sans la signature), 3 |
-| Responsable qualité | 1 à 5 |
+| Contrôleur qualité | 1, 2, 3 et 6 |
+| Chef de production | 1, 2 (sans la signature), 3 et 6 |
+| Responsable qualité | Toutes les parties |
 | Auditeur | 1 et 6 |
 | Administrateur, responsable d'action | 1 et 6 |
 
@@ -25,7 +25,9 @@ Ce guide couvre ce qui fonctionne aujourd'hui : le **contrôle d'un lot** et la 
 | LSL, USL | Limite inférieure et limite supérieure de la caractéristique. |
 | RNC | Rapport de non-conformité. |
 
-## 1. Se connecter
+## 1. Se connecter et se repérer
+
+### Connexion
 
 1. Ouvrez l'adresse de Crucible donnée par votre administrateur.
 2. Saisissez votre matricule (par exemple `QI-0417`) et votre mot de passe.
@@ -39,13 +41,38 @@ Le contrôleur et le responsable qualité ont aussi besoin d'un **PIN** pour sig
 
 **Gardez la connexion.** Les résultats, les défauts et la signature ne sont enregistrés qu'avec le réseau. Si Crucible indique « Hors ligne », attendez le retour du réseau, puis vérifiez votre dernière saisie.
 
+### Se déplacer dans Crucible
+
+| Élément | À quoi il sert |
+|---|---|
+| Logo Crucible, en haut | Ouvre le menu complet. Les parties non disponibles portent la mention « Version ultérieure ». |
+| Recherche, en haut | Saisissez le code complet d'un lot, d'un contrôle ou d'un défaut, puis Entrée pour l'ouvrir. Tout autre mot est cherché dans les défauts. Cette recherche n'apparaît pas sur téléphone. |
+| **En ligne** ou **Hors ligne** | Indique l'état du réseau. |
+| Bandeau rouge | Apparaît quand des lots sont bloqués, et y conduit. |
+| Vos initiales | Menu de votre compte : langue, thème et **Se déconnecter**. |
+
+Sur un écran large, les pages principales sont en haut. Sur téléphone, elles sont dans une barre en bas.
+
+![Menu complet](images/11-menu.png)
+
+### Tableau de bord
+
+Le **Tableau de bord** montre ce qui demande votre attention : lots bloqués et défauts critiques. Il montre aussi des indicateurs comme le **Taux de défauts** et le **Rendement premier passage**.
+
+1. Choisissez le site, la ligne, le produit, l'équipe et la période.
+2. Appuyez sur un indicateur pour voir les enregistrements utilisés.
+
+Un tiret « — » pour les RNC et les actions correctives veut dire que la fonction n'existe pas encore, pas que le nombre est zéro. Les définitions des indicateurs ne sont pas encore validées ; la page de chaque indicateur le rappelle.
+
+![Tableau de bord](images/10-tableau-de-bord.png)
+
 ## 2. Contrôler un lot
 
 *Contrôleur qualité, chef de production, responsable qualité.*
 
 ### Démarrer
 
-1. Ouvrez **Contrôles**. Le planning montre les tâches à faire.
+1. Ouvrez **Contrôles**. Le planning montre les tâches à faire. Pour trouver une tâche, cherchez son numéro, le lot ou l'OF, ou appuyez sur **Mes tâches**.
 2. Appuyez sur **Démarrer** sur la ligne du lot. Pour un contrôle déjà commencé, appuyez sur **Reprendre**.
 3. Vérifiez la ligne, l'OF, le lot et l'étape, puis choisissez l'équipe et le poste.
 4. Appuyez sur **Continuer vers l'échantillonnage**.
@@ -53,6 +80,14 @@ Le contrôleur et le responsable qualité ont aussi besoin d'un **PIN** pour sig
 Pour un lot absent du planning, utilisez **Contrôle non planifié**.
 
 ![Planning des contrôles](images/01-planning.png)
+
+| Statut de la tâche | Sens |
+|---|---|
+| À faire | Pas commencée, attribuée à personne. |
+| Attribuée | Pas commencée, attribuée à un contrôleur. |
+| En cours | Le contrôle a commencé. Appuyez sur **Reprendre**. |
+| En retard | L'échéance est passée et le contrôle n'a pas commencé. |
+| Terminée | Le contrôle est signé. Appuyez sur **Voir** pour le consulter. |
 
 Si le lot ne peut pas être contrôlé, l'écran dit pourquoi :
 
@@ -67,7 +102,11 @@ Si le lot ne peut pas être contrôlé, l'écran dit pourquoi :
 
 ### Lire l'échantillon
 
-Le serveur calcule le nombre d'unités à contrôler, Ac et Re. Vous n'avez rien à calculer. Prélevez les unités dans tout le lot, puis appuyez sur **Commencer l'unité 01**. L'identification des unités par numéro de série est facultative.
+Le serveur calcule le nombre d'unités à contrôler, Ac et Re. Vous n'avez rien à calculer.
+
+Sur l'image : un lot de 300 unités et un échantillon de 50. Le lot est accepté avec 1 unité non conforme au plus (Ac = 1) et rejeté à partir de 2 (Re = 2).
+
+Prélevez les unités dans tout le lot, puis appuyez sur **Commencer l'unité 01**. L'identification des unités par numéro de série est facultative.
 
 ![Plan d'échantillonnage](images/02-echantillon.png)
 
@@ -139,7 +178,7 @@ Il y a deux points de départ :
 | Majeur | Risque de défaillance ou d'usage dégradé | Pas de blocage automatique |
 | Mineur | Aspect, ou dans la tolérance du client | Pas de blocage automatique |
 
-**Attention.** Une déclaration soumise ne peut plus être corrigée par son auteur. En cas d'erreur, prévenez le responsable qualité. Des photos peuvent être ajoutées plus tard, mais jamais retirées.
+**Attention.** Une déclaration soumise ne peut plus être corrigée par son auteur. En cas d'erreur, prévenez le responsable qualité. Des photos peuvent être ajoutées plus tard : ouvrez le défaut, puis **Preuves**, puis **Ajouter des photos**. Aucune photo envoyée ne peut être retirée.
 
 | Message ou problème | Que faire |
 |---|---|
@@ -176,9 +215,47 @@ Si vous passez un défaut à « Critique », son lot est bloqué aussitôt. Un d
 
 ![Libération du lot](images/09-liberation.png)
 
-La libération est enregistrée avec votre nom et reste dans l'historique du lot. Un lot libéré après un rejet peut être contrôlé à nouveau.
+Le bouton de libération est grisé pour les autres rôles. La libération est enregistrée avec votre nom et reste dans l'historique du lot. Un lot libéré après un rejet peut être contrôlé à nouveau.
 
 ## 6. Consulter
+
+### Trouver un défaut
+
+1. Ouvrez **Défauts / RNC**.
+2. Cherchez par référence, code, lot ou titre, ou utilisez les filtres : gravité, statut, catégorie, ligne, équipe et période.
+3. Appuyez sur la ligne pour un aperçu, puis sur **Ouvrir la fiche du défaut**.
+
+![Boîte des défauts](images/12-defauts.png)
+
+| Statut du défaut | Sens |
+|---|---|
+| Nouveau | Déclaré, en attente de tri. |
+| Classé | Confirmé par le responsable qualité, avec sa catégorie et sa gravité. |
+| Rejeté | Écarté par le responsable qualité, avec un motif. |
+
+La liste des statuts propose aussi « En cours », « Clôturé » et d'autres. Ils ne sont pas encore utilisés.
+
+### Statut d'un lot
+
+Ouvrez **Traçabilité des lots**. La page montre les lots bloqués. Pour un autre lot, saisissez son code puis appuyez sur **Ouvrir**.
+
+| Statut du lot | Sens |
+|---|---|
+| En production | Sa production n'est pas terminée. |
+| En attente de contrôle | Prêt à être contrôlé, ou en attente de l'étape suivante. |
+| En contrôle | Contrôle commencé, pas encore signé. |
+| Accepté | Accepté à toutes les étapes de contrôle prévues. |
+| Bloqué | Ne le déplacez pas et ne l'utilisez pas. |
+| Libéré | Libéré par le responsable qualité après un blocage. |
+| Clôturé | Ne peut plus être contrôlé. |
+
+Pour un lot bloqué, la **Fiche de blocage** donne l'origine, le motif, la quantité et l'heure. Après la libération, la page montre qui l'a faite, pourquoi et quand. Elle montre aussi les contrôles et les défauts liés.
+
+### Revoir un contrôle
+
+Dans le planning, appuyez sur **Voir**. Le plan, l'échantillon, la décision et la signature sont dans **Vue d'ensemble**, toutes les valeurs dans **Résultats**, et les opérations dans **Historique d'audit**.
+
+### Droits
 
 | Rôle | Accès aujourd'hui |
 |---|---|
@@ -188,6 +265,21 @@ La libération est enregistrée avec votre nom et reste dans l'historique du lot
 
 Le responsable qualité et le chef de production peuvent aussi exporter les défauts avec **Exporter en CSV**.
 
+Si l'écran indique « Non disponible pour votre rôle », votre rôle ne permet pas d'ouvrir la page. En cas d'erreur, voyez l'administrateur.
+
 ## Pas encore disponible
 
-Ces fonctions apparaissent parfois à l'écran, grisées ou marquées « Version ultérieure » : ouverture d'un RNC et décision sur le lot, CAPA et « Mes actions », notifications, rapports PDF et Excel, création des plans de contrôle dans l'application, travail hors ligne. Ce guide sera complété quand elles fonctionneront.
+Certaines de ces fonctions apparaissent à l'écran, grisées ou marquées « Version ultérieure ».
+
+| Fonction | Aujourd'hui | Que faire |
+|---|---|---|
+| RNC et décision sur le lot | Aucun rapport ne peut être ouvert. | Prévenez le responsable qualité et suivez la procédure de votre usine. |
+| CAPA et « Mes actions » | Pages non disponibles. | Suivez les actions avec la méthode actuelle de votre usine. |
+| Notifications | Crucible n'envoie aucune notification. | Prévenez vous-même la personne concernée. |
+| Rapports PDF et Excel | Boutons grisés. | Seule la liste des défauts s'exporte, en CSV. |
+| Travail hors ligne | Rien n'est enregistré sans réseau. | Attendez le retour du réseau, puis vérifiez la dernière valeur. |
+| Plans de contrôle dans l'application | Page non disponible. Les plans sont préparés dans l'administration technique. | Voyez le responsable qualité. |
+| Recherche d'un lot par OF ou numéro de série | Non disponible dans **Traçabilité des lots**. | Utilisez le code du lot. |
+| Langue enregistrée dans le compte | Gardée dans le navigateur seulement. | Choisissez la langue sur chaque appareil. |
+
+Ce guide sera complété quand ces fonctions existeront.
