@@ -7,11 +7,11 @@ Requirements stay in the specification (§ 5.2, § 5.3 UC2, § 6.2 F7) and in `C
 
 | Mark | Meaning |
 |---|---|
-| **S** | Required by the specification or planned in `docs/architecture/data-model.md`. Not built. |
+| **S** | Required by the specification or planned in `docs/architecture/data-model.md`. Not in the backend. |
 | **R** | Already works in Crucible for another feature and can be reused. |
 | **C** | Needs an answer in the backend contract (see [Contract questions](#contract-questions)). |
 
-Today nothing of F7 exists in the backend: no table, no endpoint and no `capa.*` permission. `/capa/*` and `/my-actions` show the "later release" page. The only live trace is `GET /metrics/capa-status`, which answers `NO_DATA`.
+**Status on 28 December 2026:** the four screens are written in `frontend/src/features/capa`, but they are not connected. Nothing of F7 exists in the backend: no table, no endpoint and no `capa.*` permission. `/capa/*` and `/my-actions` still show the "later release" page. The proposed endpoints, the choices made for now and the open decisions are in [F7_api_requirements.md](F7_api_requirements.md). The only live trace is `GET /metrics/capa-status`, which answers `NO_DATA`.
 
 ## Workflow
 
@@ -91,7 +91,7 @@ After saving, go to the CAPA record. If the connection fails, say that nothing w
 
 ### 3. CAPA record
 
-One page with the 8D headings in this order. On a phone the sections are stacked and closed sections show a one-line summary.
+One page with the 8D headings in this order. On a phone the sections are stacked and all open; folding them is not built.
 
 ```text
 CAPA-2026-0001   [statut]                      Prochaine action: …
@@ -145,7 +145,7 @@ The button is available to a quality manager when the server allows it. Otherwis
 | Server answer | Screen |
 |---|---|
 | 422 `pin_invalid` | "PIN incorrect" and the attempts left |
-| 423 `pin_locked` | Locked until the given time |
+| 423 `pin_locked` | "Signature locked", with the text of the existing dialog. It does not show the time |
 | `pin_not_set` | Ask an administrator to set the PIN |
 | 409 `version_conflict` | "Changed in the meantime", reload |
 
@@ -157,7 +157,7 @@ For the action owner this is the main page. It lists only actions assigned to th
 
 ## Statuses
 
-`data-model.md` plans a status on `Capa` and `CapaAction` but does not name the values. The screens need to tell these situations apart; the identifiers are for the contract to fix, so none were added to the language files.
+`data-model.md` plans a status on `Capa` and `CapaAction` but does not name the values. The screens need to tell these situations apart; the identifiers are for the contract to fix. The labels below are in the language files under proposed codes.
 
 | Situation | Proposed French | Proposed Arabic | Proposed English |
 |---|---|---|---|
