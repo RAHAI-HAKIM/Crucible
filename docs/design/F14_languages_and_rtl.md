@@ -1,6 +1,6 @@
 # F14 · Languages and right-to-left layout: status
 
-Status on 27 December 2026. The requirement is in the [specification](../specification/Crucible_Specification_v1.2.md) (F14, NF7). This page records the agreed words, what works, and what is still open.
+Status on 28 December 2026. The latest changes and test results are in the [T13 report](T13_localization_completion.md). The requirement is in the [specification](../specification/Crucible_Specification_v1.2.md) (F14, NF7). This page records the agreed words, what works, and what is still open.
 
 ## Agreed words
 
@@ -47,32 +47,25 @@ Rules for new texts:
 | What does the application use? | The browser only (`crucible.locale` in local storage). |
 | After sign-out and sign-in | Kept, on the same browser. It is shared by everyone who uses that browser. |
 | On another device | Not kept. |
-| Sign-in and password pages | Follow the language of the browser, not the choice made in Crucible. |
+| Sign-in and password pages | Since T13, follow the last language used in Crucible on this browser. |
+| Several open tabs | Since T13, all tabs follow a change at once. |
 
-Specification F14 asks for a switch per user, so this part is **blocked by the backend**. The switch itself works and is unchanged.
+Specification F14 asks for a switch per user, so this part is **blocked by the backend**. The account menu says that the choice is kept in this browser only.
 
 Needed from the accounts owner:
 
 1. Return `language` in `GET /api/v1/auth/me`.
 2. Provide an authenticated way for users to change their own language, limited to `fr`, `ar` and `en`. Its path and its audit rule are the owner's decision.
 
-Then, in the frontend: add the field to the session type, apply it in `I18nProvider` once the session is loaded, save it when the user switches, and keep local storage only as the value used before sign-in.
+Then, in the frontend: add the field to the session type, apply it in `I18nProvider` once the session is loaded, save it when the user switches, and keep local storage only as the value used before sign-in. The proposed request and response are in the [T13 report](T13_localization_completion.md#4-api-contracts).
 
 ## Layout checks
 
 The F2 import page, the F3, F4, F5 and F9 pages, and the lot pages were opened in the three languages at 375, 820 and 1280 px. Direction, arrows, tables, dialogs, forms, codes and numbers were checked. Pagination and "next" arrows point the right way in Arabic, and codes and measurements stay left to right.
 
-Open points in shared or F4 to F6 files (frontend lead). They exist in all three languages unless noted:
+Corrected by T13: search fields hidden on phones, the lot page that scrolled sideways, the narrow Ac and Re boxes, cut schedule tags, the cut measured value, and cut codes in the fact strip.
 
-| Where | Problem |
-|---|---|
-| Lot page, phone | The hold record keeps four columns and the page scrolls sideways (up to 33 px) |
-| Sampling page, phone | The Ac and Re boxes are too narrow for their text |
-| Schedule, phone | Status tags are cut and run into the task number |
-| Execution, tablet | A long measured value is cut in its field |
-| Fact strip, phone and tablet | Long values are cut. In Arabic the **start** of a code is hidden, which is worse than hiding the end |
-| Schedule, tablet | The status column needs sideways scrolling inside the table |
-| Several open tabs | A language change in one tab reaches the others only after a reload |
+Still open (frontend lead): on a tablet, the status column of the schedule needs sideways scrolling inside the table, in all three languages.
 
 ## Texts written by the server
 

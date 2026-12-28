@@ -35,7 +35,7 @@ Après 5 mots de passe incorrects, le compte est verrouillé 15 minutes. Un admi
 
 Le contrôleur et le responsable qualité ont aussi besoin d'un **PIN** pour signer. L'administrateur le met en place. Ne le communiquez à personne : il vaut votre signature.
 
-**Choisir la langue.** Ouvrez le menu de votre compte (vos initiales, en haut de l'écran), puis choisissez la langue sur la ligne **Langue**. Le choix est gardé dans ce navigateur : refaites-le sur un autre appareil. Sur un poste partagé, vérifiez la langue en arrivant. La page de connexion suit la langue du navigateur.
+**Choisir la langue.** Ouvrez le menu de votre compte (vos initiales, en haut de l'écran), puis choisissez la langue sur la ligne **Langue**. Le choix est gardé dans ce navigateur : refaites-le sur un autre appareil. Sur un poste partagé, vérifiez la langue en arrivant. La page de connexion reprend la dernière langue utilisée dans Crucible sur ce navigateur.
 
 **Gardez la connexion.** Les résultats, les défauts et la signature ne sont enregistrés qu'avec le réseau. Si Crucible indique « Hors ligne », attendez le retour du réseau, puis vérifiez votre dernière saisie.
 
