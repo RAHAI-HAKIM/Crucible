@@ -1200,7 +1200,7 @@ export const en = {
     exportFailed: 'The export failed. Check the connection and try again.',
     who: 'Only an administrator, a quality manager or an auditor can view the audit log.',
   },
-  /* F11, F12, F18: prepared from the specification; no screen uses them yet. See docs/design/F11_F12_F18_terminology.md */
+  /* F11, F12, F18: prepared from the specification; only the F18 settings screen (not connected yet) uses its group. See docs/design/F11_F12_F18_terminology.md */
   reports: {
     type: 'Report type',
     types: {

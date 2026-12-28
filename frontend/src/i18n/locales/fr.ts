@@ -1203,7 +1203,7 @@ export const fr: Shape<typeof en> = {
     exportFailed: 'L’export a échoué. Vérifiez la connexion et réessayez.',
     who: 'Seuls un administrateur, un responsable qualité ou un auditeur peuvent consulter le journal d’audit.',
   },
-  /* F11, F12, F18: prepared from the specification; no screen uses them yet. See docs/design/F11_F12_F18_terminology.md */
+  /* F11, F12, F18: prepared from the specification; only the F18 settings screen (not connected yet) uses its group. See docs/design/F11_F12_F18_terminology.md */
   reports: {
     type: 'Type de rapport',
     types: {
