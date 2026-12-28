@@ -61,9 +61,9 @@ Then, in the frontend: add the field to the session type, apply it in `I18nProvi
 
 ## Layout checks
 
-The F2 import page, the F3, F4, F5 and F9 pages, and the lot pages were opened in the three languages at 375, 820 and 1280 px. Direction, arrows, tables, dialogs, forms, codes and numbers were checked. Pagination and "next" arrows point the right way in Arabic, and codes and measurements stay left to right.
+The F2 import page, the F3, F4, F5 and F9 pages, and the lot pages were opened in the three languages at 375, 820 and 1280 px. The F2 and F3 pages were opened through test-only routes: users cannot reach them yet. Direction, arrows, tables, dialogs, forms, codes and numbers were checked. Pagination and "next" arrows point the right way in Arabic, and codes and measurements stay left to right.
 
-Corrected by T13: search fields hidden on phones, the lot page that scrolled sideways, the narrow Ac and Re boxes, cut schedule tags, the cut measured value, and cut codes in the fact strip.
+Corrected by T13: search fields hidden inside pages on phones (the global search in the top bar stays hidden there), the lot page that scrolled sideways, the narrow Ac and Re boxes, cut schedule tags, the cut measured value, and cut codes in the fact strip.
 
 Still open (frontend lead): on a tablet, the status column of the schedule needs sideways scrolling inside the table, in all three languages.
 
