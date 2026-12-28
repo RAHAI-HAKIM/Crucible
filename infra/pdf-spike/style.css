@@ -1,0 +1,69 @@
+/* DO-2 PDF spike. Fonts are local files only (PRIV-04); colours are the light-theme design tokens;
+   layout uses logical properties so one stylesheet serves Arabic (rtl) and French (ltr). */
+
+@font-face { font-family: "IBM Plex Sans Arabic"; font-weight: 400; src: url(fonts/IBMPlexSansArabic-Regular.woff) format("woff"); }
+@font-face { font-family: "IBM Plex Sans Arabic"; font-weight: 700; src: url(fonts/IBMPlexSansArabic-Bold.woff) format("woff"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; src: url(fonts/IBMPlexSans-Regular.woff) format("woff"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 700; src: url(fonts/IBMPlexSans-Bold.woff) format("woff"); }
+
+:root {
+  --ink: #1D1F22; --ink2: #464B51; --muted: #6A7077;
+  --line: #DDD8CE; --line2: #C7C1B5;
+  --brand: #2D639E; --brand-soft: #DCE6F2;
+  --bad: #8B1725; --sunk: #E9E5DD;
+}
+
+/* Same order as the UI tokens --f-ui and --f-ar. No generic family: a glyph missing from both fonts
+   would show up in the font list of the PDF instead of being hidden by a system font. */
+html[lang="fr"] { font-family: "IBM Plex Sans", "IBM Plex Sans Arabic"; }
+html[lang="ar"] { font-family: "IBM Plex Sans Arabic", "IBM Plex Sans"; }
+
+@page {
+  size: A4;
+  margin-block: 14mm 16mm;
+  margin-inline: 15mm;
+  @bottom-center { font-size: 7.5pt; color: var(--muted); }
+}
+
+body { margin: 0; color: var(--ink); font-size: 9pt; line-height: 1.45; }
+h1, h2, p, ol { margin-block: 0; }
+
+.head { display: flex; align-items: baseline; gap: 4mm; padding-block-end: 2.5mm; border-block-end: 0.6mm solid var(--ink); }
+.brand { font-weight: 700; letter-spacing: 0.08em; color: var(--brand); }
+.head h1 { flex: 1; font-size: 15pt; line-height: 1.2; }
+.ref { font-weight: 700; font-size: 11pt; }
+
+.notice { margin-block: 3mm; padding-block: 1.5mm; padding-inline: 3mm; background: var(--brand-soft);
+  border-inline-start: 1.2mm solid var(--brand); font-size: 8pt; }
+
+section { margin-block-start: 3.5mm; }
+h2 { font-size: 10pt; padding-block-end: 0.8mm; margin-block-end: 1.5mm; border-block-end: 0.3mm solid var(--line2); color: var(--ink2); }
+
+table { inline-size: 100%; border-collapse: collapse; }
+th, td { text-align: start; vertical-align: top; padding-block: 1.2mm; padding-inline: 2mm; }
+.num { text-align: end; }
+
+.facts th { inline-size: 20%; color: var(--muted); font-weight: 400; }
+.facts td { inline-size: 30%; font-weight: 700; }
+.facts tr + tr th, .facts tr + tr td { border-block-start: 0.2mm solid var(--line); }
+
+.grid thead th { background: var(--sunk); font-size: 8pt; }
+.grid td, .grid tfoot th { border-block-end: 0.2mm solid var(--line); }
+.grid tfoot th, .grid tfoot td { font-weight: 700; }
+.grid .code { white-space: nowrap; }
+/* Severity is a word, never a colour alone; the critical row also gets a side bar. */
+.grid tr.critical td:first-child { border-inline-start: 1mm solid var(--bad); }
+.grid tr.critical .severity { font-weight: 700; color: var(--bad); }
+
+ol { padding-inline-start: 5mm; }
+li + li { margin-block-start: 0.8mm; }
+
+.decision { font-weight: 700; font-size: 10.5pt; margin-block-end: 1mm; }
+
+.checks th { inline-size: 30%; color: var(--muted); font-weight: 400; }
+.checks tr + tr th, .checks tr + tr td { border-block-start: 0.2mm solid var(--line); }
+
+.signatures th { inline-size: 22%; color: var(--muted); font-weight: 400; }
+.signatures td.role { inline-size: 26%; font-weight: 700; }
+.signatures td.date { inline-size: 22%; }
+.signatures td.line { border-block-end: 0.3mm solid var(--ink2); }

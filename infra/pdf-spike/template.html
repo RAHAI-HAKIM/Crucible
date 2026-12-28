@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="$lang" dir="$dir">
+<head>
+  <meta charset="utf-8">
+  <title>$title — $reference</title>
+  <meta name="generator" content="Crucible PDF spike (DO-2)">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    @page { @bottom-center { content: "$footer  ·  $page " counter(page) " $of " counter(pages); } }
+  </style>
+</head>
+<body>
+  <header class="head">
+    <p class="brand">Crucible</p>
+    <h1>$title</h1>
+    <p class="ref"><bdi>$reference</bdi></p>
+  </header>
+
+  <p class="notice">$notice</p>
+
+  <table class="facts">
+    <tbody>
+$facts
+    </tbody>
+  </table>
+
+  <section>
+    <h2>$description_title</h2>
+    <p>$description</p>
+  </section>
+
+  <section>
+    <h2>$defects_title</h2>
+    <table class="grid">
+      <thead><tr>$defects_head</tr></thead>
+      <tbody>
+$defects
+      </tbody>
+      <tfoot><tr><th colspan="4">$total_label</th><td class="num">$total</td></tr></tfoot>
+    </table>
+  </section>
+
+  <section>
+    <h2>$containment_title</h2>
+    <ol>
+$containment
+    </ol>
+  </section>
+
+  <section>
+    <h2>$disposition_title</h2>
+    <p class="decision">$disposition</p>
+    <p>$justification</p>
+  </section>
+
+  <section>
+    <h2>$checks_title</h2>
+    <table class="checks">
+      <tbody>
+$checks
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>$signatures_title</h2>
+    <table class="signatures">
+      <tbody>
+$signatures
+      </tbody>
+    </table>
+  </section>
+</body>
+</html>

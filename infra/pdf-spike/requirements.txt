@@ -1,0 +1,2 @@
+# DO-2 spike only. The backend adds its own pin when F11 starts (Sprint 3).
+weasyprint==70.0
