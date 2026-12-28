@@ -12,6 +12,7 @@ api_v1 = [
     path("", include("apps.attachments.urls")),
     path("", include("apps.defects.urls")),
     path("", include("apps.analytics.urls")),
+    path("", include("apps.masterdata.urls")),
 ]
 
 urlpatterns = [
