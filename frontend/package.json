@@ -6,6 +6,7 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b --pretty",
     "test:plans": "tsc -p tests/tsconfig.json && node tests/run.mjs inspection-plans",
+    "test:capa": "tsc -p tests/tsconfig.json && node tests/run.mjs capa",
     "preview": "vite preview",
     "dev:live": "vite --mode live",
     "build:preview": "vite build --mode preview-single && node scripts-inline.mjs"
