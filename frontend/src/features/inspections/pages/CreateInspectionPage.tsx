@@ -94,6 +94,7 @@ export function CreateInspectionPage() {
   return (
     <>
       <PageHeader
+        crumbsLabel={t('shell.breadcrumbs')}
         crumbs={[{ label: t('ui.p.nav_insp'), to: '/inspections' }, { label: t('ui.p.sub_newinsp') }]}
         code="F4.1"
         eyebrow={t('ui.p.i_eyebrow')}

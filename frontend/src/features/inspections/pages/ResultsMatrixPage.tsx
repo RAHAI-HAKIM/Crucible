@@ -37,6 +37,7 @@ export function ResultsMatrixPage() {
   return (
     <>
       <PageHeader
+        crumbsLabel={t('shell.breadcrumbs')}
         crumbs={[{ label: t('ui.p.nav_insp'), to: '/inspections' }, { label: i.id, to: editable ? `/inspections/${id}/execute` : `/inspections/${id}` }, { label: t('ui.f4.mx.t') }]}
         code="F4.4a"
         eyebrow={t('ui.p.i_eyebrow')}
