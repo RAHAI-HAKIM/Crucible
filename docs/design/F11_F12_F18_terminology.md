@@ -1,6 +1,6 @@
 # F11, F12 and F18 · Terminology and translation status
 
-Status on 27 December 2026. The requirements are in the [specification](../specification/Crucible_Specification_v1.2.md) (F11, F12, F18, NF3). The words shared by the whole application are in [F14 languages](F14_languages_and_rtl.md). This page only adds words for reports, lot traceability and backup.
+Status on 27 December 2026; F18 updated on 28 December. The requirements are in the [specification](../specification/Crucible_Specification_v1.2.md) (F11, F12, F18, NF3). The words shared by the whole application are in [F14 languages](F14_languages_and_rtl.md). This page only adds words for reports, lot traceability and backup.
 
 **Translations are ready. The features are not.** A prepared text does not mean that a function exists.
 
@@ -19,7 +19,7 @@ Status on 27 December 2026. The requirements are in the [specification](../speci
 | F12 | Search by work order, serial number or supplier lot | Not built. The data for work order and supplier lot is stored on the lot, and a serial number can be stored on an inspected unit, but no lot search uses them | `LotListView` only lists the lots of one work order for the inspection start page |
 | F18 | Settings (lockout, photos, dashboard threshold…) | Technical administration only, for administrators | `Setting` in `backend/apps/core` |
 | F18 | Users | Technical administration only | `backend/apps/accounts/admin.py` |
-| F18 | Backup, schedule, encryption, separate storage, restore, restore test | Not built. `infra/README.md` lists the planned scripts; the files do not exist | No script, job, table or page |
+| F18 | Backup, schedule, encryption, separate storage, restore, restore test | Not built. `infra/README.md` lists the planned scripts; the files do not exist. A [settings screen](F18_backup_requirements.md) is written but not reachable | No script, job, table or endpoint |
 | F18 | Data retention (default 5 years) | Not built: there is no such setting | `settings_registry.py` |
 
 ## Agreed words
@@ -102,7 +102,7 @@ No key was removed or renamed.
 
 ## Texts prepared for later screens
 
-55 keys per language, in three groups marked by a comment in the locale files. **No screen uses them.** They only cover what the specification or the [data model](../architecture/data-model.md) already states.
+55 keys per language, in three groups marked by a comment in the locale files. **No screen uses the first two groups.** The F18 settings screen uses `backup`, which now also holds that screen's own texts, and is not reachable yet. The prepared texts only cover what the specification or the [data model](../architecture/data-model.md) already states.
 
 | Group | For | Basis |
 |---|---|---|
@@ -112,7 +112,7 @@ No key was removed or renamed.
 
 Reuse the existing keys for the rest: `lots.kind`, `lots.history`, `lots.ncrNone`, `defects.detail.relatedInspections`, `capa.cols.ncrs`, `admin.fields.family`, `auditLog.*`.
 
-Not prepared, because nothing defines them: report status codes, a restore button, encryption or verification messages, backup file retention, and the monthly summary (after the project). The four `backup.status` names are words for the screen, **not** agreed server codes.
+Not prepared, because nothing defines them: report status codes, encryption or verification messages, backup file retention, and the monthly summary (after the project). The four `backup.status` names are words for the screen, **not** agreed server codes.
 
 ## Texts written by the server
 
@@ -143,5 +143,5 @@ Left unchanged. They belong to the backend owners of each area.
 1. **F11:** the PDF engine with an Arabic font, the report endpoints, and the choice about CSV headers. NCR, 8D and period reports also need F6 and F7.
 2. **F12:** a lot search in the API, and the NCR and CAPA links once F6 and F7 exist. The chain on the lot page shows ten defects at most; the list below it shows them all.
 3. **F12, layout:** at phone width, `crucible.css` line 868 hides `.search`, which also hides the lot code field. Only the "Open" button remains. The same rule hides the search field of the lists. The serial-number field on the sampling page uses the same style and was not checked. This is shared styling (frontend lead).
-4. **F18:** the backup and restore scripts, their schedule, the agreed run states and a restore test. After that, the page for administrators.
+4. **F18:** the backup and restore scripts, their schedule, the agreed run states and a restore test, then the [API that the settings screen waits for](F18_backup_requirements.md).
 5. When a screen starts to use a prepared text, check it again on that screen in the three languages and delete the ones that are not needed.
