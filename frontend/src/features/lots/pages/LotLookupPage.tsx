@@ -20,7 +20,7 @@ export function LotLookupPage() {
   };
   return (
     <>
-      <PageHeader crumbs={[{ label: t('ui.p.nav_lots') }]} code="F4.5" eyebrow={t('ui.p.nav_lots')} title={`${t('lots.lookupTitle')} ${t('lots.lookupTitle2')}`} meta={<MockDataPill />} />
+      <PageHeader crumbsLabel={t('shell.breadcrumbs')} crumbs={[{ label: t('ui.p.nav_lots') }]} code="F4.5" eyebrow={t('ui.p.nav_lots')} title={`${t('lots.lookupTitle')} ${t('lots.lookupTitle2')}`} meta={<MockDataPill />} />
       <form onSubmit={go} className="filters glass" style={{ maxWidth: 640 }}>
         <label className="search" style={{ flex: 1, maxWidth: 'none' }}>
           <span className="visually-hidden">{t('lots.lookupLabel')}</span>

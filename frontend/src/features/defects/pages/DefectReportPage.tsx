@@ -450,6 +450,7 @@ function ReportForm({ catalogue, context }: { catalogue: DefectCatalogue; contex
   return (
     <>
       <PageHeader
+        crumbsLabel={t('shell.breadcrumbs')}
         crumbs={[
           { label: t('ui.p.nav_def'), to: '/defects' },
           ...(context ? [{ label: context.inspectionId, to: `/inspections/${context.inspectionId}/execute` }] : []),
