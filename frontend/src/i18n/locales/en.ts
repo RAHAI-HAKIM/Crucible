@@ -2072,6 +2072,7 @@ export const en = {
       defects: "Defects",
       menu: "Menu",
     },
+    langNote: 'Kept in this browser only, not in your account',
     signOutNote: 'Signed in with your Crucible account',
   },
   /* ui:end */

@@ -865,7 +865,7 @@ table.tb{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
   .sb.mob .wordmark,.sb.mob .nav-l,.sb.mob .nav-g,.sb.mob .sub,.sb.mob .sb-site{display:revert}
   .sb.mob .nav{justify-content:flex-start;padding-inline:10px}
   .hd-menu{display:inline-grid}
-  .search,.sel-site,.hd .seg,.hd .hlp{display:none}
+  .hd .search,.sel-site,.hd .seg,.hd .hlp{display:none}
   .hd{gap:4px;padding-inline:10px}
   .pg{padding:16px 16px 140px}
   .ph{grid-template-columns:1fr}
@@ -2219,3 +2219,27 @@ html,body,#root{min-height:100%}
    the pager. It is placed from the bottom of the page content (.route), so that content gets room below it. */
 @container app (max-width:1100px){.route:has(> .fab){padding-bottom:168px}}
 @container app (max-width:760px){.route:has(> .fab){padding-bottom:218px}}
+
+/* ---------- F14 · small screens in both directions (T13) ---------- */
+/* record with two label/value pairs per row; one pair per row on phones */
+.kv.kv2{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)}
+.sampn{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center}
+/* Context values wrap instead of being cut: in right-to-left text the cut hides the start of an identifier. */
+@container app (max-width:1100px){
+  .ctxbar .ci b,.ctxbar .ci b .id{white-space:normal;overflow-wrap:anywhere}
+}
+@container app (max-width:1000px){
+  .ctxbar .ci{padding-inline:12px}
+  /* the verdict goes under the measured value, which then has room for all its digits */
+  .meas{grid-template-columns:minmax(0,1fr)}
+  .meas .verdict{width:auto;height:64px;flex-direction:row}
+}
+@container app (max-width:760px){
+  .kv.kv2,.sampn{grid-template-columns:minmax(0,1fr)}
+  .kv.kv2{gap:2px}
+  .kv.kv2 dd{margin-block-end:10px}
+  .mcard .top{flex-wrap:wrap}
+  .mcard .top .b{flex-shrink:0}
+  /* both sides: an identifier is left to right even inside an Arabic card */
+  .mcard b+small{margin-inline:8px}
+}
