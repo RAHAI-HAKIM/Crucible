@@ -250,6 +250,7 @@ export function AppShell() {
                       ))}
                     </div>
                   </div>
+                  <p className="help acct-n">{t('ui.langNote')}</p>
                   <div className="acct-r">
                     <span className="acct-l">{t('ui.nv.theme')}</span>
                     <div className="seg" role="group" aria-label={t('ui.nv.theme')}>

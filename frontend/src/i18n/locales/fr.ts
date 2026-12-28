@@ -2075,6 +2075,7 @@ export const fr: Shape<typeof en> = {
       defects: "Défauts",
       menu: "Menu",
     },
+    langNote: 'Gardée dans ce navigateur seulement, pas dans votre compte',
     signOutNote: 'Connecté avec votre compte Crucible',
   },
   /* ui:end */
