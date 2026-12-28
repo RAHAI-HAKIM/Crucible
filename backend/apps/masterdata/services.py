@@ -34,8 +34,9 @@ def _inactive(resource: Resource, obj, names) -> dict:
     return errors
 
 
-def _validate(resource: Resource, obj, errors: dict) -> None:
-    errors = dict(errors)
+def validate(obj, errors: dict | None = None, rename=lambda field: field) -> None:
+    """full_clean() plus `errors` found by the caller, raised together under the names `rename` gives."""
+    errors = dict(errors or {})
     try:
         obj.full_clean()
     except ValidationError as exc:
@@ -48,10 +49,14 @@ def _validate(resource: Resource, obj, errors: dict) -> None:
         else:
             errors.setdefault(NON_FIELD_ERRORS, []).append(err)
     if errors:
-        raise ValidationError({resource.api_name(field): errs for field, errs in errors.items()})
+        raise ValidationError({rename(field): errs for field, errs in errors.items()})
 
 
-def _save(resource: Resource, obj, **kwargs) -> None:
+def _validate(resource: Resource, obj, errors: dict) -> None:
+    validate(obj, errors, resource.api_name)
+
+
+def _save(resource: Resource | None, obj, **kwargs) -> None:
     try:
         with transaction.atomic():
             obj.save(**kwargs)
@@ -111,6 +116,33 @@ def update(resource: Resource, queryset, pk, *, actor, values: dict, expected_ve
             new_values={key: after[key] for key in changed},
         )
     return obj
+
+
+def create_work_order(*, actor, site, code, product, line, quantity, opened_at):
+    """Work orders are master data (F2) but have no edit screen in this contract: the CSV import creates them."""
+    from apps.lots.models import WorkOrder
+
+    with transaction.atomic():
+        order = WorkOrder(site=site, code=code, product=product, line=line, quantity=quantity, opened_at=opened_at)
+        validate(order)
+        if line.site_id != site.id:
+            raise ValidationError({"line": ValidationError("The line is in another site.", code="mismatch")})
+        _save(None, order)
+        record_audit(
+            actor=actor,
+            action="MASTERDATA_CREATED",
+            entity=order,
+            entity_ref=order.code,
+            site=site,
+            new_values={
+                "code": code,
+                "product": str(product.id),
+                "line": str(line.id),
+                "quantity": quantity,
+                "opened_at": opened_at,
+            },
+        )
+    return order
 
 
 def set_active(resource: Resource, queryset, pk, *, actor, active: bool, expected_version: int):
