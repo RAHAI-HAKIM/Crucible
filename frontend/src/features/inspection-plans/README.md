@@ -9,7 +9,8 @@
 Screens and fields are described in `docs/design/F3_plan_screens.md`.
 
 **The pages are not routed, and the F3 API does not exist.** `app/router.tsx` still shows `FutureFeature`. The pages were
-only run against a temporary API outside the repository.
+only run against a temporary API outside the repository. Tests with fixtures are in `frontend/tests/inspection-plans`
+(`npm run test:plans`).
 
 ## Rights
 
@@ -54,6 +55,8 @@ To confirm with the feature owner, beyond the paths:
   Assumed: 409 `active_plan_exists` with `planId` and `planCode`.
 - `create_version` allows several drafts of one plan. The page opens the existing draft or submitted version instead.
 - `author.id` is the session user's `id`. It decides whether a self-approval reason is asked.
+
+The exact requests, fields, rights and connection steps are in `docs/design/F3_api_requirements.md`.
 
 ## Known limits
 

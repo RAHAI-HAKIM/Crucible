@@ -51,7 +51,7 @@ export function CharacteristicsSection({ version, editOptions }: Characteristics
   return (
     <Section
       title={t('plans.chars.title')}
-      aside={editOptions && <Button size="sm" icon={<Icon name="plus" />} onClick={() => setForm({ options: editOptions })}>{t('plans.chars.add')}</Button>}
+      aside={editOptions && <Button size="sm" icon={<Icon name="plus" />} aria-label={t('plans.chars.add')} onClick={() => setForm({ options: editOptions })}>{t('plans.chars.addShort')}</Button>}
     >
       <div className="grid" style={{ gap: 12 }}>
         {reorder.isError && <PlanSaveError error={reorder.error} />}
