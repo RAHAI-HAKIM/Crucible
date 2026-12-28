@@ -50,6 +50,7 @@ export function SamplingPage() {
   return (
     <>
       <PageHeader
+        crumbsLabel={t('shell.breadcrumbs')}
         crumbs={[{ label: t('ui.p.nav_insp'), to: '/inspections' }, { label: i.id, to: can('inspection.execute') ? `/inspections/${id}/execute` : `/inspections/${id}` }, { label: t('ui.p.s_t') }]}
         code="F4.2"
         eyebrow={`${t('ui.p.i_eyebrow')} · ${sp.standard}`}

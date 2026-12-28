@@ -42,6 +42,7 @@ export function InspectionDetailPage() {
   return (
     <>
       <PageHeader
+        crumbsLabel={t('shell.breadcrumbs')}
         crumbs={[{ label: t('ui.p.nav_insp'), to: '/inspections' }, { label: t('ui.f4.dt.hist'), to: '/inspections' }, { label: i.id }]}
         code="F4.7"
         eyebrow={t('ui.f4.dt.rec')}
@@ -101,7 +102,7 @@ export function InspectionDetailPage() {
             <Section flush no="03" title={t('ui.f4.dt.out')}>
               <dl className="kv">
                 <dt>{t('ui.f4.dn.ui')}</dt><dd className="num">{i.progress.unitsComplete} / {i.progress.unitsTotal}</dd>
-                <dt>{t('ui.f4.dt.ncf')}</dt><dd>{i.progress.failedUnits} {t('ui.f4.dt.units')} · {failedChars} {t('ui.f4.dt.chars')}</dd>
+                <dt>{t('ui.f4.dt.ncf')}</dt><dd>{t('ui.f4.dt.ncCount', { u: i.progress.failedUnits, c: failedChars })}</dd>
                 <dt>{t('ui.f4.dn.dec')}</dt><dd><OutcomeTag outcome={i.outcome} /></dd>
                 <dt>{t('ui.p.col_inspector')}</dt><dd>{i.inspector.name}</dd>
                 <dt>{t('inspections.complete.signature')}</dt><dd>{i.signature ? `${i.signature.by.name} · ${f.dateTimeFull(i.signature.at)}` : t('inspections.complete.notSigned')}</dd>

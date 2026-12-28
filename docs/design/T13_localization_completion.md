@@ -85,7 +85,7 @@ The changes are in `crucible.css`, `LotHoldPage.tsx` and `SamplingFigures.tsx`. 
 |---|---|
 | Language saved in the account (section 4) | Backend lead, then frontend |
 | On a shared browser, the next user finds the previous user's language | Solved by the item above |
-| Schedule on a tablet: the status column needs sideways scrolling in the table | Frontend lead |
+| Schedule on a tablet: the status column needed sideways scrolling in the table | Done, see [F14 languages](F14_languages_and_rtl.md#layout-checks) |
 | French and Arabic wording written by the server | Backend and data owners, listed in [F14 languages](F14_languages_and_rtl.md#texts-written-by-the-server) |
 | F2 and F3 pages have no route in the application yet, so users cannot open them | Frontend lead |
 | Guide images 02 to 05 showed the previous layout | Done in [T15](T15_arabic_guide_completion.md) |

@@ -44,7 +44,7 @@ function CreatedReceipt({ reference }: { reference: string }) {
 
   return (
     <div className="grid" style={{ gap: 16 }}>
-      <PageHeader crumbs={[{ label: t('ui.p.nav_def'), to: '/defects' }, { label: t('defects.submitted.title') }]} code="F5.2" eyebrow={t('defects.eyebrow')} title={t('defects.submitted.title')} meta={<MockDataPill />} />
+      <PageHeader crumbsLabel={t('shell.breadcrumbs')} crumbs={[{ label: t('ui.p.nav_def'), to: '/defects' }, { label: t('defects.submitted.title') }]} code="F5.2" eyebrow={t('defects.eyebrow')} title={t('defects.submitted.title')} meta={<MockDataPill />} />
       <div className="confirm" role="status">
         <div className="cf-l">
           <svg className="check-anim" viewBox="0 0 56 56" aria-hidden><circle cx="28" cy="28" r="26" /><path d="m17 29 7 7 15-16" /></svg>
@@ -101,7 +101,7 @@ function QueuedReceipt({ id }: { id: string }) {
 
   return (
     <div className="grid" style={{ gap: 16 }}>
-      <PageHeader crumbs={[{ label: t('ui.p.nav_def'), to: '/defects' }, { label: t('defects.submitted.title') }]} code="F5.2" eyebrow={t('defects.eyebrow')} title={synced ? t('defects.submitted.title') : t('defects.submitted.queuedTitle')} />
+      <PageHeader crumbsLabel={t('shell.breadcrumbs')} crumbs={[{ label: t('ui.p.nav_def'), to: '/defects' }, { label: t('defects.submitted.title') }]} code="F5.2" eyebrow={t('defects.eyebrow')} title={synced ? t('defects.submitted.title') : t('defects.submitted.queuedTitle')} />
       <div className="confirm" role="status" aria-live="polite">
         <div className="cf-l">
           <span style={{ display: 'inline-grid', placeItems: 'center', width: 56, height: 56, border: '2px solid var(--warn-fill)', borderRadius: '50%', color: 'var(--warn)' }}><Icon name={synced ? 'checkc' : 'cloud'} /></span>

@@ -51,6 +51,7 @@ export function LotHoldPage() {
   return (
     <>
       <PageHeader
+        crumbsLabel={t('shell.breadcrumbs')}
         crumbs={[{ label: t('ui.p.nav_lots'), to: '/lots' }, { label: L.code }]}
         code="F4.5"
         eyebrow={t('ui.p.nav_lots')}

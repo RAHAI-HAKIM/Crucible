@@ -67,7 +67,7 @@
 
 /* ---- zone map ------------------------------------------------------------- */
 .zoneMap { border: var(--rule-strong) solid var(--c-rule); background: var(--c-surface); padding: var(--sp-4); display: grid; gap: var(--sp-3); }
-.shaft { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; direction: ltr; }
+.shaft { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); gap: 0; direction: ltr; }
 .zone {
   min-block-size: var(--touch); display: grid; place-items: center; padding: 6px 4px;
   border: var(--rule-strong) solid var(--c-rule); border-inline-start-width: 0; background: var(--c-surface-2);
@@ -79,6 +79,8 @@
 .zone[aria-checked='true'] { background: var(--c-ink); color: var(--c-bg); }
 .zone[aria-checked='true']::after { content: '●'; display: block; font-size: 10px; color: var(--c-brand); }
 .zone:focus-visible { outline: var(--focus-ring); outline-offset: 2px; position: relative; z-index: 1; }
+/* tablets: rows of five, so long zone names stay whole */
+@media (min-width: 641px) and (max-width: 900px) { .shaft { grid-auto-flow: row; grid-template-columns: repeat(5, minmax(0, 1fr)); } .zone, .zone:nth-child(odd) { block-size: auto; align-self: stretch; } .zone:nth-child(5n + 1) { border-inline-start-width: var(--rule-strong); } .zone:nth-child(n + 6) { border-block-start-width: 0; } }
 @media (max-width: 640px) { .shaft { grid-auto-flow: row; grid-auto-columns: auto; } .zone, .zone:first-child { border-inline-start-width: var(--rule-strong); border-block-start-width: 0; block-size: auto; } .zone:first-child { border-block-start-width: var(--rule-strong); } }
 
 /* ---- photos --------------------------------------------------------------- */
