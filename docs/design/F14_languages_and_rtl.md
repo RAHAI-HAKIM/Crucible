@@ -93,8 +93,8 @@ The Arabic was checked for consistency and layout only. **No native speaker has 
 | وصفية، متغيّرة (attribute, variable) | Clear for an inspector? |
 | مردود المرور الأول (first-pass yield) | Usual expression? |
 | الإجراءات التصحيحية (CAPA in the menu) | Short form leaves out "preventive" |
-| The whole [Arabic guide](../user-guide/ar.md) | Tone, grammar, and words used on the shop floor |
+| The whole [Arabic guide](../user-guide/ar.md) | Tone, grammar, and words used on the shop floor. Sentences to read first: [T15 report](T15_arabic_guide_completion.md#9-native-arabic-review) |
 
 ## User guides
 
-[French](../user-guide/fr.md) and [Arabic](../user-guide/ar.md) guides cover the same six parts: sign-in, inspection, defect report, triage, lot release and consultation. The images show the real screens with demo data. They leave out F2 and F3, which are not reachable in the application yet, and everything listed under "not available yet" at the end of each guide.
+[French](../user-guide/fr.md) and [Arabic](../user-guide/ar.md) guides cover the same six parts: sign-in and navigation, inspection, defect report, triage, lot release and consultation. Their last update, their images and their checks are in the [T15 report](T15_arabic_guide_completion.md). The images show the real screens with demo data. They leave out F2 and F3, which are not reachable in the application yet, and everything listed under "not available yet" at the end of each guide.
