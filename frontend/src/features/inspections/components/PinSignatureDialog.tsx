@@ -12,13 +12,17 @@ export interface PinSignatureDialogProps {
   onClose: () => void;
   user: SessionUser;
   recommendation: RecommendationStatus;
+  /** replaces the inspection's title when another record is signed (F7) */
+  title?: string;
+  /** what the signature will do, shown above the keypad */
+  notice?: string;
   pending: boolean;
   error: unknown;
   onSign: (pin: string) => void;
 }
 
 /** Badge + PIN confirmation of the system recommendation (blueprint §5.2 step 12). */
-export function PinSignatureDialog({ open, onClose, user, recommendation, pending, error, onSign }: PinSignatureDialogProps) {
+export function PinSignatureDialog({ open, onClose, user, recommendation, title, notice, pending, error, onSign }: PinSignatureDialogProps) {
   const { t } = useI18n();
   const [pin, setPin] = useState('');
   useEffect(() => {
@@ -53,7 +57,7 @@ export function PinSignatureDialog({ open, onClose, user, recommendation, pendin
       busy={pending}
       tone={reject ? 'bad' : 'ok'}
       icon={<Icon name="key" size={20} />}
-      title={reject ? t('inspections.pin.titleReject') : t('inspections.pin.titleAccept')}
+      title={title ?? (reject ? t('inspections.pin.titleReject') : t('inspections.pin.titleAccept'))}
       description={t('inspections.pin.description', { name: user.name, id: user.workId })}
       closeLabel={t('common.actions.close')}
       footer={
@@ -62,6 +66,7 @@ export function PinSignatureDialog({ open, onClose, user, recommendation, pendin
         </Button>
       }
     >
+      {notice && <p style={{ margin: 0 }}>{notice}</p>}
       <div>
         <div className={`pinrow${error && !locked ? ' err' : ''}`} aria-label={t('inspections.pin.entered', { n: pin.length, total: PIN_LENGTH })} role="status">
           {Array.from({ length: PIN_LENGTH }, (_, i) => (
