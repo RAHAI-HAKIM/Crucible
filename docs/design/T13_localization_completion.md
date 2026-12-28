@@ -70,7 +70,7 @@ Add `language` to `SessionUser`, apply it when the session loads, and save it on
 
 | Page | Before | Now |
 |---|---|---|
-| Lists, lots and sampling, phone | Search, lot code and serial number fields were hidden | Shown. Only the search in the page header stays hidden |
+| Schedule, defect list, lots and sampling, phone | The fields **inside these pages** were hidden: list search, lot code, serial number | Shown. The global search in the **top bar** is a different field: it was and stays hidden on phones |
 | Lot page, phone | Scrolled sideways (33 px in French) | Label above value, no scrolling |
 | Sampling, phone | Ac and Re texts cut | One column |
 | Inspection pages, phone and tablet | Codes cut; in Arabic the start was hidden | Codes wrap onto a second line |
@@ -87,7 +87,7 @@ The changes are in `crucible.css`, `LotHoldPage.tsx` and `SamplingFigures.tsx`. 
 | On a shared browser, the next user finds the previous user's language | Solved by the item above |
 | Schedule on a tablet: the status column needs sideways scrolling in the table | Frontend lead |
 | French and Arabic wording written by the server | Backend and data owners, listed in [F14 languages](F14_languages_and_rtl.md#texts-written-by-the-server) |
-| F2 and F3 pages have no route in the application yet | Frontend lead |
+| F2 and F3 pages have no route in the application yet, so users cannot open them | Frontend lead |
 | Guide images 02 to 05 showed the previous layout | Done in [T15](T15_arabic_guide_completion.md) |
 
 ## 8. Native Arabic review
@@ -104,7 +104,7 @@ Real local application and backend with demo data, in Chrome, at 375, 820 and 12
 | 29 page addresses in 3 languages and 3 widths: language, direction, no sideways page scroll, no raw key or placeholder, no text from the wrong language | 1044 of 1044 |
 | Account menu, navigation panel and lot release dialog, 3 languages, 3 widths | 54 of 54 |
 | Pages affected by the last style change, repeated | 180 of 180 |
-| F3 plan pages and F2 list and import pages through a test-only route, with a **simulated** plans API | No page-level scroll, wrong direction or raw key |
+| F3 plan pages and F2 list and import pages through a **test-only route**, with a **simulated** plans API. Users cannot open these pages: in the application, their addresses show the "later version" page | No page-level scroll, wrong direction or raw key |
 | Contract tests and sign-in tests of the backend | Pass |
 | Type check and production build | Pass |
 
@@ -119,5 +119,5 @@ In the first runs, two pages failed because the script waited for a heading they
 | Same user on another device or in a clean browser | **Blocked.** Opens in French, not in the user's choice |
 | Another user's preference is not reused on the same browser | **Blocked.** The next user finds the previous language |
 | Saving fails, and the user is told | **Blocked.** There is no save request |
-| F2 and F3 in the real navigation | No route yet |
+| F2 and F3 in the real navigation | No route yet: `inspection-plans/*` and `admin/*` lead to the "later version" page |
 | Safari, Firefox and real phones | Not tested |
