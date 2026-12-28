@@ -1203,7 +1203,7 @@ export const ar: Shape<typeof en> = {
     exportFailed: 'فشل التصدير. تحقق من الاتصال وحاول مجددًا.',
     who: 'يستطيع مسؤول النظام أو مدير الجودة أو المدقق فقط الاطلاع على سجل التدقيق.',
   },
-  /* F11, F12, F18: prepared from the specification; no screen uses them yet. See docs/design/F11_F12_F18_terminology.md */
+  /* F11, F12, F18: prepared from the specification; only the F18 settings screen (not connected yet) uses its group. See docs/design/F11_F12_F18_terminology.md */
   reports: {
     type: 'نوع التقرير',
     types: {
