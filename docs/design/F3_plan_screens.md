@@ -10,7 +10,7 @@ Input for the F3 API contract. Requirements stay in the specification (ยง 5.2, ย
 | **S** | Required by the specification, not in the backend. |
 | **C** | Needs an answer in the backend contract (see [Contract questions](#contract-questions)). |
 
-**State of the screens.** The three screens are built in `frontend/src/features/inspection-plans` and tested in a browser against a temporary API only. They are not connected: the REST API does not exist and `/inspection-plans/*` still shows the "later release" page. The assumed API and the known limits are in the [README of the feature](../../frontend/src/features/inspection-plans/README.md).
+**State of the screens.** The three screens are built in `frontend/src/features/inspection-plans` and tested in a browser against a temporary API only. They are not connected: the REST API does not exist and `/inspection-plans/*` still shows the "later release" page. The endpoints and fields they need are in [F3 API requirements](F3_api_requirements.md), and the known limits in the [README of the feature](../../frontend/src/features/inspection-plans/README.md).
 
 ## Workflow
 
