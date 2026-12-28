@@ -65,7 +65,27 @@ The F2 import page, the F3, F4, F5 and F9 pages, and the lot pages were opened i
 
 Corrected by T13: search fields hidden inside pages on phones (the global search in the top bar stays hidden there), the lot page that scrolled sideways, the narrow Ac and Re boxes, cut schedule tags, the cut measured value, and cut codes in the fact strip.
 
-Still open (frontend lead): on a tablet, the status column of the schedule needs sideways scrolling inside the table, in all three languages.
+Corrected on 28 December 2026, after T13:
+
+| Where | Before | Now |
+|---|---|---|
+| Schedule and defect list, tablet | Status, action or place column outside the screen | Every column visible at 768 and 820 px. Same columns and sorting. |
+| Results matrix, 820 px | Result or defect column outside the screen | All columns visible with the three characteristics of the demonstration plan |
+| Part-zone picker of the defect form | Long names cut (« Microcontrôleur ») | Whole names. Two rows of five on tablets. |
+| Step bar of an inspection, phone | Current step could be off the screen | Five numbers visible, with the name of the current step. Screen readers still get all names. |
+| Offline page, phone | Four narrow columns with overlapping labels | Two columns |
+| Reported and classified comparison, phone | Last column cut | Three columns visible |
+| Fact strip, Arabic, phone | Codes split over two lines | A code stays whole when it fits its cell |
+| Defect list, Arabic | Station and shift in left-to-right order | Station isolated, shift in Arabic order |
+| Nonconforming count of an inspection record | « 1 وحدات · 1 خصائص » | « الوحدات: 1 · الخصائص: 1 » |
+| French dashboard and audit labels | « Le plus ancien: » | « Le plus ancien : » |
+| Path navigation name (screen readers) and small heading of the offline page in the code | Fixed English text | Translated |
+
+Kept on purpose: on a phone, the results matrix, the tabs and the lot chain scroll sideways inside their own area. The page itself never does. A plan with many characteristics also makes the matrix scroll on a tablet.
+
+Checked on 28 December 2026 after these corrections: 29 page addresses in three languages at 375, 820 and 1280 px, 1044 of 1044 checks (language, direction, no sideways page scroll, no raw key, no text from another language).
+
+Not checked with rows: the F2 master data lists, because their server addresses do not exist yet. They use the same table as the schedule.
 
 ## Texts written by the server
 

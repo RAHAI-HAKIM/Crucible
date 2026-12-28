@@ -63,7 +63,7 @@ export function ParetoChart({ data }: { data: ParetoResponse }) {
                 trigger: 'item',
                 formatter: (p: { dataIndex: number }) => {
                   const r = rows[p.dataIndex];
-                  return r ? `<b>${r.label}</b><br/>${t('dashboard.pareto.count')}: ${f.number(r.count)}<br/>${t('dashboard.pareto.share')}: ${f.percent(r.share)}<br/>${t('dashboard.pareto.cumulative')}: ${f.percent(r.cumulative)}` : '';
+                  return r ? `<b>${r.label}</b><br/>${t('dashboard.pareto.count')}${t('common.colon')}${f.number(r.count)}<br/>${t('dashboard.pareto.share')}${t('common.colon')}${f.percent(r.share)}<br/>${t('dashboard.pareto.cumulative')}${t('common.colon')}${f.percent(r.cumulative)}` : '';
                 },
               },
               xAxis: { type: 'value', inverse: rtl, ...b.axisCommon, axisLine: { show: false }, minInterval: 1 },
@@ -177,7 +177,7 @@ export function TrendChart({ data, granularity, onGranularity }: { data: TrendRe
                 formatter: (ps: Array<{ dataIndex: number }>) => {
                   const p = data.points[ps[0]?.dataIndex ?? 0];
                   if (!p) return '';
-                  return `<b>${fmtBucket(p.bucketStart)}</b><br/>${t('dashboard.trend.current')}: ${f.number(p.defects)}${p.previousDefects != null ? `<br/>${t('dashboard.trend.previous')}: ${f.number(p.previousDefects)}` : ''}${p.defectRate != null ? `<br/>${t('dashboard.kpi.defect_rate')}: ${f.percent(p.defectRate, 2)}` : ''}`;
+                  return `<b>${fmtBucket(p.bucketStart)}</b><br/>${t('dashboard.trend.current')}${t('common.colon')}${f.number(p.defects)}${p.previousDefects != null ? `<br/>${t('dashboard.trend.previous')}${t('common.colon')}${f.number(p.previousDefects)}` : ''}${p.defectRate != null ? `<br/>${t('dashboard.kpi.defect_rate')}: ${f.percent(p.defectRate, 2)}` : ''}`;
                 },
               },
               xAxis: { type: 'category', inverse: rtl, boundaryGap: false, data: data.points.map((p) => fmtBucket(p.bucketStart)), ...b.axisCommon, splitLine: { show: false } },

@@ -78,10 +78,10 @@ export function DefectInboxPage() {
     { id: 'title', header: t('defects.cols.defect'), two: true, cell: (r) => <><b>{r.title}</b><small className="id">{r.code}</small></> },
     { id: 'sev', header: t('defects.cols.severity'), sortKey: 'severity', cell: (r) => <SeverityBadge severity={r.severity} /> },
     { id: 'status', header: t('defects.cols.status'), sortKey: 'status', cell: (r) => <span style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}><DefectStatusTag status={r.status} />{r.recurrence === 'POSSIBLE' || r.recurrence === 'CONFIRMED' ? <RecurrenceTag recurrence={r.recurrence} /> : null}</span> },
-    { id: 'lot', header: t('defects.cols.lot'), sortKey: 'lot', cell: (r) => (r.lot ? <span style={{ whiteSpace: 'nowrap', display: 'inline-flex', gap: 6, alignItems: 'center' }}><span className="id">{r.lot.code}</span>{r.lot.held && <HoldTag />}</span> : <span className="muted">—</span>) },
+    { id: 'lot', header: t('defects.cols.lot'), sortKey: 'lot', cell: (r) => (r.lot ? <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}><span className="id">{r.lot.code}</span>{r.lot.held && <HoldTag />}</span> : <span className="muted">—</span>) },
     { id: 'det', header: t('defects.detail.detected'), sortKey: 'detectedAt', two: true, cell: (r) => <><b className="mono" style={{ fontWeight: 500, fontSize: 12.5 }}>{f.dateTime(r.detectedAt)}</b><small>{f.relative(r.detectedAt)}</small></> },
     { id: 'qty', header: t('defects.cols.qty'), sortKey: 'quantity', align: 'num', hideOnMobile: true, cell: (r) => f.number(r.quantity) },
-    { id: 'where', header: t('defects.cols.where'), hideOnMobile: true, two: true, cell: (r) => <><b style={{ fontWeight: 500 }}>{r.line.name}</b><small className="id">{r.station} · {shiftLabel(r.shift.name)}</small></> },
+    { id: 'where', header: t('defects.cols.where'), hideOnMobile: true, two: true, cell: (r) => <><b style={{ fontWeight: 500 }}>{r.line.name}</b><small><span className="id">{r.station}</span> · {shiftLabel(r.shift.name)}</small></> },
     { id: 'cat', header: t('ui.p.df_filt_cat'), hideOnMobile: true, cell: (r) => (r.category ? <span style={{ fontSize: 12.5 }}>{r.category.name}</span> : <span className="muted" style={{ fontSize: 12 }}>{t('defects.unclassified')}</span>) },
     { id: 'src', header: t('defects.cols.source'), hideOnMobile: true, cell: (r) => <SourceTag source={r.source} /> },
   ];
@@ -108,6 +108,7 @@ export function DefectInboxPage() {
   return (
     <>
       <PageHeader
+        crumbsLabel={t('shell.breadcrumbs')}
         crumbs={[{ label: t('ui.p.nav_def'), to: '/defects' }, { label: t('ui.p.df_inbox') }]}
         code="F5.0"
         eyebrow={t('ui.p.df_eyebrow')}

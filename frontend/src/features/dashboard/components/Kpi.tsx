@@ -43,7 +43,7 @@ export function KpiDefinition({ kpi, onDark }: { kpi: Kpi; onDark?: boolean }) {
         <span>{t(`dashboard.def.${kpi.id}`)}</span>
         {/* the backend basis already states the FPY limitation; show the frontend copy only when there is no basis */}
         {kpi.id === 'first_pass_yield' && !kpi.definition.basis && <span>{t('dashboard.def.first_pass_yield_limits')}</span>}
-        {kpi.definition.basis && <span className="muted">{t('dashboard.def.basis')}: {kpi.definition.basis}</span>}
+        {kpi.definition.basis && <span className="muted">{t('dashboard.def.basis')}{t('common.colon')}{kpi.definition.basis}</span>}
         {kpi.sampleBase != null && <span className="muted">{t('dashboard.def.sample', { n: kpi.sampleBase })}</span>}
         {!kpi.definition.formulaConfirmed && <span className="help">{t('ui.p.k_formula')}</span>}
         {!kpi.definition.formulaConfirmed && <Tag tone="warn" icon={<Icon name="help" />}>{t('dashboard.def.unconfirmed')}</Tag>}
@@ -98,7 +98,7 @@ export function KpiCell({ kpi, to }: { kpi: Kpi; to: string }) {
     const d = b.completed ?? 0, p = b.inProgress ?? 0, pl = b.planned ?? 0;
     sub = (
       <>
-        <span><b>{d}</b> {t('ui.p.k_done')} · <b>{p}</b> {t('ui.p.k_prog')}</span>{' '}
+        <span><b>{d}</b> {t('ui.p.k_done')} · <b>{p}</b> {t('ui.p.k_prog')} ·</span>{' '}
         <span><b>{pl}</b> {t('ui.p.k_planned')}</span>
       </>
     );
@@ -113,7 +113,7 @@ export function KpiCell({ kpi, to }: { kpi: Kpi; to: string }) {
     sub = (
       <>
         <span style={{ display: 'block' }}>{t('dashboard.kpi.heldScope')}</span>
-        {b.oldestHours != null && <span>{t('ui.p.k_oldest')}: <b>{f.hours(b.oldestHours)}</b></span>}{' '}
+        {b.oldestHours != null && <span>{t('ui.p.k_oldest')}{t('common.colon')}<b>{f.hours(b.oldestHours)}</b></span>}{' '}
         <span className="lnk">{t('ui.p.k_view')} <Icon name="arrow" className="flip" /></span>
       </>
     );

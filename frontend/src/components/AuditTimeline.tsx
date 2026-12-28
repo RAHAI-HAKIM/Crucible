@@ -106,7 +106,7 @@ export function AuditTimeline({ events }: { events: TimelineInput[] }) {
           before: structured ? undefined : e.before,
           after: structured ? undefined : e.after,
           details: structured ? changeLines(e.changes!) : undefined,
-          reason: e.reason ? `${t('components.audit.reason')}: ${e.reason}` : undefined,
+          reason: e.reason ? `${t('components.audit.reason')}${t('common.colon')}${e.reason}` : undefined,
         };
       })}
     />

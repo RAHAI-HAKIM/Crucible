@@ -56,6 +56,7 @@ function InspectionReview({ id }: { id: string }) {
   return (
     <>
       <PageHeader
+        crumbsLabel={t('shell.breadcrumbs')}
         crumbs={[{ label: t('ui.p.nav_insp'), to: '/inspections' }, { label: i.id, to: canEnter ? `/inspections/${id}/execute` : `/inspections/${id}` }, { label: t('ui.p.r_t') }]}
         code="F4.4"
         eyebrow={t('ui.p.i_eyebrow')}
