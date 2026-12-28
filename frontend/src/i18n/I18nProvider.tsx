@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { setApiLocale } from '@/lib/api';
 import { storage } from '@/lib/utils/storage';
 import { messages, type MessageKey } from './messages';
@@ -32,27 +32,56 @@ const interpolate = (s: string, vars?: TranslationVars) =>
 
 export const INTL_LOCALE: Record<Locale, string> = { fr: 'fr-FR', ar: 'ar-DZ-u-nu-latn', en: 'en-GB' };
 
+const isLocale = (v: unknown): v is Locale => LOCALES.includes(v as Locale);
+
+/** The language chosen in this browser. Not an account preference: the API has none yet (docs/design/T13). */
+const savedLocale = (): Locale => {
+  const saved = storage.get<unknown>('locale', DEFAULT_LOCALE);
+  return isLocale(saved) ? saved : DEFAULT_LOCALE;
+};
+
+/**
+ * Tells the server which language to answer in: the Accept-Language header for API calls, and Django's own language
+ * cookie for the pages it renders itself (sign-in, password), which this application cannot send headers for.
+ */
+function applyServerLocale(l: Locale) {
+  setApiLocale(l);
+  document.cookie = `django_language=${l}; path=/; max-age=31536000; samesite=lax`;
+}
+
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(() => {
-    const saved = storage.get<Locale>('locale', DEFAULT_LOCALE);
-    const l = LOCALES.includes(saved) ? saved : DEFAULT_LOCALE;
+    const l = savedLocale();
     // Set before any child query runs (child effects fire before this provider's effects).
-    setApiLocale(l);
+    applyServerLocale(l);
     return l;
   });
   const qc = useQueryClient();
   const first = useRef(true);
 
-  useEffect(() => {
+  // Before paint, so the texts and the direction never change in separate frames.
+  useLayoutEffect(() => {
     const html = document.documentElement;
     html.lang = locale;
     html.dir = isRtl(locale) ? 'rtl' : 'ltr';
-    setApiLocale(locale);
-    storage.set('locale', locale);
+    applyServerLocale(locale);
     // Master-data labels are localised by the server: refetch on language change.
     if (first.current) first.current = false;
     else void qc.invalidateQueries();
   }, [locale, qc]);
+
+  // Only an explicit choice is stored. Following another tab must not write, or two tabs could answer each other.
+  const setLocale = useCallback((l: Locale) => {
+    storage.set('locale', l);
+    setLocaleState(l);
+  }, []);
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'crucible.locale' && e.storageArea === localStorage) setLocaleState(savedLocale());
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   const t = useCallback(
     (key: MessageKey, vars?: TranslationVars) =>
@@ -69,12 +98,12 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     () => ({
       locale,
       dir: isRtl(locale) ? 'rtl' : 'ltr',
-      setLocale: setLocaleState,
+      setLocale,
       t,
       tDynamic,
       intlLocale: INTL_LOCALE[locale],
     }),
-    [locale, t, tDynamic],
+    [locale, setLocale, t, tDynamic],
   );
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

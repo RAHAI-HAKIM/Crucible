@@ -27,7 +27,7 @@ export function SamplingFigures({ sampling }: { sampling: Sampling }) {
           <b>{sampling.codeLetter || '—'}</b>
         </div>
       </div>
-      <div className="card" style={{ padding: 26, display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr)', gap: 28, alignItems: 'center', position: 'relative', overflow: 'hidden' }}>
+      <div className="card sampn" style={{ padding: 26, position: 'relative', overflow: 'hidden' }}>
         <div className="blueprint" style={{ position: 'absolute', inset: 0, opacity: 0.7, pointerEvents: 'none' }} />
         <div style={{ position: 'relative' }}>
           <span className="lbl">{t('inspections.sampling.sampleSize')}</span>
