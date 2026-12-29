@@ -1,6 +1,6 @@
 import uuid
 
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.http import Http404
 from django.utils import timezone
@@ -8,7 +8,7 @@ from django.utils import timezone
 from apps.accounts.permissions import user_can
 from apps.audit.services import record_audit
 from apps.core.concurrency import assert_version
-from apps.core.errors import ApiError, Conflict
+from apps.core.errors import Conflict
 from apps.core.references import next_reference
 from apps.core.scoping import scope_to_sites
 from apps.defects.models import Defect
@@ -31,7 +31,7 @@ class _Errors:
 
 def _require(actor, action):
     if not user_can(actor, action):
-        raise ApiError("Your role does not allow this action.", code="permission_denied")
+        raise PermissionDenied("Your role does not allow this action.")
 
 
 def _lock_ncr(ncr: Ncr, actor) -> Ncr:
