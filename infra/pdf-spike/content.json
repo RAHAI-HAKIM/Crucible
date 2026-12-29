@@ -1,0 +1,108 @@
+{
+  "ar": {
+    "lang": "ar",
+    "dir": "rtl",
+    "title": "تقرير عدم المطابقة",
+    "notice": "نموذج لاختبار عرض ملفات PDF فقط — جميع البيانات وهمية.",
+    "facts": [
+      ["المرجع", "NCR-2026-0042"],
+      ["الحالة", "تم اتخاذ القرار"],
+      ["الموقع", "موقع تجريبي"],
+      ["الدفعة", "LOT-2026-0117"],
+      ["المنتج", "القطعة P-100"],
+      ["الكمية المعنية", "1250 قطعة"],
+      ["تاريخ الفتح", "29/12/2026 08:45"],
+      ["فتح بواسطة", "مفتش الجودة"]
+    ],
+    "description_title": "الوصف",
+    "description": "خلال الفحص أثناء الإنتاج على الخط L2، وُجدت 6 قطع معيبة في عينة من 50 قطعة (12%) من الدفعة LOT-2026-0117. يتجاوز القطر المُقاس \u2068Ø\u00a012.48\u00a0mm\u2069 الحدَّ الأعلى \u206812.40\u00a0mm\u2069.",
+    "defects_title": "العيوب المسجلة",
+    "defects_head": ["#", "الرمز", "العيب", "الخطورة", "العدد"],
+    "defects": [
+      ["1", "D-07", "خدش سطحي", "رئيسي", "3"],
+      ["2", "D-12", "قطر خارج التفاوت (\u2068Ø\u00a012.48\u00a0mm\u2069)", "حرج", "1"],
+      ["3", "D-03", "نتوء على الحافة", "ثانوي", "2"]
+    ],
+    "critical": "حرج",
+    "defects_total": ["المجموع", "6"],
+    "containment_title": "إجراءات الاحتواء",
+    "containment": [
+      "عزل الدفعة LOT-2026-0117 ووضعها قيد الحجز — 29/12/2026 09:10",
+      "فرز 100% للمخزون (320 قطعة) — 29/12/2026 11:30"
+    ],
+    "disposition_title": "القرار",
+    "disposition": "إعادة المعالجة",
+    "justification": "تُعالَج القطع المعيبة ثم يُعاد فحصها بالكامل قبل الإفراج عن الدفعة. يبقى الإفراج قرارًا منفصلًا لمدير الجودة.",
+    "checks_title": "اختبار الأرقام والاتجاه",
+    "checks": [
+      ["أرقام لاتينية داخل نص عربي", "وُجدت 6 من 50 أي 12% بتاريخ 29/12/2026 على الساعة 08:45"],
+      ["أرقام عربية مشرقية", "٠١٢٣٤٥٦٧٨٩ — ٢٩/١٢/٢٠٢٦ — ١٢٫٥٪"],
+      ["رموز لاتينية متتالية", "D-07 و D-12 و D-03 على الخط L2"],
+      ["عدد سالب — دون عزل", "الانحراف -0.08 mm"],
+      ["عدد سالب — مع عزل", "الانحراف \u2068-0.08\u00a0mm\u2069"],
+      ["نص فرنسي — دون عزل", "المورّد « Fournisseur A » — réf. SL-889"],
+      ["نص فرنسي — مع عزل", "المورّد « \u2068Fournisseur A\u2069 » — \u2068réf. SL-889\u2069"],
+      ["مجال — دون عزل", "المجال 12.40–12.60 mm"],
+      ["مجال — مع عزل", "المجال \u206812.40–12.60\u00a0mm\u2069"]
+    ],
+    "signatures_title": "التوقيعات",
+    "signatures": [
+      ["فتح بواسطة", "مفتش الجودة", "29/12/2026 08:45"],
+      ["القرار بواسطة", "مدير الجودة", "29/12/2026 14:20"]
+    ],
+    "footer": "أُنشئ بواسطة Crucible",
+    "page": "صفحة",
+    "of": "من"
+  },
+  "fr": {
+    "lang": "fr",
+    "dir": "ltr",
+    "title": "Rapport de non-conformité",
+    "notice": "Exemple pour tester le rendu PDF uniquement\u00a0— toutes les données sont fictives.",
+    "facts": [
+      ["Référence", "NCR-2026-0042"],
+      ["Statut", "Décision prise"],
+      ["Site", "Site de démonstration · موقع تجريبي"],
+      ["Lot", "LOT-2026-0117"],
+      ["Produit", "Pièce P-100"],
+      ["Quantité concernée", "1\u202f250 pièces"],
+      ["Ouvert le", "29/12/2026 08:45"],
+      ["Ouvert par", "Inspecteur qualité"]
+    ],
+    "description_title": "Description",
+    "description": "Lors du contrôle en cours de production sur la ligne L2, 6 pièces défectueuses ont été trouvées sur un échantillon de 50 (12\u202f%) du lot LOT-2026-0117. Le diamètre mesuré, Ø\u00a012,48\u00a0mm, dépasse la limite haute de 12,40\u00a0mm.",
+    "defects_title": "Défauts relevés",
+    "defects_head": ["#", "Code", "Défaut", "Gravité", "Nombre"],
+    "defects": [
+      ["1", "D-07", "Rayure de surface", "Majeur", "3"],
+      ["2", "D-12", "Diamètre hors tolérance (Ø\u00a012,48\u00a0mm)", "Critique", "1"],
+      ["3", "D-03", "Bavure sur l’arête", "Mineur", "2"]
+    ],
+    "critical": "Critique",
+    "defects_total": ["Total", "6"],
+    "containment_title": "Actions de confinement",
+    "containment": [
+      "Lot LOT-2026-0117 isolé et mis en attente\u00a0— 29/12/2026 09:10",
+      "Tri à 100\u202f% du stock (320 pièces)\u00a0— 29/12/2026 11:30"
+    ],
+    "disposition_title": "Décision",
+    "disposition": "Retouche",
+    "justification": "Les pièces défectueuses sont retouchées puis entièrement recontrôlées avant la libération du lot. La libération reste une décision distincte du responsable qualité.",
+    "checks_title": "Test des chiffres et du sens d’écriture",
+    "checks": [
+      ["Arabe dans un texte français", "Nom du site en arabe\u00a0: موقع تجريبي رقم 2"],
+      ["Chiffres orientaux — sans isolement", "٠١٢٣٤٥٦٧٨٩ — ٢٩/١٢/٢٠٢٦"],
+      ["Chiffres orientaux — avec isolement", "\u2068٠١٢٣٤٥٦٧٨٩\u2069 — \u2068٢٩/١٢/٢٠٢٦\u2069"],
+      ["Nombres au format français", "1\u202f250 pièces · 12,48\u00a0mm · 12\u202f% · −0,08\u00a0mm"],
+      ["Ligatures et accents", "efficace, affiché, œuvre, Éléments, ÇA, «\u00a0guillemets\u00a0»"]
+    ],
+    "signatures_title": "Signatures",
+    "signatures": [
+      ["Ouvert par", "Inspecteur qualité", "29/12/2026 08:45"],
+      ["Décision par", "Responsable qualité", "29/12/2026 14:20"]
+    ],
+    "footer": "Généré par Crucible",
+    "page": "Page",
+    "of": "sur"
+  }
+}
