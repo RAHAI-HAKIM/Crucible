@@ -35,8 +35,11 @@ MATRIX: dict[str, frozenset[str]] = {
     "inspection.override": frozenset({QM}),
     # not in the spec; quality manager only (decision 2)
     "defect.triage": frozenset({QM}),
-    # spec "Open an NCR" - no NCR feature exists until F6 (decision 7), so nothing checks it yet
+    # F6 NCR permissions
+    "ncr.view": frozenset({QM, IN, SU, AU}),
     "ncr.open": frozenset({QM, IN, SU}),
+    "ncr.contain": frozenset({QM, IN, SU}),
+    "ncr.disposition": frozenset({QM}),
     # spec "Decide disposition and release a held lot"
     "lot.release": frozenset({QM}),
     # spec "Export reports and evidence": the defect-list export and linked evidence downloads (site-scoped)
@@ -80,9 +83,8 @@ def user_can(user, action: str) -> bool:
     return roles_can(user.role_set, action)
 
 
-# Actions whose feature is not built yet. They stay in the matrix (spec §5.2) but are not advertised to the
-# frontend, so no client reads them as available (decision 7: no NCR until F6).
-NOT_YET_AVAILABLE = frozenset({"ncr.open"})
+# Actions whose feature is not built yet. They stay in the matrix but are not advertised to the frontend.
+NOT_YET_AVAILABLE = frozenset()
 
 
 def allowed_actions(user) -> list[str]:
