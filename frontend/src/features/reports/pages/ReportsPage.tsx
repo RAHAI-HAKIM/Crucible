@@ -4,7 +4,7 @@ import { usePermissions } from '@/features/auth';
 import { useDefectExport } from '@/features/defects/hooks/useDefectExport';
 import { useDefectCatalogue } from '@/features/defects/hooks/useDefectQueries';
 import { useShiftLabel } from '@/features/defects/shiftLabel';
-import { DEFECT_STATUSES, toDefectQuery } from '@/features/defects/types';
+import { DEFECT_STATUSES, toDefectQuery } from '@/features/defects/query';
 import { useI18n } from '@/i18n';
 import { SEVERITIES } from '@/types/domain';
 
