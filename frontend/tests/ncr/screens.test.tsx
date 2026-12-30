@@ -56,7 +56,7 @@ test('a person known only by an id is not shown as an id', () => {
   const html = detail(ncr({ openedBy: OTHER, containmentActions: [{ description: 'Tri', doneBy: OTHER, doneAt: '2026-12-01T09:00:00Z' }] }));
   hasNot(html, OTHER);
   has(html, 'Ouvert le');
-  has(detail(ncr()), 'Ouvert par Personne Un');
+  has(detail(ncr()), 'Ouvert par \u2068Personne Un\u2069');
 });
 
 test('the three languages are complete', () => {
