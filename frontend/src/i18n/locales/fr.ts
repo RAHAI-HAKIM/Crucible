@@ -1213,6 +1213,12 @@ export const fr: Shape<typeof en> = {
   },
   /* F11, F12, F18: prepared from the specification; only the F18 settings screen (not connected yet) uses its group. See docs/design/F11_F12_F18_terminology.md */
   reports: {
+    lead: 'Exportez les données disponibles dans cette version et voyez quels rapports viendront plus tard.',
+    defects: 'Liste des défauts',
+    defectsHelp: 'Un fichier CSV des défauts que vous pouvez voir, avec leur code, gravité, statut, ligne, poste, lot et date. Les noms de colonnes sont en anglais.',
+    moreFilters: 'Filtrer dans la liste des défauts',
+    later: 'Pas encore disponibles',
+    laterHelp: 'Cette version ne produit pas ces documents.',
     type: 'Type de rapport',
     types: {
       lotInspection: 'Rapport de contrôle du lot',

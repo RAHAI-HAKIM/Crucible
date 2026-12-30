@@ -1210,6 +1210,12 @@ export const en = {
   },
   /* F11, F12, F18: prepared from the specification; only the F18 settings screen (not connected yet) uses its group. See docs/design/F11_F12_F18_terminology.md */
   reports: {
+    lead: 'Export the data that this release can give, and see which reports come later.',
+    defects: 'Defect list',
+    defectsHelp: 'A CSV file of the defects you can see, with their code, severity, status, line, station, lot and date. The column names are in English.',
+    moreFilters: 'Filter in the defect inbox',
+    later: 'Not available yet',
+    laterHelp: 'This release does not produce these documents.',
     type: 'Report type',
     types: {
       lotInspection: 'Lot inspection report',
