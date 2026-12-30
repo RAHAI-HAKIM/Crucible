@@ -11,6 +11,7 @@
     "test:backup": "tsc -p tests/tsconfig.json && node tests/run.mjs backup",
     "test:ncr": "tsc -p tests/tsconfig.json && node tests/run.mjs ncr",
     "test:admin": "tsc -p tests/tsconfig.json && node tests/run.mjs admin",
+    "test:lots": "tsc -p tests/tsconfig.json && node tests/run.mjs lots",
     "preview": "vite preview",
     "dev:live": "vite --mode live",
     "build:preview": "vite build --mode preview-single && node scripts-inline.mjs"

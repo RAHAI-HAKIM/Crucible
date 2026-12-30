@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router';
 import { Button, ButtonLink, Callout, ConfirmDialog, Icon, PageHeader, Section, useToast, type IconName } from '@/design-system';
 import { ApiErrorState, AuditTimeline, DefectStatusTag, HoldBanner, LotStatusTag, MockDataPill, PageSkeleton, RecordId, SeverityBadge } from '@/components';
 import { LotNcrs } from '@/features/ncr/components/LotNcrs';
-import { useNcrRights } from '@/features/ncr/hooks/useNcr';
+import { useLotNcrs, useNcrRights } from '@/features/ncr/hooks/useNcr';
 import { useI18n } from '@/i18n';
 import { isApiError } from '@/lib/api';
 import { useFormat } from '@/lib/format';
@@ -32,6 +32,9 @@ export function LotHoldPage() {
   const qc = useQueryClient();
   const ncr = useNcrRights();
   const [open, setOpen] = useState(false);
+  // information only: the server accepts a release while an NCR is open (decision 10)
+  const lotNcrs = useLotNcrs(ncr.view ? code : '');
+  const openNcrs = lotNcrs.data?.results.filter((n) => n.status !== 'CLOSED') ?? [];
   const q = useQuery({ queryKey: lotKeys.detail(code), queryFn: () => lotService.get(code) });
   const release = useMutation({
     mutationFn: (reason: string) => lotService.release(code, reason, q.data?.version ?? 0),
@@ -89,6 +92,7 @@ export function LotHoldPage() {
           <div className="ci lot"><span className="lbl">{t('ui.p.col_lot')}</span><b className="id">{L.code}</b></div>
           <div className="ci"><span className="lbl">{t('ui.p.col_product')}</span><b>{L.product.name}</b></div>
           <div className="ci"><span className="lbl">{t('ui.p.col_line')}</span><b>{L.line.name}</b></div>
+          {L.workOrder && <div className="ci"><span className="lbl">{t('traceability.searchBy.workOrder')}</span><b><RecordId to={`/lots?workOrder=${encodeURIComponent(L.workOrder)}`}>{L.workOrder}</RecordId></b></div>}
           <div className="ci"><span className="lbl">{t('ui.f4.ho.aq')}</span><b>{f.number(L.quantity)}</b></div>
           <div className="ci"><span className="lbl">{t('ui.f4.dn.ls')}</span><b><LotStatusTag status={L.status} /></b></div>
         </div>
@@ -108,6 +112,7 @@ export function LotHoldPage() {
               <dd>{L.hold.reason}</dd>
               <dt>{t('ui.f4.ho.aq')}</dt>
               <dd className="num">{f.number(L.hold.affectedQuantity)} {t('ui.p.i_units')}{L.hold.affectedQuantity === L.quantity ? ` · ${t('ui.f4.ho.whole')}` : ''}</dd>
+              {L.workOrder && <><dt>{t('traceability.searchBy.workOrder')}</dt><dd><RecordId to={`/lots?workOrder=${encodeURIComponent(L.workOrder)}`}>{L.workOrder}</RecordId></dd></>}
               <dt>{t('ui.f4.ho.at')}</dt>
               <dd className="mono">{f.dateTimeFull(L.hold.heldAt)}</dd>
               <dt>{t('ui.f4.ho.by')}</dt>
@@ -234,7 +239,13 @@ export function LotHoldPage() {
             </Callout>
           )
         }
-      />
+      >
+        {openNcrs.length > 0 && (
+          <Callout tone="warn" title={t('lots.releaseOpenNcrs', { n: f.number(openNcrs.length) })}>
+            {t('lots.releaseOpenNcrsBody')} <bdi className="id">{openNcrs.slice(0, 5).map((n) => n.reference).join(', ')}{openNcrs.length > 5 && '…'}</bdi>
+          </Callout>
+        )}
+      </ConfirmDialog>
     </>
   );
 }
