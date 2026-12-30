@@ -13,15 +13,10 @@ import { useFormat } from '@/lib/format';
 import { useDefectCatalogue, useDefects } from '../hooks/useDefectQueries';
 import { useDefectExport } from '../hooks/useDefectExport';
 import { useShiftLabel } from '../shiftLabel';
-import type { DefectListParams, DefectPreset, DefectSummary } from '../types';
+import { DEFECT_STATUSES, toDefectQuery, type DefectListParams, type DefectPreset, type DefectSummary } from '../types';
 
 const PRESETS: DefectPreset[] = ['all', 'mine', 'critical', 'held', 'inspection', 'routine', 'recurrence'];
 const INITIAL: DefectListParams = { preset: 'all', q: '', severity: 'all', status: 'all', category: 'all', line: 'all', shift: 'all', period: 'all', ordering: '-detectedAt', page: 1 };
-const STATUSES = ['NEW', 'CLASSIFIED', 'IN_PROGRESS', 'PENDING_VERIFICATION', 'VERIFIED', 'CLOSED', 'REJECTED', 'REOPENED'] as const;
-
-/** Server expects absent params, not "all". */
-const toQuery = (p: DefectListParams): DefectListParams =>
-  Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v === 'all' || v === '' ? undefined : v])) as DefectListParams;
 
 /** F5.0 — Defect inbox: everything reported, newest first, with triage presets. */
 export function DefectInboxPage() {
@@ -41,7 +36,7 @@ export function DefectInboxPage() {
   }));
   const [selected, setSelected] = useState<DefectSummary | null>(null);
   const { run: runExport, exporting } = useDefectExport();
-  const q = useDefects(toQuery(p));
+  const q = useDefects(toDefectQuery(p));
   const cat = useDefectCatalogue();
   const set = (patch: Partial<DefectListParams>) => setP((x) => ({ ...x, page: 1, ...patch }));
   const sort: SortState = { key: (p.ordering ?? '-detectedAt').replace('-', ''), dir: p.ordering?.startsWith('-') ? 'desc' : 'asc' };
@@ -98,7 +93,7 @@ export function DefectInboxPage() {
         lead={t('ui.f5.in.lede')}
         actions={
           <>
-            {can('defect.export') && <Button variant="secondary" icon={<Icon name="download" />} onClick={() => void runExport(toQuery({ ...p, page: undefined }))} loading={exporting}>{t('defects.inbox.export')}</Button>}
+            {can('defect.export') && <Button variant="secondary" icon={<Icon name="download" />} onClick={() => void runExport(toDefectQuery({ ...p, page: undefined }))} loading={exporting}>{t('defects.inbox.export')}</Button>}
             {can('defect.report') && <ButtonLink variant="brand" to="/defects/new" icon={<Icon name="plus" />}>{t('ui.p.df_new')}</ButtonLink>}
           </>
         }
@@ -123,7 +118,7 @@ export function DefectInboxPage() {
       <FilterBar end={<><ClearFiltersMaybe show={filtered || p.preset !== 'all'} onClick={() => { setP(INITIAL); setSelected(null); }} label={t('common.filters.clear')} /><span className="mono muted" style={{ fontSize: 12 }}>{q.data ? `${q.data.results.length} / ${q.data.count}` : '…'}</span><MockDataPill /></>}>
         <SearchInput value={p.q ?? ''} onChange={(v) => set({ q: v })} placeholder={t('defects.inbox.search')} label={t('common.search')} />
         <FilterSelect label={t('ui.p.df_filt_sev')} value={p.severity ?? 'all'} onChange={(v) => set({ severity: v })} options={[{ value: 'all', label: all }, ...(['CRITICAL', 'MAJOR', 'MINOR'] as const).map((x) => ({ value: x, label: t(`enums.severity.${x}`) }))]} />
-        <FilterSelect label={t('ui.p.df_filt_status')} value={p.status ?? 'all'} onChange={(v) => set({ status: v })} options={[{ value: 'all', label: all }, ...STATUSES.map((x) => ({ value: x, label: t(`enums.defectStatus.${x}`) }))]} />
+        <FilterSelect label={t('ui.p.df_filt_status')} value={p.status ?? 'all'} onChange={(v) => set({ status: v })} options={[{ value: 'all', label: all }, ...DEFECT_STATUSES.map((x) => ({ value: x, label: t(`enums.defectStatus.${x}`) }))]} />
         <FilterSelect label={t('ui.p.df_filt_cat')} value={p.category ?? 'all'} onChange={(v) => set({ category: v })} options={[{ value: 'all', label: all }, ...(cat.data?.categories ?? []).map((c) => ({ value: c.id, label: c.name }))]} />
         <FilterSelect label={t('common.filters.line')} value={p.line ?? 'all'} onChange={(v) => set({ line: v })} options={[{ value: 'all', label: all }, ...(cat.data?.lines ?? []).map((c) => ({ value: c.id, label: c.name }))]} />
         <FilterSelect label={t('common.filters.shift')} value={p.shift ?? 'all'} onChange={(v) => set({ shift: v })} options={[{ value: 'all', label: all }, ...(cat.data?.shifts ?? []).map((c) => ({ value: c.id, label: shiftLabel(c.name) }))]} />
