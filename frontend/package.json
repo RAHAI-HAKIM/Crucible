@@ -8,6 +8,7 @@
     "test:plans": "tsc -p tests/tsconfig.json && node tests/run.mjs inspection-plans",
     "test:capa": "tsc -p tests/tsconfig.json && node tests/run.mjs capa",
     "test:backup": "tsc -p tests/tsconfig.json && node tests/run.mjs backup",
+    "test:ncr": "tsc -p tests/tsconfig.json && node tests/run.mjs ncr",
     "preview": "vite preview",
     "dev:live": "vite --mode live",
     "build:preview": "vite build --mode preview-single && node scripts-inline.mjs"
