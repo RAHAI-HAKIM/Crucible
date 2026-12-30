@@ -101,7 +101,8 @@ Responsive behaviour uses container queries on the app frame. The shop-floor lay
 npm install
 npm run dev          # http://localhost:5173 — mock backend (default)
 npm run typecheck    # tsc -b, strict, no `any`
-npm run build        # typecheck + production build to dist/
+npm run build        # typecheck + build to dist/ in MOCK mode (demo data, no server)
+npm run build:live   # typecheck + build to dist/ for the real server: use this one to deploy
 npm run preview      # serve dist/
 npm run dev:live     # live mode: proxies /api to VITE_API_PROXY_TARGET (Django REST Framework)
 npm run build:preview # one self-contained HTML (mock mode, hash routing) in dist-preview/crucible-preview.html
