@@ -3,3 +3,5 @@ dist
 *.local
 .env
 dist-preview
+# The root rule "reports/" is for local reports; this folder is the F11 screen.
+!src/features/reports/
