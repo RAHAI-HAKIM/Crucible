@@ -2,17 +2,17 @@
 
 [النسخة العربية](ar.md)
 
-Ce guide couvre ce qui fonctionne aujourd'hui : le **contrôle d'un lot** et la **déclaration d'un défaut**, jusqu'au blocage et à la libération du lot. Les captures montrent des données de démonstration. Les textes écrits par les utilisateurs, comme le titre d'un défaut, restent dans la langue de leur auteur.
+Ce guide couvre ce qui fonctionne aujourd'hui : le **contrôle d'un lot** et la **déclaration d'un défaut**, le **rapport de non-conformité (RNC)**, le blocage et la libération du lot. Les captures montrent des données de démonstration. Les textes écrits par les utilisateurs, comme le titre d'un défaut, restent dans la langue de leur auteur.
 
 **Trouvez votre rôle**
 
 | Vous êtes | Lisez |
 |---|---|
-| Contrôleur qualité | 1, 2, 3 et 6 |
-| Chef de production | 1, 2 (sans la signature), 3 et 6 |
+| Contrôleur qualité | 1, 2, 3, 6 et 7 |
+| Chef de production | 1, 2 (sans la signature), 3, 6 et 7 |
 | Responsable qualité | Toutes les parties |
-| Auditeur | 1 et 6 |
-| Administrateur, responsable d'action | 1 et 6 |
+| Auditeur | 1 et 7 |
+| Administrateur, responsable d'action | 1 et 7 |
 
 **Quelques mots**
 
@@ -23,7 +23,7 @@ Ce guide couvre ce qui fonctionne aujourd'hui : le **contrôle d'un lot** et la 
 | NQA (ou AQL) | Niveau de qualité acceptable choisi dans le plan. |
 | Ac, Re | Ac : nombre maximal d'unités non conformes pour accepter le lot. Re : nombre à partir duquel il est rejeté. |
 | LSL, USL | Limite inférieure et limite supérieure de la caractéristique. |
-| RNC | Rapport de non-conformité. |
+| RNC | Rapport de non-conformité. Sa référence commence par `NCR`. |
 
 ## 1. Se connecter et se repérer
 
@@ -46,7 +46,7 @@ Le contrôleur et le responsable qualité ont aussi besoin d'un **PIN** pour sig
 | Élément | À quoi il sert |
 |---|---|
 | Logo Crucible, en haut | Ouvre le menu complet. Les parties non disponibles portent la mention « Version ultérieure ». |
-| Recherche, en haut | Saisissez le code complet d'un lot, d'un contrôle ou d'un défaut, puis Entrée pour l'ouvrir. Tout autre mot est cherché dans les défauts. Sur téléphone, cette recherche du haut n'apparaît pas : utilisez le champ de recherche des pages **Contrôles** et **Défauts / RNC**, ou le code du lot dans **Traçabilité des lots**. |
+| Recherche, en haut | Saisissez le code complet d'un lot, d'un contrôle, d'un défaut ou d'un RNC, puis Entrée pour l'ouvrir. Tout autre mot est cherché dans les défauts. Sur téléphone, cette recherche du haut n'apparaît pas : utilisez le champ de recherche des pages **Contrôles** et **Défauts / RNC**, ou le code du lot dans **Traçabilité des lots**. |
 | **En ligne** ou **Hors ligne** | Indique l'état du réseau. |
 | Bandeau rouge | Apparaît quand des lots sont bloqués, et y conduit. |
 | Vos initiales | Menu de votre compte : langue, thème et **Se déconnecter**. |
@@ -62,7 +62,7 @@ Le **Tableau de bord** montre ce qui demande votre attention : lots bloqués et 
 1. Choisissez le site, la ligne, le produit, l'équipe et la période.
 2. Appuyez sur un indicateur pour voir les enregistrements utilisés.
 
-Un tiret « — » pour les RNC et les actions correctives veut dire que la fonction n'existe pas encore, pas que le nombre est zéro. Les définitions des indicateurs ne sont pas encore validées ; la page de chaque indicateur le rappelle.
+Un tiret « — » pour les RNC et les actions correctives veut dire que le nombre n'est pas calculé, pas qu'il est zéro. Les RNC se trouvent dans **Défauts / RNC**, puis **RNC** dans le menu. Les définitions des indicateurs ne sont pas encore validées ; la page de chaque indicateur le rappelle.
 
 ![Tableau de bord](images/10-tableau-de-bord.png)
 
@@ -208,7 +208,7 @@ Si vous passez un défaut à « Critique », son lot est bloqué aussitôt. Un d
 
 1. Ouvrez **Traçabilité des lots** et choisissez le lot, ou suivez le bandeau rouge.
 2. Lisez la cause du blocage et les défauts liés.
-3. Faites sur le terrain ce qui est nécessaire : tri, reprise, isolement.
+3. Si des pièces ne sont pas conformes, ouvrez un RNC (partie 6) et faites sur le terrain ce qui est nécessaire : tri, reprise, isolement.
 4. Appuyez sur **Libérer le lot**, écrivez le motif et cochez la confirmation du confinement.
 
 ![Lot bloqué](images/08-lot-bloque.png)
@@ -217,7 +217,43 @@ Si vous passez un défaut à « Critique », son lot est bloqué aussitôt. Un d
 
 Le bouton de libération est grisé pour les autres rôles. La libération est enregistrée avec votre nom et reste dans l'historique du lot. Un lot libéré après un rejet peut être contrôlé à nouveau.
 
-## 6. Consulter
+## 6. Traiter une non-conformité (RNC)
+
+*Contrôleur qualité, chef de production, responsable qualité.*
+
+Un RNC décrit des pièces non conformes d'un lot, ce qui a été fait pour les confiner et la décision prise.
+
+**Ouvrir un RNC**
+
+1. Appuyez sur **Ouvrir un RNC** dans la page du lot, dans l'onglet **RNC** d'un défaut ou dans la liste des RNC.
+2. Vérifiez le lot. Regardez s'il a déjà un RNC pour le même problème.
+3. Cochez les défauts concernés. C'est facultatif.
+4. Remplissez le titre, la description et la quantité concernée, puis appuyez sur **Ouvrir le RNC**.
+
+Ouvrir un RNC ne bloque pas le lot.
+
+**Le suivre**
+
+| Statut | Étape suivante | Qui |
+|---|---|---|
+| Ouvert | **Ajouter un confinement** : écrivez ce qui a été fait pour arrêter les pièces. | Contrôleur, chef de production ou responsable qualité |
+| Confiné | **Prendre la décision** : choisissez le traitement des pièces et justifiez-le. La décision ne peut plus être modifiée. | Responsable qualité |
+| Décision prise | **Clôturer le RNC**, une fois la décision appliquée. | Responsable qualité |
+| Clôturé | Aucune. Le RNC ne peut plus être modifié. | |
+
+![RNC confiné, en attente de décision](images/13-rnc.png)
+
+**Attention.** Clôturer un RNC ne libère pas le lot. Libérez-le depuis sa page (partie 5).
+
+Crucible ne vérifie pas que la décision a été appliquée. Le nom d'une autre personne n'est pas affiché dans le RNC, seulement la date.
+
+| Message | Que faire |
+|---|---|
+| « Aucun lot avec ce code » | Vérifiez le code. Le lot peut aussi appartenir à un autre site. |
+| « Ce RNC a été modifié par une autre personne » | Relisez le RNC, puis enregistrez à nouveau. Votre texte est conservé. |
+| Le RNC n'a pas été ouvert | Vérifiez le réseau et appuyez de nouveau sur le bouton. Le RNC ne sera pas créé en double. |
+
+## 7. Consulter
 
 ### Trouver un défaut
 
@@ -249,7 +285,7 @@ Ouvrez **Traçabilité des lots**. La page montre les lots bloqués. Pour un aut
 | Libéré | Libéré par le responsable qualité après un blocage. |
 | Clôturé | Ne peut plus être contrôlé. |
 
-Pour un lot bloqué, la **Fiche de blocage** donne l'origine, le motif, la quantité et l'heure. Après la libération, la page montre qui l'a faite, pourquoi et quand. Elle montre aussi les contrôles et les défauts liés.
+Pour un lot bloqué, la **Fiche de blocage** donne l'origine, le motif, la quantité et l'heure. Après la libération, la page montre qui l'a faite, pourquoi et quand. Elle montre aussi les contrôles, les défauts et les RNC du lot.
 
 ### Revoir un contrôle
 
@@ -259,11 +295,11 @@ Dans le planning, appuyez sur **Voir**. Le plan, l'échantillon, la décision et
 
 | Rôle | Accès aujourd'hui |
 |---|---|
-| Auditeur | Contrôles, défauts, lots et tableau de bord, sans rien modifier. Peut exporter les défauts en CSV. |
+| Auditeur | Contrôles, défauts, RNC, lots et tableau de bord, sans rien modifier. Peut exporter les défauts en CSV. |
 | Administrateur | Tableau de bord. Les comptes, les PIN et les paramètres se gèrent dans l'administration technique. |
 | Responsable d'action | Tableau de bord seulement. Ses actions arriveront avec les CAPA. |
 
-Le responsable qualité et le chef de production peuvent aussi exporter les défauts avec **Exporter en CSV**.
+Le responsable qualité, le chef de production, l'auditeur et l'administrateur peuvent aussi exporter la liste des défauts dans **Rapports & analyses**. Dans la boîte des défauts, **Exporter en CSV** garde vos filtres.
 
 Si l'écran indique « Non disponible pour votre rôle », votre rôle ne permet pas d'ouvrir la page. En cas d'erreur, voyez l'administrateur.
 
@@ -273,10 +309,10 @@ Certaines de ces fonctions apparaissent à l'écran, grisées ou marquées « Ve
 
 | Fonction | Aujourd'hui | Que faire |
 |---|---|---|
-| RNC et décision sur le lot | Aucun rapport ne peut être ouvert. | Prévenez le responsable qualité et suivez la procédure de votre usine. |
+| Listes de l'usine et import CSV, dans **Administration** | Ouverts au responsable qualité et à l'administrateur, seulement si votre serveur contient cette fonction. Sinon la page dit « Fonction prévue ». | Voyez l'administrateur. |
 | CAPA et « Mes actions » | Pages non disponibles. | Suivez les actions avec la méthode actuelle de votre usine. |
 | Notifications | Crucible n'envoie aucune notification. | Prévenez vous-même la personne concernée. |
-| Rapports PDF et Excel | Boutons grisés. | Seule la liste des défauts s'exporte, en CSV. |
+| Rapports PDF et Excel, dont le RNC et le 8D | Boutons grisés ou marqués « Plus tard ». | Seule la liste des défauts s'exporte, en CSV. |
 | Travail hors ligne | Rien n'est enregistré sans réseau. | Attendez le retour du réseau, puis vérifiez la dernière valeur. |
 | Plans de contrôle dans l'application | Page non disponible. Les plans sont préparés dans l'administration technique. | Voyez le responsable qualité. |
 | Recherche d'un lot par OF ou numéro de série | Non disponible dans **Traçabilité des lots**. | Utilisez le code du lot. |
