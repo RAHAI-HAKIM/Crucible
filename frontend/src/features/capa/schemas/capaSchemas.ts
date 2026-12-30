@@ -28,11 +28,11 @@ export const openSchema = z.object({
   ncrs: z
     .array(z.custom<LinkedNcr>())
     .min(1, E('ncrRequired'))
-    .refine((xs) => new Set(xs.map((n) => n.site.id)).size <= 1, E('sameSite')),
+    .refine((xs) => new Set(xs.map((n) => n.siteId)).size <= 1, E('sameSite')),
   ...problemShape,
 });
 export type OpenForm = z.infer<typeof openSchema>;
-export const toCreatePayload = (v: OpenForm): CreateCapaPayload => ({ ncrRefs: v.ncrs.map((n) => n.ref), ...toProblemPayload(v) });
+export const toCreatePayload = (v: OpenForm): CreateCapaPayload => ({ ncrRefs: v.ncrs.map((n) => n.reference), ...toProblemPayload(v) });
 
 /* ---- Root cause ---- */
 
