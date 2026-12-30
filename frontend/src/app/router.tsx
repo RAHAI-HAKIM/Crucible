@@ -38,6 +38,8 @@ const NcrListPage = page(ncr, 'NcrListPage');
 const NcrOpenPage = page(ncr, 'NcrOpenPage');
 const NcrDetailPage = page(ncr, 'NcrDetailPage');
 
+const reports = () => import('@/features/reports');
+const ReportsPage = page(reports, 'ReportsPage');
 const admin = () => import('@/features/admin');
 const MasterDataPage = page(admin, 'MasterDataPage');
 const CsvImportPage = page(admin, 'CsvImportPage');
@@ -83,6 +85,8 @@ export const router = createRouter([
             { path: 'ncr/new', element: el(<NcrOpenPage />, 'ncr.open') },
             { path: 'ncr/:ref', element: el(<NcrDetailPage />, 'ncr.view') },
           ]),
+      // F11 — Reports: the defect export; the PDF reports have no API yet
+      { path: 'reports', element: el(<ReportsPage />, 'defect.export') },
       // F2 — Master data. The mock server has no master-data endpoint.
       ...(IS_MOCK
         ? []
@@ -95,7 +99,6 @@ export const router = createRouter([
       { path: 'inspection-plans/*', element: <FutureFeature code="F3" titleKey="nav.plans" /> },
       { path: 'capa/*', element: <FutureFeature code="F7" titleKey="nav.capa" /> },
       { path: 'my-actions', element: <FutureFeature code="F7" titleKey="future.myActions" /> },
-      { path: 'reports/*', element: <FutureFeature code="F11" titleKey="nav.reports" /> },
       { path: 'analysis/*', element: <FutureFeature code="F10" titleKey="future.analysis" /> },
       { path: 'notifications', element: <FutureFeature code="F12" titleKey="nav.notifications" /> },
       { path: 'admin/*', element: <FutureFeature code="F13" titleKey="nav.admin" /> },

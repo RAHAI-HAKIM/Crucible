@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import {
   Button, ButtonLink, ClearFilters, DataTable, FilterBar, FilterSelect, Icon, IconButton, PageHeader, Pagination, SearchInput,
-  StateBlock, useToast, type Column, type IconName, type SortState,
+  StateBlock, type Column, type IconName, type SortState,
 } from '@/design-system';
 import {
   ApiErrorState, DefectStatusTag, HoldTag, MockDataPill, RecordId, RecurrenceTag, SeverityBadge, SourceTag, TriageTag,
@@ -11,7 +11,7 @@ import { useAuth } from '@/features/auth';
 import { useI18n } from '@/i18n';
 import { useFormat } from '@/lib/format';
 import { useDefectCatalogue, useDefects } from '../hooks/useDefectQueries';
-import { defectService } from '../services/defectService';
+import { useDefectExport } from '../hooks/useDefectExport';
 import { useShiftLabel } from '../shiftLabel';
 import type { DefectListParams, DefectPreset, DefectSummary } from '../types';
 
@@ -29,7 +29,6 @@ export function DefectInboxPage() {
   const shiftLabel = useShiftLabel();
   const f = useFormat();
   const nav = useNavigate();
-  const toast = useToast();
   const { can } = useAuth();
   const [sp] = useSearchParams();
   // Drilldowns (dashboard Pareto, lot pages) arrive with ?category= / ?lot= / ?preset=
@@ -41,7 +40,7 @@ export function DefectInboxPage() {
     preset: (PRESETS as string[]).includes(sp.get('preset') ?? '') ? (sp.get('preset') as DefectPreset) : 'all',
   }));
   const [selected, setSelected] = useState<DefectSummary | null>(null);
-  const [exporting, setExporting] = useState(false);
+  const { run: runExport, exporting } = useDefectExport();
   const q = useDefects(toQuery(p));
   const cat = useDefectCatalogue();
   const set = (patch: Partial<DefectListParams>) => setP((x) => ({ ...x, page: 1, ...patch }));
@@ -53,24 +52,6 @@ export function DefectInboxPage() {
   const open = (r: DefectSummary) => {
     if (window.matchMedia('(max-width: 1180px)').matches) nav(`/defects/${r.ref}`);
     else setSelected((x) => (x?.ref === r.ref ? null : r));
-  };
-
-  const doExport = async () => {
-    setExporting(true);
-    try {
-      const res = await defectService.exportCsv(toQuery({ ...p, page: undefined }));
-      const url = URL.createObjectURL(new Blob([res.content], { type: 'text/csv;charset=utf-8' }));
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = res.filename;
-      a.click();
-      URL.revokeObjectURL(url);
-      toast.show('ok', t('defects.inbox.exported'), res.filename);
-    } catch {
-      toast.show('bad', t('defects.inbox.exportFailed'), t('states.error.body'));
-    } finally {
-      setExporting(false);
-    }
   };
 
   const columns: Column<DefectSummary>[] = [
@@ -117,7 +98,7 @@ export function DefectInboxPage() {
         lead={t('ui.f5.in.lede')}
         actions={
           <>
-            {can('defect.export') && <Button variant="secondary" icon={<Icon name="download" />} onClick={() => void doExport()} loading={exporting}>{t('defects.inbox.export')}</Button>}
+            {can('defect.export') && <Button variant="secondary" icon={<Icon name="download" />} onClick={() => void runExport(toQuery({ ...p, page: undefined }))} loading={exporting}>{t('defects.inbox.export')}</Button>}
             {can('defect.report') && <ButtonLink variant="brand" to="/defects/new" icon={<Icon name="plus" />}>{t('ui.p.df_new')}</ButtonLink>}
           </>
         }
