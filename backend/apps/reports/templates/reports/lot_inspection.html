@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="{{ lang }}" dir="{{ direction }}">
+<head>
+  <meta charset="utf-8">
+  <title>{{ t.title }} — {{ lot.code }}</title>
+  <link rel="stylesheet" href="report.css">
+</head>
+<body>
+  <h1>{{ t.title }} — <bdi>{{ lot.code }}</bdi></h1>
+  <table class="facts">
+    <tr><th>{{ t.site }}</th><td><bdi>{{ lot.site }}</bdi></td><th>{{ t.product }}</th><td><bdi>{{ lot.product }}</bdi></td></tr>
+    <tr><th>{{ t.quantity }}</th><td><bdi>{{ lot.quantity }}</bdi></td><th>{{ t.lot_status }}</th><td>{{ lot.status }}</td></tr>
+    {% if lot.work_order %}<tr><th>{{ t.work_order }}</th><td colspan="3"><bdi>{{ lot.work_order }}</bdi></td></tr>{% endif %}
+    {% if lot.supplier %}<tr><th>{{ t.supplier }}</th><td><bdi>{{ lot.supplier }}</bdi></td><th>{{ t.supplier_lot }}</th><td><bdi>{{ lot.supplier_lot }}</bdi></td></tr>{% endif %}
+  </table>
+
+  {% for i in inspections %}
+    <h2>{{ t.inspection }} <bdi>{{ i.reference }}</bdi></h2>
+    <table class="facts">
+      <tr><th>{{ t.stage }}</th><td>{{ i.stage }}</td><th>{{ t.plan }}</th><td><bdi>{{ i.plan }}</bdi></td></tr>
+      <tr><th>{{ t.rule }}</th><td><bdi>{{ i.rule }}</bdi></td><th>{{ t.table }}</th><td><bdi>{{ i.table|default:"—" }}</bdi></td></tr>
+      <tr><th>{{ t.level }}</th><td><bdi>{{ i.level|default:"—" }}</bdi></td><th>{{ t.aql }}</th><td><bdi>{{ i.aql|default:"—" }}</bdi></td></tr>
+      <tr><th>{{ t.sample }}</th><td><bdi>{{ i.sample }}</bdi></td><th>{{ t.ac_re }}</th><td><bdi dir="ltr">{{ i.ac_re }}</bdi></td></tr>
+      <tr><th>{{ t.line }}</th><td><bdi>{{ i.line|default:"—" }}</bdi></td><th>{{ t.station }}</th><td><bdi>{{ i.station }}</bdi></td></tr>
+      <tr><th>{{ t.shift }}</th><td><bdi>{{ i.shift }}</bdi></td><th>{{ t.inspector }}</th><td><bdi>{{ i.inspector }}</bdi></td></tr>
+      <tr><th>{{ t.signed_by }}</th><td><bdi>{{ i.signed_by }}</bdi></td><th>{{ t.signed_at }}</th><td><bdi dir="ltr">{{ i.signed_at }}</bdi></td></tr>
+      <tr><th>{{ t.decision }}</th><td colspan="3" class="{% if i.outcome == 'REJECTED' %}fail{% endif %}">{{ i.decision }}</td></tr>
+      {% if i.override %}<tr><th>{{ t.override }}</th><td colspan="3"><bdi>{{ i.override }}</bdi></td></tr>{% endif %}
+    </table>
+    {% if i.unverified %}<p class="warning">{{ t.unverified }}</p>{% endif %}
+
+    <h2>{{ t.results }}</h2>
+    <table>
+      <thead><tr><th>{{ t.unit }}</th><th>{{ t.serial }}</th><th>{{ t.characteristic }}</th><th>{{ t.limits }}</th><th>{{ t.value }}</th><th>{{ t.result }}</th></tr></thead>
+      <tbody>
+        {% for r in i.rows %}
+          <tr class="{% if r.code == 'FAIL' %}fail{% endif %}">
+            <td><bdi>{{ r.unit }}</bdi></td><td><bdi>{{ r.serial }}</bdi></td><td><bdi>{{ r.characteristic }}</bdi></td>
+            <td><bdi dir="{% if r.variable %}ltr{% else %}auto{% endif %}">{{ r.limits }}</bdi></td><td><bdi>{{ r.value }}</bdi></td>
+            <td>{{ r.result }}{% if r.reason %} — <bdi>{{ r.reason }}</bdi>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {% if i.corrections %}
+      <h2>{{ t.corrections }}</h2>
+      <table>
+        <thead><tr><th>{{ t.unit }}</th><th>{{ t.characteristic }}</th><th>{{ t.before }}</th><th>{{ t.after }}</th><th>{{ t.reason }}</th><th>{{ t.by }}</th><th>{{ t.date }}</th></tr></thead>
+        <tbody>
+          {% for c in i.corrections %}
+            <tr><td><bdi>{{ c.unit }}</bdi></td><td><bdi>{{ c.characteristic }}</bdi></td><td><bdi>{{ c.before }}</bdi></td><td><bdi>{{ c.after }}</bdi></td><td><bdi>{{ c.reason }}</bdi></td><td><bdi>{{ c.by }}</bdi></td><td><bdi dir="ltr">{{ c.date }}</bdi></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  {% endfor %}
+
+  {% if defects %}
+    <h2>{{ t.defects }}</h2>
+    <table>
+      <thead><tr><th>{{ t.reference }}</th><th>{{ t.defects }}</th><th>{{ t.severity }}</th><th>{{ t.quantity }}</th></tr></thead>
+      <tbody>
+        {% for d in defects %}
+          <tr><td><bdi>{{ d.reference }}</bdi></td><td><bdi>{{ d.title }}</bdi></td><td><bdi>{{ d.severity }}</bdi></td><td><bdi>{{ d.quantity }}</bdi></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+
+  <p>{{ t.generated }} <bdi dir="ltr">{{ generated_at }}</bdi></p>
+</body>
+</html>

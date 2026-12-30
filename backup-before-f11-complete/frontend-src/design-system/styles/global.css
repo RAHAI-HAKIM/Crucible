@@ -1,0 +1,73 @@
+/* Global styles: the Crucible UI design reference (verbatim port) + app-level utilities.
+   Theme classes `.light` / `.dark` are set on <body> by ThemeProvider (as in the reference). */
+@import './crucible.css';
+@import '../tokens/tokens.css';
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+#root { min-height: 100%; }
+h1, h2, h3, h4, p, dl, dd, figure { margin: 0; }
+button:disabled { cursor: not-allowed; }
+table { border-collapse: collapse; }
+
+/* identifiers, codes, measurements: always LTR and isolated inside RTL text */
+.ltr-id { font-family: var(--f-mono); direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+.visually-hidden {
+  position: absolute !important;
+  inline-size: 1px; block-size: 1px;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%);
+  white-space: nowrap;
+}
+.flip-rtl:dir(rtl), [dir="rtl"] .flip-rtl, [dir=rtl] svg.flip { transform: scaleX(-1); }
+.skip-link { position: absolute; inset-inline-start: 8px; inset-block-start: -60px; z-index: 100; padding: 10px 14px; background: var(--ink); color: var(--bg); font-weight: 700; }
+.skip-link:focus { inset-block-start: 8px; }
+a.btn { text-decoration: none; }
+a.lnk { text-decoration: none; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* native <dialog> carrying the reference .modal skin */
+dialog.modal { padding: 0; color: var(--ink); margin: auto; }
+dialog.modal::backdrop { background: rgba(0, 0, 0, .62); }
+/* mobile navigation drawer */
+.drawer-scrim { position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, .62); }
+.drawer { position: fixed; inset-block: 0; inset-inline-start: 0; z-index: 71; width: min(320px, 88vw); background: var(--sb-bg); color: var(--sb-ink); overflow-y: auto; }
+
+/* Two-column page grids collapse on narrow frames (reference #sampg / #dsplit behaviour). */
+@container app (max-width: 980px) {
+  .sampg { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+/* Keyboard hints (reference kbd helper). */
+kbd { font: 600 11px var(--f-mono); border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 4px; padding: 1px 6px; background: var(--surface2); }
+@container app (max-width: 980px) {
+  .idov { grid-template-columns: minmax(0, 1fr) !important; }
+}
+@container app (max-width: 980px) {
+  .hfx { grid-template-columns: minmax(0, 1fr) !important; }
+}
+.chain a.nd { text-decoration: none; color: inherit; }
+a.sq { text-decoration: none; color: inherit; }
+@container app (max-width: 1180px) {
+  .dsplit { grid-template-columns: minmax(0, 1fr) !important; }
+}
+@container app (max-width: 760px) {
+  .dsum { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+
+/* Small layout helpers built on the reference vocabulary (used by the defect screens). */
+.g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.span2 { grid-column: 1 / -1; }
+.tagrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ml-auto { margin-inline-start: auto; }
+.ctxbar .v { display: block; font-weight: 600; font-size: 13.5px; margin-top: 2px; }
+.ctxbar .ci.fail { background: var(--bad-soft); }
+.ctxbar .ci.fail .v { color: var(--bad); }
+.origin { display: inline-flex; align-items: center; gap: 4px; font: 600 10px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; border: 1px solid var(--line2); padding: 2px 6px; border-radius: 2px; color: var(--muted); vertical-align: middle; }
+.origin[data-origin="inherited"], .origin[data-origin="inspection"] { color: var(--info); border-color: var(--info-line); background: var(--info-soft); }
+.origin[data-origin="suggested"] { color: var(--ink2); border-style: dashed; }
+.fsec-b.flow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.rvt { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.rvt th { text-align: start; font-weight: 400; color: var(--muted); padding: 10px 8px; border-bottom: 1px solid var(--line); width: 34%; }
+.rvt td { padding: 10px 8px; border-bottom: 1px solid var(--line); }
+@container app (max-width: 760px) { .g2 { grid-template-columns: minmax(0, 1fr); } }

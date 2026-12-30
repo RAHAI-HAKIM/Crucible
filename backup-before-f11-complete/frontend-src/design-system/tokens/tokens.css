@@ -1,0 +1,30 @@
+/* =============================================================================
+   CRUCIBLE · TOKENS
+   The source of truth is the design reference (crucible.css, `.light` / `.dark`).
+   The aliases below keep older component modules on the same palette.
+   ========================================================================== */
+:root {
+  --font-sans: var(--f-ui);
+  --font-arabic: var(--f-ar);
+  --font-mono: var(--f-mono);
+  --fs-micro: 0.6875rem; --fs-xs: 0.75rem; --fs-sm: 0.8125rem; --fs-md: 0.875rem; --fs-lg: 1.125rem;
+  --fs-xl: 1.5rem; --fs-2xl: 2rem; --fs-3xl: 2.75rem;
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px; --sp-8: 64px;
+  --rule-hair: 1px; --rule-strong: 2px; --rule-heavy: 4px;
+  --touch: 44px; --touch-lg: 56px;
+  --dur-fast: 120ms; --dur: 200ms;
+  --z-sticky: 20; --z-header: 30; --z-drawer: 60; --z-modal: 70; --z-toast: 80;
+  --stretch-condensed: 80%; --tracking-label: .1em;
+}
+.light, .dark {
+  --c-bg: var(--bg); --c-surface: var(--surface); --c-surface-2: var(--surface2); --c-surface-sunk: var(--sunk);
+  --c-inverse: var(--sl1); --c-on-inverse: var(--slink); --c-on-inverse-muted: var(--slmuted);
+  --c-ink: var(--ink); --c-ink-2: var(--ink2); --c-muted: var(--muted); --c-faint: var(--faint);
+  --c-rule: var(--rule); --c-rule-soft: var(--line2); --c-rule-faint: var(--line);
+  --c-brand: var(--brand); --c-brand-strong: var(--brand-h); --c-on-brand: var(--brand-ink); --c-focus: var(--focus);
+  --c-ok: var(--ok); --c-ok-soft: var(--ok-soft); --c-warn: var(--warn); --c-warn-fill: var(--warn-fill); --c-warn-soft: var(--warn-soft);
+  --c-bad: var(--bad); --c-bad-strong: var(--bad-fill); --c-bad-soft: var(--bad-soft);
+  --c-info: var(--info); --c-info-soft: var(--info-soft); --c-neutral: var(--ink2);
+  --c-chart-1: var(--ink); --c-chart-2: var(--steel); --c-chart-accent: var(--brand); --c-chart-grid: var(--line);
+  --scrim: rgba(0, 0, 0, .62);
+}

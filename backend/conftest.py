@@ -17,7 +17,6 @@ def other_site(db):
 
 @pytest.fixture
 def users(site):
-    """One user per role, all assigned to `site` only."""
     return {
         role: make_user(f"{role.value[:2]}-{i:03d}", role, sites=[site], full_name=f"Test {role.label}")
         for i, role in enumerate(Role)
@@ -46,8 +45,6 @@ def api():
 
 @pytest.fixture
 def api_as(api):
-    """A client logged in as `user`. The first call reuses the `api` fixture's client; each later call gets
-    its own client, so two users in one test never share a session."""
     clients = []
 
     def _login(user):

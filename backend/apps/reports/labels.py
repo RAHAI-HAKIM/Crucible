@@ -1,0 +1,78 @@
+"""Fixed texts of the PDF reports. The Arabic wording still needs review by a quality professional (F14)."""
+
+# key: (French, Arabic, English)
+_TEXTS = {
+    "title": ("Rapport d’inspection du lot", "تقرير فحص الدفعة", "Lot inspection report"),
+    "lot": ("Lot", "الدفعة", "Lot"),
+    "site": ("Site", "الموقع", "Site"),
+    "product": ("Produit", "المنتج", "Product"),
+    "quantity": ("Quantité", "الكمية", "Quantity"),
+    "work_order": ("Ordre de fabrication", "أمر التصنيع", "Work order"),
+    "supplier": ("Fournisseur", "المورد", "Supplier"),
+    "supplier_lot": ("Lot fournisseur", "دفعة المورد", "Supplier lot"),
+    "lot_status": ("Statut du lot", "حالة الدفعة", "Lot status"),
+    "inspection": ("Inspection", "الفحص", "Inspection"),
+    "stage": ("Étape", "المرحلة", "Stage"),
+    "plan": ("Plan de contrôle", "خطة الفحص", "Inspection plan"),
+    "rule": ("Règle d’échantillonnage", "قاعدة أخذ العينات", "Sampling rule"),
+    "level": ("Niveau", "مستوى الفحص", "Level"),
+    "aql": ("NQA", "مستوى الجودة المقبول", "AQL"),
+    "table": ("Édition de la table", "إصدار الجدول", "Table edition"),
+    "sample": ("Taille d’échantillon", "حجم العينة", "Sample size"),
+    "ac_re": ("Ac / Re", "القبول / الرفض", "Ac / Re"),
+    "line": ("Ligne", "خط الإنتاج", "Line"),
+    "station": ("Poste", "محطة العمل", "Station"),
+    "shift": ("Équipe", "الوردية", "Shift"),
+    "inspector": ("Inspecteur", "المفتش", "Inspector"),
+    "signed_by": ("Signé par", "وقّعه", "Signed by"),
+    "signed_at": ("Date de signature", "تاريخ التوقيع", "Signed at"),
+    "decision": ("Décision", "القرار", "Decision"),
+    "override": ("Motif de l’écart", "سبب مخالفة الاقتراح", "Override reason"),
+    "unverified": (
+        "Table d’échantillonnage non vérifiée : valeurs à vérifier.",
+        "جدول أخذ العينات غير مُتحقق منه: القيم تحتاج إلى التأكد.",
+        "Sampling table not verified: values to be verified.",
+    ),
+    "results": ("Résultats", "النتائج", "Results"),
+    "unit": ("Unité", "الوحدة", "Unit"),
+    "serial": ("N° de série", "الرقم التسلسلي", "Serial"),
+    "characteristic": ("Caractéristique", "الخاصية", "Characteristic"),
+    "limits": ("Limites", "الحدود", "Limits"),
+    "value": ("Valeur", "القيمة", "Value"),
+    "result": ("Résultat", "النتيجة", "Result"),
+    "corrections": ("Corrections", "التصحيحات", "Corrections"),
+    "before": ("Avant", "قبل", "Before"),
+    "after": ("Après", "بعد", "After"),
+    "reason": ("Motif", "السبب", "Reason"),
+    "by": ("Par", "بواسطة", "By"),
+    "date": ("Date", "التاريخ", "Date"),
+    "defects": ("Défauts", "العيوب", "Defects"),
+    "reference": ("Référence", "المرجع", "Reference"),
+    "severity": ("Gravité", "درجة الخطورة", "Severity"),
+    "generated": ("Généré le", "تاريخ الإصدار", "Generated on"),
+    # stored codes
+    "INCOMING": ("Réception", "الاستلام", "Incoming"),
+    "IN_PROCESS": ("En cours de fabrication", "أثناء التصنيع", "In process"),
+    "FINAL": ("Finale", "النهائي", "Final"),
+    "ACCEPTED": ("Accepté", "مقبول", "Accepted"),
+    "REJECTED": ("Rejeté", "مرفوض", "Rejected"),
+    "IN_PRODUCTION": ("En production", "قيد الإنتاج", "In production"),
+    "AWAITING": ("En attente", "في الانتظار", "Awaiting"),
+    "IN_INSPECTION": ("En inspection", "قيد الفحص", "In inspection"),
+    "HELD": ("Bloqué", "محجوز", "Held"),
+    "RELEASED": ("Libéré", "مُفرج عنه", "Released"),
+    "CLOSED": ("Clôturé", "مغلق", "Closed"),
+    "PASS": ("Conforme", "مطابق", "Pass"),
+    "FAIL": ("Non conforme", "غير مطابق", "Fail"),
+    "NOT_MEASURED": ("Non mesuré", "لم يُقس", "Not measured"),
+    "ISO_2859_1": ("ISO 2859-1", "ISO 2859-1", "ISO 2859-1"),
+    "FIXED": ("Taille fixe", "حجم ثابت", "Fixed size"),
+    "HUNDRED_PERCENT": ("Contrôle à 100 %", "فحص 100%", "100% inspection"),
+}
+
+LANGUAGES = ("fr", "ar", "en")
+
+
+def texts(lang: str) -> dict:
+    index = LANGUAGES.index(lang)
+    return {key: values[index] for key, values in _TEXTS.items()}

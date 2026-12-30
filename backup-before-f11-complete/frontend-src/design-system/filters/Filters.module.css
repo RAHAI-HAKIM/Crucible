@@ -1,0 +1,26 @@
+.bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4);
+  padding-block: var(--sp-3);
+  border-block: var(--rule-strong) solid var(--c-rule);
+}
+.lead { font: 900 var(--fs-xs) / 1 var(--font-sans); font-stretch: var(--stretch-expanded); letter-spacing: 0.04em; text-transform: uppercase; }
+.spacer { flex: 1; }
+.chip {
+  position: relative; display: inline-flex; align-items: baseline; gap: 6px;
+  min-block-size: 36px; padding-block: 8px 6px; padding-inline: 2px 22px;
+  border-block-end: var(--rule-strong) solid var(--c-rule-soft);
+}
+.chip:focus-within { border-block-end-color: var(--c-focus); }
+.chip[data-active='true'] { border-block-end-color: var(--c-ink); }
+.chipLabel { font: 700 var(--fs-micro) / 1 var(--font-sans); font-stretch: var(--stretch-condensed); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--c-muted); }
+.chipValue { font-weight: 800; font-size: var(--fs-sm); white-space: nowrap; }
+.chip select { position: absolute; inset: 0; opacity: 0; inline-size: 100%; cursor: pointer; font-size: 16px; }
+.chevron { position: absolute; inset-inline-end: 2px; inset-block-start: 50%; translate: 0 -50%; pointer-events: none; }
+.search { position: relative; flex: 1 1 260px; max-inline-size: 360px; }
+.search svg { position: absolute; inset-inline-start: 10px; inset-block-start: 50%; translate: 0 -50%; color: var(--c-muted); pointer-events: none; }
+.search input {
+  inline-size: 100%; min-block-size: var(--touch); padding-inline: 36px 12px;
+  border: var(--rule-strong) solid var(--c-ink); background: var(--c-surface); border-radius: 0;
+}
+.count { font: 600 var(--fs-xs) var(--font-mono); color: var(--c-muted); }
+.clear { background: none; border: 0; font-size: var(--fs-xs); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; color: var(--c-ink-2); min-block-size: 36px; }

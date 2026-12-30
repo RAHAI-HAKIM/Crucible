@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "apps.defects",
     "apps.ncr",
     "apps.analytics",
+    "apps.reports",
 ]
 
 MIDDLEWARE = [

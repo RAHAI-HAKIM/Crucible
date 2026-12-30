@@ -1,175 +1,141 @@
-# Crucible backend
+# Browser scenarios (e2e)
 
-Django 5.2 LTS + Django REST Framework + PostgreSQL 16 backend for Crucible, the ENSIA quality-control and
-defect-tracking application. It is built from scratch from **Specification v1.2** and the **latest F4/F5/F9
-frontend**; nothing from the old repository backend is reused.
+Playwright scripts that drive the **real frontend** against this backend and check the result in the database.
+They use `playwright-core` with an installed Chrome; nothing is added to the frontend (decision D1 of Stage 6.1.1).
 
-Current state (25 December 2026): F4 inspection management, F5 defect management and F9 dashboard and analytics
-are built and verified in a browser against the real frontend. **F9 is formally accepted** for the currently agreed
-scope (25 Dec 2026). **F4 and F5 are not yet formally accepted:** their browser verification has passed, and a
-physical-tablet session and a native Arabic review remain. Nothing here is production-ready. The interim sampling
-table is **not verified** and must not be used for real production decisions. The frontend is not under Git; the
-F9 acceptance baseline is frontend tree `85ad2fea…` and the current F4/F5 candidate is `2853488a…`. See
-[docs/status.md](docs/status.md) for the acceptance status, the evidence, what is provisional, what is deferred and
-the known limitations; [docs/evidence-index.md](docs/evidence-index.md) lists where every record is.
+## Setup
 
-## Requirements
+1. **Scratch database.** Never run these against a database you care about: the scripts create lots,
+   inspections, results and defects. `fixtures.py` refuses a database named `crucible`.
 
-- Python 3.12
-- PostgreSQL 16 (Docker Compose file included, or a local install)
-- Node 20+ only if you also run the frontend
+   ```bash
+   createdb -h /tmp crucible_e2e
+   POSTGRES_DB=crucible_e2e python manage.py migrate
+   POSTGRES_DB=crucible_e2e python manage.py seed_demo --password demo-password-2026 --pin 1234
+   ```
 
-## Set up
+   The scenarios need the demo users QI-0417 (inspector) and PS-0233 (supervisor) on the same site, the
+   template lot `LOT-24-1189`, and a task due delay (`inspections.task_due_delay_minutes`, decision 6).
+2. **Backend:** `POSTGRES_DB=crucible_e2e python manage.py runserver 127.0.0.1:8000`.
+3. **Frontend in live mode:** in the frontend folder, `npx vite --mode live --port 5173 --host 127.0.0.1`.
+4. **Scripts:** `cd e2e && npm install`, or point `NODE_PATH` at an existing `node_modules` that has
+   `playwright-core`.
 
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate            # Windows: .venv\Scripts\activate
-pip install -r requirements/dev.txt
-cp .env.example .env                 # adjust if your database differs
-
-docker compose up -d                 # PostgreSQL 16 on localhost:5432 (decision 9)
-python manage.py migrate
-python manage.py seed_demo --password 'choose-a-demo-password' --pin 1234
-python manage.py runserver           # http://localhost:8000
-```
-
-Without Docker, create the database yourself (`createdb crucible`, user and password as in `.env`).
-
-- Sign in: <http://localhost:8000/accounts/login/> with a demo work ID, for example `QM-0102` (quality manager),
-  `QI-0417` (inspector), `PS-0233` (supervisor), `AD-0007` (administrator), `AU-0050` (auditor).
-  All demo users get the password you passed to `seed_demo`.
-- Admin (master data, plans, users, settings): <http://localhost:8000/admin/> as `AD-0007` or `QM-0102`.
-- API schema: <http://localhost:8000/api/schema/>; Swagger UI at <http://localhost:8000/api/docs/> (dev only).
-
-For a first bootstrap account without demo data: `python manage.py createsuperuser` (asks for a work ID).
-
-User life cycle (decision 51): a password set by an administrator in the admin is temporary; the user chooses a
-new one at `/accounts/password/` at the next sign-in. To remove the personal data of a departed user
-(irreversible): `python manage.py anonymise_user <work_id> --yes`.
-
-Offline (decision 52): not part of the current release. Live frontend builds do not queue writes made without a
-connection; `VITE_OFFLINE_QUEUE=on` re-enables the retained queue for experiments only.
-
-## Run the frontend against it
-
-See [docs/frontend-integration.md](docs/frontend-integration.md). In short, in the frontend folder:
-
-```bash
-VITE_API_MODE=live npm run dev       # http://localhost:5173, /api and /accounts forwarded to :8000
-```
-
-## Verify F4
-
-```bash
-python manage.py check_sampling_table          # table metadata, checksum, structure, and whether this mode may use it
-# automatic tasks stay off until the plant sets the due delay (decisions 6, 47); check crucible.W001 warns until then.
-# Sets the delay (audited) and creates the missing tasks of lots already waiting, e.g. 120 minutes:
-python manage.py configure_task_schedule --due-delay-minutes 120
-python manage.py generate_inspection_tasks     # idempotent; run again any time
-pytest apps/inspections tests/contract         # F4 lifecycle, sampling, tasks and contract tests
-```
-
-Then, with the frontend in live mode, sign in as the demo inspector (`QI-0417`), open **Inspections**, start
-the task of `LOT-24-1188`, record results (mark one "not measured", then use the "Measure now" button in that notice
-to measure it), review and sign with the PIN given to `seed_demo`. A rejected inspection holds its lot; sign in
-as `QM-0102` to release it from the lot page. In `prod` mode, starting an ISO 2859-1 inspection answers 409
-`sampling_table_unverified`: the interim table is for dev, test and demo only. It is **not verified**: it
-has not been checked cell by cell against an authoritative copy of the standard, and must not be used for real
-production decisions. Browser results and open lines are in [docs/f4-browser-checklist.md](docs/f4-browser-checklist.md).
-
-## Verify F5
-
-```bash
-pytest apps/defects apps/attachments tests/contract   # F5 lifecycle, photos and contract tests
-python manage.py purge_orphan_attachments              # run hourly from cron in a real deployment
-```
-
-With the frontend in live mode, sign in as `QI-0417`, open **Defects**, report a defect with a photo, then a
-critical one on `LOT-24-1183` (the lot goes to HELD). Sign in as `QM-0102` to triage, reject and export. The
-administrator (`AD-0007`) may export the defect list and download linked photos of their sites through the
-API (spec §5.2), but has no defect pages. The
-browser checks still to be done are in [docs/f5-browser-checklist.md](docs/f5-browser-checklist.md).
-
-## Verify F9
-
-```bash
-pytest apps/analytics tests/contract/test_f9_contract.py   # formulas on hand-built data, scoping, contracts
-pytest tests/contract                                      # all frontend contract tests (keys, value types, nulls)
-```
-
-The contract tests check field names, value types, literal values and nullability against exact copies
-(line endings aside) of the frontend's TypeScript types. No deviation is currently known.
-
-With the frontend in live mode, sign in as `QM-0102` and open **Dashboard**. The KPIs need signed
-inspections: below 30 inspected units in the period the rate tiles say "insufficient data", and NCR and CAPA
-tiles say "no data" (F6 and F7 are not built). Browser results and open lines are in
-[docs/f9-browser-checklist.md](docs/f9-browser-checklist.md).
-
-## Tests and checks
-
-The tests need PostgreSQL (the audit trail's append-only trigger and the constraints are PostgreSQL features).
-
-```bash
-pytest                               # whole suite
-pytest --cov --cov-report=term       # with coverage
-python manage.py makemigrations --check --dry-run
-ruff check . && ruff format --check .
-```
-
-### Frontend contract comparisons
-
-`tests/contract` compares the backend's copies of the frontend types, the permission tables and the role
-names with the real frontend checkout. Two variables control where it is and what a missing checkout does:
-
-| Variable | Default | Effect |
+| Variable | Default | Meaning |
 |---|---|---|
-| `CRUCIBLE_FRONTEND_DIR` | `/mnt/project-files/crucible/frontend` | Path of the frontend folder (the one holding `src/`). |
-| `CRUCIBLE_REQUIRE_FRONTEND` | unset | `1` makes a missing frontend **fail** the comparison tests instead of skipping them. |
+| `POSTGRES_DB` | (required) | the scratch database, also used by `fixtures.py` through `manage.py shell` |
+| `E2E_BASE` | `http://127.0.0.1:5173` | frontend URL (it proxies `/api` and `/accounts` to Django) |
+| `E2E_PASSWORD` | `demo-password-2026` | password of the demo users |
+| `E2E_PYTHON` | `python` | Python of the backend virtual environment |
+| `CHROME_PATH` | `/usr/bin/google-chrome` | Chrome or Chromium executable |
 
-Without the frontend the comparison tests are skipped and the rest of the contract tests still run. The end of
-the pytest output always says which happened, e.g.
-`frontend contract comparisons: SKIPPED (7 tests); CRUCIBLE_FRONTEND_DIR=/nope; CRUCIBLE_REQUIRE_FRONTEND=0`.
-For a release check, run with the frontend present and `CRUCIBLE_REQUIRE_FRONTEND=1`:
+## Run
 
 ```bash
-CRUCIBLE_FRONTEND_DIR=../frontend CRUCIBLE_REQUIRE_FRONTEND=1 pytest tests/contract
+cd e2e
+POSTGRES_DB=crucible_e2e node offline-queue.js        # all scenarios
+POSTGRES_DB=crucible_e2e node offline-queue.js S4     # one scenario by prefix
 ```
 
-## Settings modules
+Each check prints `PASS` or `FAIL`, and the exit code is non-zero when one fails. A scenario that crashes reports
+`FAIL <scenario>: ran to the end` with the error.
 
-| Module | Use |
+## offline-queue.js (Stage 6.2, decision 30)
+
+One browser profile stands for one shared device. A = QI-0417, B = PS-0233. B may record results on the same site,
+so only the owner rule can stop B from sending A's work.
+
+| Scenario | What it shows |
 |---|---|
-| `config.settings.dev` | Local development (DEBUG, Vite origin trusted for CSRF) |
-| `config.settings.demo` | Demonstrations with seed data, no DEBUG |
-| `config.settings.test` | Tests (used automatically by pytest) |
-| `config.settings.prod` | Production: refuses to start without secrets; secure cookies, HSTS, HTTPS |
+| S1 same user reconnects | item stamped with A's signed token; sent once; `recorded_by` A; one idempotency record |
+| S2 different user after sign-out | Sign out keeps the item; nothing sent under B; B sees only an aggregate count (no owner, label, value); sent as A when A is back |
+| S3 session expiry during replay | 401 keeps the item (`blocked_auth`), opens the session dialog, writes nothing; sent as A after A signs in |
+| S4 a request arriving after sign-out | the late request (A's old cookie) gets 401 and writes nothing; A's operation sent under B's session with A's token gets 409 `queue_owner_mismatch`, an edited token 409 `queue_owner_invalid`; both refusals audited without a site |
+| S5 network cut during replay | server commits, the response is lost; the retransmission is answered from the idempotency record; exactly one effect |
+| S6 duplicate by another user | B re-sending A's committed defect operation, with the header removed or replaced, gets 409; one defect, reported by A |
+| S7 two users on one device | each user's item is sent under its own owner only |
+| S8 recovery after a failed sync | failed item kept; B gets no retry or discard; A retries and it is sent as A |
+| S9 legacy unowned item | an item from the old v1 queue is never sent, cannot be discarded, and is kept |
 
-Business values such as lockout thresholds live in the **Setting** table (admin → Core → Settings) and are
-listed with their source in `apps/core/settings_registry.py`. The inspection task due delay has **no default**:
-automatic tasks stay off until the team sets it (decisions 6 and 14).
+**Limits.**
+- "Offline" is simulated by aborting the write requests. Playwright's `setOffline()` does not fire the window events the app listens to.
+- Reconnecting is simulated by dispatching the browser's `online` event.
+- Browsers cancel requests on navigation, so S4 re-sends the late request from Node with the cookies it left with. S4 is a request that reaches the server after the logout; a request already in flight when Sign out is clicked is covered by `lifecycle.js` L2 and L3, and one cut by a logout while the server processes it by the backend tests (`TestSignOutDuringReplay`).
 
-## Troubleshooting
+## stage62-ui.js (Stage 6.2 B and D)
 
-- `/api/v1/auth/me` returns 401: you are not signed in; open `/accounts/login/` first.
-- `no_site_assigned` / `no_role_assigned`: give the user a site and a role in the admin.
-- Login says the account is locked: wait 15 minutes, or use the admin action "Unlock login and PIN".
-- `CSRF Failed` from the frontend: the frontend origin must be in `CSRF_TRUSTED_ORIGINS` (`.env`).
+- **B.** The auditor's schedule (`/inspections`) loads with no 4xx, and its line and shift filters have options from `/inspections/schedule-filters`. `start-context` stays 403 for the auditor. QI-0417 is checked as a control.
+- **D.** In en, fr and ar:
+  - the dashboard breadcrumb and eyebrow name the selected scope;
+  - "All assigned sites" (in each language) is shown for AD-0007 and AU-2090 when they are on two sites;
+  - the site name is shown for one selected site, and for QM-0102, who has a single site;
+  - no site id appears anywhere on the page;
+  - the page is right to left in Arabic.
 
-## Layout
+This script needs AU-2090 assigned to both sites of the scratch database.
 
+## f5-browser.js (F5 browser checklist)
+
+This script runs `docs/f5-browser-checklist.md` on the scratch database. The results, with the lines that are not
+covered, are recorded in that checklist.
+
+| Part | Covers |
+|---|---|
+| A | Report form: lists, stations, zones and default severity; the sixth photo and the file-type message; future time; a routine MAJOR defect; a CRITICAL defect that holds its lot; "Log defect" from a FAIL result |
+| R | The recurrence rule (3 reports of one code at one station) |
+| B | Inbox: counters against their lists, preset, search, filter, sort, paging, and the CSV export (file name, BOM, accents) |
+| C | Detail and triage: photos and their download header, classify, history, reclassify, two-tab conflict, reject without and with a reason, raising to CRITICAL holds the lot, NCR unavailable |
+| D | Lot page: held by the critical defect; release with a reason |
+| E | Roles and sites: no triage or export for the inspector; the auditor read-only; isolation from another site (list, URL, photo, export) |
+| M | French and Arabic at 390 px: no horizontal scroll, translated, right to left |
+
+```bash
+POSTGRES_DB=crucible_e2e node f5-browser.js       # all parts
+POSTGRES_DB=crucible_e2e node f5-browser.js C     # parts run in order, and later parts need A
 ```
-config/            settings per mode, urls
-apps/core          errors, request ID, pagination, idempotency, concurrency, references, settings, events
-apps/accounts      users, roles, sites, login page, lockout, PIN, permission matrix
-apps/audit         append-only audit trail
-apps/masterdata    sites, lines, stations, shifts, products, suppliers, units, severities, defect catalogue
-apps/lots          work orders, lots, lot history, hold and release
-apps/plans         inspection plans, versions, characteristics, approval
-apps/inspections   F4: sampling service and tables, tasks, inspections, results, corrections, signing
-apps/attachments   F5: photo upload, permission-checked download, orphan purge
-apps/defects       F5: defect reporting, triage, rejection, recurrence flag, inbox, export
-apps/analytics     F9: dashboard metrics, drill-downs, recurring-defect list (read-only, no tables)
-seed/              demo configurations (machining, electronics assembly)
-tests/             factories, project-level, support and frontend contract tests
-docs/              API conventions, decisions, status, frontend integration, browser checklists
+
+## lifecycle.js (Stage 6.2.1: session lifecycle of the queue)
+
+| Scenario | Checks |
+|---|---|
+| L1 expired session, earlier `/auth/me` data still held | after the 401 nothing is sent, even once B signs in in another tab (no owner refusal needed on the server); B sees only the count; A signs in again and the item is sent once, recorded by A |
+| L2 replay in flight when Sign out is clicked | Sign out waits: the replay finishes before the logout request; one effect, by A; the item shows synced; the session ended |
+| L3 replay committed, response still pending | Sign out waits about 5 s, then logs out; the item is not shown as synced; A's next sign-in resends it and gets the stored result; still one effect |
+| L4 and L5 logout fails (offline, server error) | the app stays, says "Not signed out … still signed in"; the server session is active; the item is kept and syncs again |
+| L6 logout with an expired session | logout answers 401 and the login page opens; the item is kept and sent once at A's next sign-in |
+
+```bash
+POSTGRES_DB=crucible_e2e node lifecycle.js        # all, about 2 minutes
+POSTGRES_DB=crucible_e2e node lifecycle.js L3     # one scenario by prefix
+```
+
+The fixture op `kill_sessions` ends a user's server sessions, as an expiry would.
+
+## final-verification.js (Stage 6.2.2 and 6.2.3)
+
+V1 timed-out replay and reload; V2a and V2b in-flight replay with a failed logout; V3 stale sign-in data;
+V3b draft isolation; V3c a user switch in another tab with no 401 here; V3d a tab that misses the storage signal
+(the dialog check detects the new user); V3e the same user signs in again (no reload, input kept); V3f sign-out
+in one tab clears the others; V3g a burst of storage events (no reload loop); V3h a failed logout tells no other
+tab. V4 (the `session_ended` middleware) is backend only: `apps/core/tests/test_session_middleware.py`.
+
+```bash
+POSTGRES_DB=crucible_e2e node final-verification.js      # about 8 minutes (two cases wait for the 60 s refresh)
+POSTGRES_DB=crucible_e2e node final-verification.js V3c  # one scenario by prefix
+```
+
+## f5-touch-targets.js (F5 touch targets on an inspection-linked defect and its lot)
+
+TT1 every control on an inspection-linked defect (all tabs) and its lot page is at least 44 × 44 px on touch
+(390, 800 and 1024 px) in en, fr and ar; desktop (1440 px) sizes are only reported. TT2 no control overlaps or
+covers another. TT3 no horizontal overflow, and with `E2E_BASE_BEFORE` the layout is compared with the unchanged
+frontend (the Related tab's rows are 44 px apart on touch by design). TT4 keyboard focus and a visible outline on
+each record link (every viewport). TT5 the record links still navigate. TT7 the section-header inspection link:
+every character of the identifier lies inside the link's box, and a tap over each character (its line, and the top
+and bottom of the box) reaches it; the heading beside it is not clipped. TT6 (`TT_PART=related`) related-defect rows: it
+writes a lot and three routine defects. The main part only reads the database (a seeded inspection-linked defect).
+
+```bash
+POSTGRES_DB=crucible_e2e TT_VIEWS=390 node f5-touch-targets.js   # one width (about 4 minutes; all four: about 16)
+POSTGRES_DB=crucible_e2e TT_PART=related node f5-touch-targets.js # TT6, all widths
 ```

@@ -84,7 +84,7 @@ client_data/
 real-data/
 personal-data/
 backend/reports/
-reports/
+/reports/
 **/interviews/raw/
 *.local.*
 *.csv

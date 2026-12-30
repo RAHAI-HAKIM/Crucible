@@ -1,0 +1,37 @@
+.dialog {
+  padding: 0; border: var(--rule-strong) solid var(--c-rule); background: var(--c-surface); color: var(--c-ink);
+  inline-size: min(560px, calc(100vw - 24px)); max-block-size: calc(100dvh - 32px);
+  box-shadow: var(--shadow-pop);
+}
+.dialog.wide { inline-size: min(880px, calc(100vw - 24px)); }
+.dialog::backdrop { background: var(--scrim); }
+.dialog[open] { display: flex; flex-direction: column; animation: pop var(--dur) var(--ease); }
+@keyframes pop { from { transform: translateY(10px); opacity: 0; } }
+.head { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: start; padding: 18px 20px; border-block-end: var(--rule-strong) solid var(--c-rule); }
+.head h2 { font: 900 var(--fs-lg) / 1.15 var(--font-sans); font-stretch: var(--stretch-expanded); text-transform: uppercase; letter-spacing: -0.01em; }
+.head p { margin-block-start: 6px; font-size: var(--fs-sm); color: var(--c-muted); }
+.badge { inline-size: 44px; block-size: 44px; display: grid; place-items: center; background: var(--c-ink); color: var(--c-bg); }
+.badge.bad { background: var(--c-bad); color: #fff; }
+.badge.warn { background: var(--c-warn); color: var(--c-bg); }
+.badge.ok { background: var(--c-ok); color: var(--c-bg); }
+.badge.brand { background: var(--c-brand); color: var(--c-on-brand); }
+.body { padding: 20px; overflow: auto; display: grid; gap: var(--sp-4); }
+.foot { display: flex; justify-content: flex-end; gap: var(--sp-2); padding: 14px 20px; border-block-start: var(--rule-hair) solid var(--c-rule-soft); flex-wrap: wrap; background: var(--c-surface-2); }
+.close { background: none; border: 0; inline-size: var(--touch); block-size: var(--touch); display: grid; place-items: center; margin: -10px; }
+
+.drawer {
+  position: fixed; inset-block: 0; inset-inline-end: 0; z-index: var(--z-drawer);
+  inline-size: min(460px, 100vw); background: var(--c-surface); border-inline-start: var(--rule-strong) solid var(--c-rule);
+  display: flex; flex-direction: column; box-shadow: var(--shadow-pop); animation: slide var(--dur) var(--ease);
+}
+.drawerScrim { position: fixed; inset: 0; background: var(--scrim); z-index: calc(var(--z-drawer) - 1); }
+@keyframes slide { from { transform: translateX(24px); opacity: 0; } }
+
+.popWrap { position: relative; display: inline-flex; }
+.pop {
+  position: absolute; inset-block-start: calc(100% + 6px); inset-inline-end: 0; z-index: var(--z-modal);
+  inline-size: max-content; max-inline-size: min(340px, 90vw); padding: 14px 16px;
+  background: var(--c-inverse); color: var(--c-on-inverse); font-size: var(--fs-sm); box-shadow: var(--shadow-pop);
+}
+.pop.start { inset-inline-end: auto; inset-inline-start: 0; }
+.pop h3 { font: 800 var(--fs-xs) var(--font-sans); letter-spacing: var(--tracking-label); text-transform: uppercase; margin-block-end: 6px; }

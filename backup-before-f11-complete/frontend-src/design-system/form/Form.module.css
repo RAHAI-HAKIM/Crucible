@@ -1,0 +1,72 @@
+.field { display: grid; gap: 6px; min-inline-size: 0; }
+.label {
+  display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
+  font: 700 var(--fs-micro) / 1.2 var(--font-sans);
+  font-stretch: var(--stretch-condensed);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--c-ink-2);
+}
+.req { color: var(--c-brand); }
+.opt { color: var(--c-faint); font-weight: 600; }
+.help { font-size: var(--fs-xs); color: var(--c-muted); }
+.error { display: flex; gap: 6px; align-items: flex-start; font-size: var(--fs-xs); font-weight: 600; color: var(--c-bad); }
+
+.control {
+  inline-size: 100%;
+  min-block-size: var(--touch);
+  padding: 8px 12px;
+  border: 0;
+  border-block-end: var(--rule-strong) solid var(--c-ink);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  border-radius: 0;
+  outline: none;
+  transition: background var(--dur-fast);
+}
+.control:hover:not(:disabled) { background: var(--c-surface-2); }
+.control:focus-visible { background: var(--c-surface-2); box-shadow: inset 0 -2px 0 var(--c-focus); border-block-end-color: var(--c-focus); }
+.control:disabled, .control[readonly] { color: var(--c-muted); background: var(--c-surface-sunk); }
+.control[aria-invalid='true'] { border-block-end-color: var(--c-bad); background: var(--c-bad-soft); }
+textarea.control { min-block-size: 96px; resize: vertical; line-height: var(--lh-body); }
+select.control {
+  appearance: none;
+  padding-inline-end: 36px;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+[dir='rtl'] select.control { background-position: 13px 50%, 18px 50%; }
+.mono { font-family: var(--font-mono); direction: ltr; text-align: start; }
+[dir='rtl'] .mono { text-align: end; }
+
+.check { display: inline-flex; gap: 10px; align-items: flex-start; cursor: pointer; min-block-size: var(--touch); padding-block: 10px; }
+.check input { appearance: none; inline-size: 22px; block-size: 22px; border: var(--rule-strong) solid var(--c-ink); margin: 0; display: grid; place-items: center; background: var(--c-surface); flex-shrink: 0; }
+.check input:checked { background: var(--c-ink); }
+.check input:checked::after { content: ''; inline-size: 10px; block-size: 5px; border: solid var(--c-bg); border-width: 0 0 2px 2px; transform: rotate(-45deg) translate(1px, -1px); }
+
+.stepper { display: grid; grid-template-columns: var(--touch) 1fr var(--touch); align-items: stretch; }
+.stepper button { border: var(--rule-strong) solid var(--c-ink); background: var(--c-surface); display: grid; place-items: center; }
+.stepper button:hover:not(:disabled) { background: var(--c-ink); color: var(--c-bg); }
+.stepper .control { text-align: center; border-block: var(--rule-strong) solid var(--c-ink); }
+
+.seg { display: inline-flex; border: var(--rule-strong) solid var(--c-ink); flex-wrap: wrap; }
+.seg button {
+  min-block-size: 36px; padding: 0 14px; border: 0; background: transparent;
+  font: 700 var(--fs-xs) / 1 var(--font-sans); letter-spacing: 0.06em; text-transform: uppercase;
+}
+.seg button + button { border-inline-start: var(--rule-hair) solid var(--c-rule-soft); }
+.seg button[aria-pressed='true'], .seg button[aria-checked='true'] { background: var(--c-ink); color: var(--c-bg); }
+.seg.lg button { min-block-size: var(--touch); padding: 0 18px; }
+
+.radioCards { display: grid; gap: var(--sp-2); grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.radioCard {
+  display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: start; text-align: start;
+  padding: 14px; border: var(--rule-strong) solid var(--c-rule-soft); background: var(--c-surface); min-block-size: var(--touch-lg);
+}
+.radioCard:hover { border-color: var(--c-ink); }
+.radioCard[aria-checked='true'] { border-color: var(--c-ink); box-shadow: inset 0 0 0 2px var(--c-ink); background: var(--c-surface-2); }
+.radioCard .rcTitle { font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; }
+.radioCard .rcDesc { grid-column: 2; font-size: var(--fs-xs); color: var(--c-muted); }
+.radioCard .rcMeta { grid-column: 2; }
