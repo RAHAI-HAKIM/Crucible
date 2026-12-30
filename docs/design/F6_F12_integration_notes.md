@@ -19,6 +19,20 @@ Checked in a throwaway copy that merges this branch with `feat/S1-DO-masterdata-
 
 Order: `main` with the NCR API, then `feat/S1-DO-masterdata-api`, then this branch. Without the master-data branch, the master-data pages say that they are not in this release.
 
+The test change must land together with this branch. The test compares the two lists for equality, so it fails with the branch alone and also with the change alone.
+
+### Where each right comes from
+
+| Right | Roles | Specification §5.2 | Agent context §4 | Backend matrix and API |
+|---|---|---|---|---|
+| `masterdata.manage` | Administrator, quality manager | Yes: "Configure master data and defect catalogue" | Yes | Yes |
+| `ncr.open` | Quality manager, inspector, supervisor | Yes: "Open an NCR" | Yes | Yes |
+| `ncr.disposition` | Quality manager | Yes for the decision. Closing the NCR is not named | Yes, "also covers close" | Yes |
+| `ncr.contain` | Quality manager, inspector, supervisor | Not named | Yes | Yes |
+| `ncr.view` | Quality manager, inspector, supervisor, auditor | Auditor: §5.1 "Browse records". The others: only implied by the right to open | Yes | Yes |
+
+The administrator and the action owner have no NCR right in any source. `backend/docs/decisions.md` still says in decisions 7 and 29 that NCR is out of scope; the backend owner should mark both as superseded.
+
 ## Requested changes
 
 | # | Area | Today | Needed | Effect on the screens until then |
@@ -32,7 +46,11 @@ Order: `main` with the NCR API, then `feat/S1-DO-masterdata-api`, then this bran
 | 7 | Dashboard | `open_ncrs` always answers `NO_DATA`, with the text "Available with NCR management (F6)" | The real figure and a new text | The tile says "not calculated in this release" |
 | 8 | Lots (F12, Must) | `GET /lots` only lists the lots of one work order. There is no other search | See below | A lot opens by its exact code only |
 
-Not decided anywhere, so the screens do nothing about it: whether a lot with an open NCR can be released. The API allows it.
+## Releasing a lot with an open NCR
+
+Allowed today. Decision 10 (approved) says that a quality manager releases a held lot with a reason, and that v1 has no other precondition. The specification (F6) asks for the same two things. `backend/apps/lots/policies.py` keeps `RELEASE_PRECONDITIONS` empty for a later NCR rule.
+
+Decision 10 was taken when NCR was out of scope (decision 7), so the product owner should confirm it now that NCR exists. Checked on the real API on 30 December 2026: a held lot with four open NCRs went to `RELEASED` and the NCRs stayed open. The risk is that a nonconforming lot goes back to production before anyone decides on its disposition. The lot page lists the NCRs with their status, but the release window does not mention them.
 
 ## Proposed lot search (F12)
 
