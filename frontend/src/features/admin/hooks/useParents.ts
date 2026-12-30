@@ -12,11 +12,11 @@ export interface ParentOption {
   active: boolean;
 }
 
-/** The records a parent field can point to. Loads nothing while the API does not define the parent. */
+/** The records a parent field can point to. */
 export function useParents(parent: ParentSpec | undefined) {
   const { user } = useAuth();
   const { locale } = useI18n();
-  const source = parent?.api ? parent.source : undefined;
+  const source = parent?.source;
   const fromList = source !== undefined && source !== 'sites';
   const q = useQuery({
     queryKey: masterDataKeys.parents(source as MasterResource),
@@ -31,8 +31,8 @@ export function useParents(parent: ParentSpec | undefined) {
     if (!source) return undefined;
     // codes repeat between sites (every site can have a line L1), so a user of several sites also sees the site
     const siteName = (r: MasterRecord) => {
-      const site = (sites?.length ?? 0) > 1 ? RESOURCES[source].parent?.api?.read(r) : undefined;
-      return site && (site.name ?? sites?.find((s) => s.id === site.id)?.name);
+      const { parent: up } = RESOURCES[source];
+      return (sites?.length ?? 0) > 1 && up?.source === 'sites' ? sites?.find((s) => s.id === r[up.field])?.name : undefined;
     };
     return q.data?.map((r) => ({ id: r.id, label: [r.code, nameOf(r, locale), siteName(r)].filter(Boolean).join(' · '), active: r.active }));
   }, [source, sites, q.data, locale]);

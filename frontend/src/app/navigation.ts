@@ -1,7 +1,7 @@
 import type { MessageKey } from '@/i18n';
 import type { IconName } from '@/design-system';
 import type { Action } from '@/lib/permissions';
-import { OFFLINE_QUEUE_ENABLED } from '@/lib/api/config';
+import { IS_MOCK, OFFLINE_QUEUE_ENABLED } from '@/lib/api/config';
 
 export interface NavItem {
   to: string;
@@ -59,7 +59,15 @@ export const NAV_GROUPS: NavGroup[] = [
     labelKey: 'ui.nav.g.sys',
     items: [
       { to: '/notifications', labelKey: 'ui.nav.notif', icon: 'bell', future: true, match: ['/notifications'] },
-      { to: '/admin', labelKey: 'ui.nav.admin', icon: 'admin', future: true, match: ['/admin'] },
+      IS_MOCK
+        ? { to: '/admin', labelKey: 'ui.nav.admin', icon: 'admin', future: true, match: ['/admin'] }
+        : {
+            to: '/admin/master-data', labelKey: 'ui.nav.admin', icon: 'admin', action: 'masterdata.manage', match: ['/admin'],
+            sub: [
+              { to: '/admin/master-data', labelKey: 'ui.sub.masterdata', end: true },
+              { to: '/admin/master-data/import', labelKey: 'ui.sub.dataimport' },
+            ],
+          },
     ],
   },
 ];

@@ -1,17 +1,17 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
-  Button, ButtonLink, Callout, ClearFilters, ConfirmDialog, DataTable, FilterBar, FilterSelect, Icon, PageHeader, Pagination, SearchInput, StateBlock, Tag, useToast,
+  Button, ButtonLink, ClearFilters, ConfirmDialog, DataTable, FilterBar, FilterSelect, Icon, PageHeader, Pagination, SearchInput, StateBlock, Tag, useToast,
   type Column,
 } from '@/design-system';
-import { ApiErrorState, PageSkeleton, PermissionDenied } from '@/components';
-import { useAuth } from '@/features/auth';
+import { ApiErrorState } from '@/components';
 import { useI18n } from '@/i18n';
+import { isApiError } from '@/lib/api';
 import { cx } from '@/lib/utils/cx';
 import { MasterDataFormDialog, SaveError } from '../components/MasterDataFormDialog';
-import { useCanManageMasterData, useMasterRecords, useSetMasterRecordActive } from '../hooks/useMasterData';
+import { useMasterRecords, useSetMasterRecordActive } from '../hooks/useMasterData';
 import { useParents } from '../hooks/useParents';
-import { canCreate, isMasterResource, nameOf, RESOURCE_NAMES, RESOURCES, shortTime } from '../resources';
+import { isMasterResource, nameOf, RESOURCE_NAMES, RESOURCES, shortTime } from '../resources';
 import type { ActiveFilter, MasterListParams, MasterRecord, MasterResource } from '../types';
 
 const INITIAL: MasterListParams = { active: 'true', q: '', page: 1 };
@@ -19,11 +19,7 @@ const INITIAL: MasterListParams = { active: 'true', q: '', page: 1 };
 /** F2 master data. The route's `:resource` parameter picks the list; without it, the first one opens. */
 export function MasterDataPage() {
   const { t } = useI18n();
-  const { user, loading } = useAuth();
-  const allowed = useCanManageMasterData();
   const resource = useParams().resource ?? RESOURCE_NAMES[0] ?? '';
-  if (loading) return <PageSkeleton />;
-  if (!user || !allowed) return <PermissionDenied />;
   if (!isMasterResource(resource)) return <StateBlock code="404" title={t('states.notFound.title')} description={t('states.notFound.route')} />;
   // the key gives each list its own filters and dialogs
   return <MasterList key={resource} resource={resource} />;
@@ -41,11 +37,11 @@ function MasterList({ resource }: { resource: MasterResource }) {
   const { labelKey, parent } = RESOURCES[resource];
   const parents = useParents(parent);
   const title = t(labelKey);
-  const creatable = canCreate(resource);
+  // the F2 API is on a team branch: a server without it answers 404 to every list
+  if (isApiError(q.error) && q.error.kind === 'not_found') return <StateBlock title={t('future.body.title')} description={t('future.body.text')} />;
   const filtered = p.q.trim() !== '' || p.active !== INITIAL.active;
   const parentName = (r: MasterRecord) => {
-    const ref = parent?.api?.read(r);
-    return ref && (ref.name ?? parents.options?.find((o) => o.id === ref.id)?.label);
+    return parents.options?.find((o) => parent && o.id === r[parent.field])?.label;
   };
 
   const activate = (record: MasterRecord) =>
@@ -54,7 +50,7 @@ function MasterList({ resource }: { resource: MasterResource }) {
         toast.show('ok', t('admin.activated', { code: record.code }));
         if (p.active !== 'all' && p.page > 1 && q.data?.results.length === 1) setP((x) => ({ ...x, page: x.page - 1 }));
       },
-      onError: () => toast.show('bad', t('admin.errors.saveFailed')),
+      onError: (e) => toast.show('bad', isApiError(e) && e.kind === 'conflict' ? t('states.conflict.body') : isApiError(e) && e.kind === 'validation' ? t('admin.errors.parentInactive', { code: record.code }) : t('admin.errors.saveFailed')),
     });
   const deactivate = (selected: MasterRecord) => {
     // after a version conflict the refreshed list holds the current version, so a second try can succeed
@@ -72,7 +68,7 @@ function MasterList({ resource }: { resource: MasterResource }) {
   const columns: Column<MasterRecord>[] = [
     { id: 'code', header: t('admin.fields.code'), primary: true, cell: (r) => <b className="id">{r.code}</b> },
     { id: 'name', header: t('admin.fields.name'), cell: (r) => <><bdi>{nameOf(r, locale)}</bdi>{r.isOther && <> <Tag>{t('admin.fields.isOther')}</Tag></>}</> },
-    ...(parent?.api ? [{ id: 'parent', header: t(parent.labelKey), cell: (r: MasterRecord) => <bdi>{parentName(r) ?? '—'}</bdi> }] : []),
+    ...(parent ? [{ id: 'parent', header: t(parent.labelKey), cell: (r: MasterRecord) => <bdi>{parentName(r) ?? '—'}</bdi> }] : []),
     ...(resource === 'shifts'
       ? [{ id: 'hours', header: t('admin.fields.hours'), cell: (r: MasterRecord) => <bdi dir="ltr" className="mono">{shortTime(r.startsAt ?? '')} – {shortTime(r.endsAt ?? '')}</bdi> }]
       : []),
@@ -106,7 +102,7 @@ function MasterList({ resource }: { resource: MasterResource }) {
         actions={
           <>
             <ButtonLink to="/admin/master-data/import" icon={<Icon name="upload" />}>{t('admin.openImport')}</ButtonLink>
-            {creatable && <Button variant="brand" icon={<Icon name="plus" />} onClick={() => setForm({})}>{t('admin.add')}</Button>}
+            <Button variant="brand" icon={<Icon name="plus" />} onClick={() => setForm({})}>{t('admin.add')}</Button>
           </>
         }
       />
@@ -117,14 +113,10 @@ function MasterList({ resource }: { resource: MasterResource }) {
           ))}
         </nav>
       )}
-      {parent && !parent.api && (
-        <Callout tone="info" style={{ marginBottom: 12 }}>{t(creatable ? 'admin.noParent' : 'admin.noCreate', { field: t(parent.labelKey) })}</Callout>
-      )}
       <FilterBar
         end={filtered && <ClearFilters onClick={() => setP(INITIAL)}>{t('common.filters.clear')}</ClearFilters>}
       >
-        {/* display: a shared style for the header search hides every search field on phones */}
-        <SearchInput value={p.q} onChange={(v) => set({ q: v })} placeholder={t('admin.search')} label={t('common.search')} style={{ display: 'block' }} />
+        <SearchInput value={p.q} onChange={(v) => set({ q: v })} placeholder={t('admin.search')} label={t('common.search')} />
         <FilterSelect
           label={t('admin.filterStatus.label')}
           value={p.active}
@@ -150,7 +142,7 @@ function MasterList({ resource }: { resource: MasterResource }) {
             empty={
               <StateBlock
                 title={t(filtered ? 'admin.emptyFiltered' : 'admin.empty')}
-                description={filtered ? t('common.filters.emptyHelp') : creatable ? t('admin.emptyHelp') : undefined}
+                description={t(filtered ? 'common.filters.emptyHelp' : 'admin.emptyHelp')}
                 actions={filtered ? <ClearFilters onClick={() => setP(INITIAL)}>{t('common.filters.clear')}</ClearFilters> : undefined}
               />
             }
