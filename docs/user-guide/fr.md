@@ -46,7 +46,7 @@ Le contrôleur et le responsable qualité ont aussi besoin d'un **PIN** pour sig
 | Élément | À quoi il sert |
 |---|---|
 | Logo Crucible, en haut | Ouvre le menu complet. Les parties non disponibles portent la mention « Version ultérieure ». |
-| Recherche, en haut | Saisissez le code complet d'un lot, d'un contrôle, d'un défaut ou d'un RNC, puis Entrée pour l'ouvrir. Tout autre mot est cherché dans les défauts. Sur téléphone, cette recherche du haut n'apparaît pas : utilisez le champ de recherche des pages **Contrôles** et **Défauts / RNC**, ou le code du lot dans **Traçabilité des lots**. |
+| Recherche, en haut | Saisissez le code complet d'un lot, d'un ordre de fabrication (OF), d'un contrôle, d'un défaut ou d'un RNC, puis Entrée pour l'ouvrir. Tout autre mot est cherché dans les défauts. Sur téléphone, cette recherche du haut n'apparaît pas : utilisez le champ de recherche des pages **Contrôles** et **Défauts / RNC**, ou le code du lot dans **Traçabilité des lots**. |
 | **En ligne** ou **Hors ligne** | Indique l'état du réseau. |
 | Bandeau rouge | Apparaît quand des lots sont bloqués, et y conduit. |
 | Vos initiales | Menu de votre compte : langue, thème et **Se déconnecter**. |
@@ -209,7 +209,7 @@ Si vous passez un défaut à « Critique », son lot est bloqué aussitôt. Un d
 1. Ouvrez **Traçabilité des lots** et choisissez le lot, ou suivez le bandeau rouge.
 2. Lisez la cause du blocage et les défauts liés.
 3. Si des pièces ne sont pas conformes, ouvrez un RNC (partie 6) et faites sur le terrain ce qui est nécessaire : tri, reprise, isolement.
-4. Appuyez sur **Libérer le lot**, écrivez le motif et cochez la confirmation du confinement.
+4. Appuyez sur **Libérer le lot**, écrivez le motif et cochez la confirmation du confinement. Si des RNC du lot ne sont pas clôturés, la fenêtre les cite : vérifiez d'abord leur décision. La libération ne les clôture pas.
 
 ![Lot bloqué](images/08-lot-bloque.png)
 
@@ -273,7 +273,7 @@ La liste des statuts propose aussi « En cours », « Clôturé » et d'autres. 
 
 ### Statut d'un lot
 
-Ouvrez **Traçabilité des lots**. La page montre les lots bloqués. Pour un autre lot, saisissez son code puis appuyez sur **Ouvrir**.
+Ouvrez **Traçabilité des lots**. La page montre les lots bloqués. Pour un autre lot, saisissez son code puis appuyez sur **Ouvrir**. Pour voir les lots d'un ordre de fabrication, choisissez **OF** et saisissez son code complet.
 
 | Statut du lot | Sens |
 |---|---|
@@ -299,7 +299,7 @@ Dans le planning, appuyez sur **Voir**. Le plan, l'échantillon, la décision et
 | Administrateur | Tableau de bord. Les comptes, les PIN et les paramètres se gèrent dans l'administration technique. |
 | Responsable d'action | Tableau de bord seulement. Ses actions arriveront avec les CAPA. |
 
-Le responsable qualité, le chef de production, l'auditeur et l'administrateur peuvent aussi exporter la liste des défauts dans **Rapports & analyses**. Dans la boîte des défauts, **Exporter en CSV** garde vos filtres.
+Le responsable qualité, le chef de production, l'auditeur et l'administrateur peuvent aussi exporter la liste des défauts dans **Rapports & analyses**, avec des filtres : période, gravité, statut, catégorie, ligne et équipe. Dans la boîte des défauts, **Exporter en CSV** garde vos filtres.
 
 Si l'écran indique « Non disponible pour votre rôle », votre rôle ne permet pas d'ouvrir la page. En cas d'erreur, voyez l'administrateur.
 
@@ -315,7 +315,7 @@ Certaines de ces fonctions apparaissent à l'écran, grisées ou marquées « Ve
 | Rapports PDF et Excel, dont le RNC et le 8D | Boutons grisés ou marqués « Plus tard ». | Seule la liste des défauts s'exporte, en CSV. |
 | Travail hors ligne | Rien n'est enregistré sans réseau. | Attendez le retour du réseau, puis vérifiez la dernière valeur. |
 | Plans de contrôle dans l'application | Page non disponible. Les plans sont préparés dans l'administration technique. | Voyez le responsable qualité. |
-| Recherche d'un lot par OF ou numéro de série | Non disponible dans **Traçabilité des lots**. | Utilisez le code du lot. |
+| Recherche d'un lot par numéro de série ou lot fournisseur | Non disponible dans **Traçabilité des lots**. | Utilisez le code du lot ou celui de l'OF. |
 | Langue enregistrée dans le compte | Gardée dans le navigateur seulement. | Choisissez la langue sur chaque appareil. |
 
 Ce guide sera complété quand ces fonctions existeront.
