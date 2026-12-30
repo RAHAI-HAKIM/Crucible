@@ -1,7 +1,7 @@
-# reports — placeholder (F11)
+# reports: reports and exports (F11)
 
-Not built in this release (F4, F5, F9 only). The route renders `FutureFeature` from `app/router.tsx`.
+`ReportsPage` (`/reports`, right `defect.export`) offers the only export that the server has, the CSV of the defects
+(`GET /defects/export`, recorded in the audit log), and lists the PDF reports as "later".
 
-Scope: Reports and exports. Owns /reports/*.
-
-When built, follow the same layout as `features/defects`: `pages/`, `components/`, `hooks/`, `services/`, `schemas/`, `types.ts`, and an `index.ts` barrel exporting pages for lazy routes.
+The report endpoints do not exist. What they need is in `docs/design/F11_reports_requirements.md`. The texts `reports.*` that no screen
+uses yet (type, dates, language, format, generate) are prepared for the form of those reports.

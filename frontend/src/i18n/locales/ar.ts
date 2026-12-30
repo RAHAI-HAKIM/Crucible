@@ -1213,6 +1213,12 @@ export const ar: Shape<typeof en> = {
   },
   /* F11, F12, F18: prepared from the specification; only the F18 settings screen (not connected yet) uses its group. See docs/design/F11_F12_F18_terminology.md */
   reports: {
+    lead: 'صدّر البيانات المتاحة في هذا الإصدار، واطّلع على التقارير التي ستأتي لاحقًا.',
+    defects: 'قائمة العيوب',
+    defectsHelp: 'ملف CSV للعيوب التي يمكنك رؤيتها، مع الرمز والخطورة والحالة والخط والمحطة والدفعة والتاريخ. أسماء الأعمدة بالإنجليزية.',
+    moreFilters: 'التصفية في قائمة العيوب',
+    later: 'غير متاحة بعد',
+    laterHelp: 'لا يُنشئ هذا الإصدار هذه المستندات.',
     type: 'نوع التقرير',
     types: {
       lotInspection: 'تقرير فحص الدفعة',
