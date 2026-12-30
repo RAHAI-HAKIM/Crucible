@@ -3,6 +3,8 @@ import { Fragment, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Button, ButtonLink, Callout, ConfirmDialog, Icon, PageHeader, Section, useToast, type IconName } from '@/design-system';
 import { ApiErrorState, AuditTimeline, DefectStatusTag, HoldBanner, LotStatusTag, MockDataPill, PageSkeleton, RecordId, SeverityBadge } from '@/components';
+import { LotNcrs } from '@/features/ncr/components/LotNcrs';
+import { useNcrRights } from '@/features/ncr/hooks/useNcr';
 import { useI18n } from '@/i18n';
 import { isApiError } from '@/lib/api';
 import { useFormat } from '@/lib/format';
@@ -28,6 +30,7 @@ export function LotHoldPage() {
   const f = useFormat();
   const toast = useToast();
   const qc = useQueryClient();
+  const ncr = useNcrRights();
   const [open, setOpen] = useState(false);
   const q = useQuery({ queryKey: lotKeys.detail(code), queryFn: () => lotService.get(code) });
   const release = useMutation({
@@ -118,18 +121,17 @@ export function LotHoldPage() {
       <div className="grid hfx" style={{ gridTemplateColumns: '1fr 1fr', marginTop: 16, alignItems: 'start' }}>
         <Section flush no="C" title={t('ui.f4.ho.cont')} aside={L.containment.length ? <span className={`b ${doneSteps === L.containment.length ? 'ok' : 'warn'}`}><Icon name={doneSteps === L.containment.length ? 'checkc' : 'clock'} />{doneSteps === L.containment.length ? t('lots.stepDone') : t('ui.f4.ho.inprog')} · {doneSteps}/{L.containment.length}</span> : undefined}>
           <div className="grid" style={{ gap: 8 }}>
-            {L.containment.length === 0 ? (
-              <p className="help" style={{ margin: 0 }}>{t('lots.noContainment')}</p>
-            ) : (
+            {L.containment.length > 0 &&
               L.containment.map((c) => (
                 <div key={c.id} className="row" style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 13.5 }}>
                   <span style={{ color: c.done ? 'var(--ok)' : 'var(--warn)', display: 'inline-flex' }} aria-label={c.done ? t('lots.stepDone') : t('lots.stepOpen')}><Icon name={c.done ? 'checkc' : 'clock'} /></span>
                   <span style={{ flex: 1 }}>{c.label}</span>
                   <span className="muted mono" style={{ fontSize: 12 }}>{c.done ? `${c.by} · ${f.time(c.at)}` : '—'}</span>
                 </div>
-              ))
-            )}
+              ))}
             <p className="help" style={{ margin: 0 }}>{t('lots.containmentDecision')}</p>
+            {/* while the lot is held, the action is in "What to do next" */}
+            <LotNcrs lot={L.code} canOpen={!held} />
           </div>
         </Section>
         <Section flush no="H" title={t('ui.f4.ho.hist')}>
@@ -196,10 +198,9 @@ export function LotHoldPage() {
                 <p style={{ margin: 0, fontSize: 14 }}>{t('ui.p.h_next_v')}</p>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <LotStatusTag status={L.status} />
-                  {L.ncrRef ? <RecordId to={`/ncr/${L.ncrRef}`}>{L.ncrRef}</RecordId> : <span className="st"><span>{t('defects.detail.ncr')}</span><span className="b neu"><Icon name="clock" />{t('ui.f4.ho.notOpen')}</span></span>}
+                  {L.ncrRef && <RecordId to={`/ncr/${L.ncrRef}`}>{L.ncrRef}</RecordId>}
                 </div>
-                {/* INTEGRATION: NCR workflow is F6 (not in this release). */}
-                <Button variant="secondary" size="lg" block icon={<Icon name="file" />} disabled title={t('common.notConnected')}>{t('ui.p.h_opencr')}</Button>
+                {ncr.open && <ButtonLink variant="secondary" size="lg" block icon={<Icon name="file" />} to={`/ncr/new?lot=${encodeURIComponent(L.code)}`}>{t('ncr.open')}</ButtonLink>}
                 {!L.allowedActions.canRelease && (
                   <div className="row" style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12.5, color: 'var(--muted)' }}><Icon name="lock" size={14} />{t('ui.p.h_release_only')}</div>
                 )}
@@ -225,7 +226,7 @@ export function LotHoldPage() {
         cancelLabel={t('common.actions.cancel')}
         closeLabel={t('common.actions.close')}
         reason={{ label: t('lots.releaseReason'), help: t('lots.releaseReasonHelp'), requiredMessage: t('common.validation.required') }}
-        acknowledgement={t('lots.releaseAck', { done: doneSteps, total: L.containment.length })}
+        acknowledgement={L.containment.length > 0 ? t('lots.releaseAck', { done: doneSteps, total: L.containment.length }) : t('lots.releaseAckAll')}
         error={
           release.isError && (
             <Callout tone="bad" role="alert" title={isApiError(release.error) && release.error.kind === 'conflict' ? t('lots.releaseConflict') : t('states.error.title')}>
