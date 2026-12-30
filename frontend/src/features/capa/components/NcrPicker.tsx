@@ -1,5 +1,6 @@
 import { useDeferredValue, useState } from 'react';
 import { Button, Callout, Icon, SearchInput, Skeleton } from '@/design-system';
+import { useAuth } from '@/features/auth';
 import { useI18n } from '@/i18n';
 import { useEligibleNcrs } from '../hooks/useCapa';
 import type { LinkedNcr } from '../types';
@@ -12,18 +13,18 @@ export function NcrPicker({ value, onChange }: { value: LinkedNcr[]; onChange: (
   const [text, setText] = useState('');
   const q = useDeferredValue(text.trim());
   const found = useEligibleNcrs(q);
-  const choices = found.data?.results.filter((n) => !value.some((v) => v.ref === n.ref)) ?? [];
+  const choices = found.data?.results.filter((n) => !value.some((v) => v.reference === n.reference)) ?? [];
   const hidden = found.data ? found.data.count > found.data.results.length : false;
 
   return (
     <div className="grid" style={{ gap: 12 }}>
       {value.map((n) => (
         <NcrBlock
-          key={n.ref}
+          key={n.reference}
           ncr={n}
           aside={
-            <Button size="sm" variant="ghost" icon={<Icon name="x" />} onClick={() => onChange(value.filter((v) => v.ref !== n.ref))}>
-              {t('capa.form.removeNcr', { ref: n.ref })}
+            <Button size="sm" variant="ghost" icon={<Icon name="x" />} onClick={() => onChange(value.filter((v) => v.reference !== n.reference))}>
+              {t('capa.form.removeNcr', { ref: n.reference })}
             </Button>
           }
         >
@@ -38,7 +39,7 @@ export function NcrPicker({ value, onChange }: { value: LinkedNcr[]; onChange: (
       ) : (
         <div className="grid" style={{ gap: 8, maxHeight: 340, overflowY: 'auto' }}>
           {choices.map((n) => (
-            <NcrBlock key={n.ref} ncr={n} aside={<Button size="sm" icon={<Icon name="plus" />} aria-label={`${t('capa.form.addNcr')} ${n.ref}`} onClick={() => onChange([...value, n])}>{t('plans.chars.addShort')}</Button>}>
+            <NcrBlock key={n.reference} ncr={n} aside={<Button size="sm" icon={<Icon name="plus" />} aria-label={`${t('capa.form.addNcr')} ${n.reference}`} onClick={() => onChange([...value, n])}>{t('plans.chars.addShort')}</Button>}>
               <NcrPlace ncr={n} />
             </NcrBlock>
           ))}
@@ -51,10 +52,11 @@ export function NcrPicker({ value, onChange }: { value: LinkedNcr[]; onChange: (
 }
 
 function NcrPlace({ ncr }: { ncr: LinkedNcr }) {
-  const { t, tDynamic } = useI18n();
+  const { t } = useI18n();
+  const site = useAuth().user?.siteScope.find((s) => s.id === ncr.siteId)?.name;
   return (
     <small className="muted">
-      {t('ncr.detail.lot')} <bdi className="id">{ncr.lotCode}</bdi> · <bdi>{ncr.site.name}</bdi> · {tDynamic(`enums.ncrStatus.${ncr.status}`, ncr.status)}
+      {t('ncr.detail.lot')} <bdi className="id">{ncr.lotCode}</bdi>{site && <> · <bdi>{site}</bdi></>} · {t(`enums.ncrStatus.${ncr.status}`)}
     </small>
   );
 }

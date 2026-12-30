@@ -12,9 +12,9 @@ export const user = (id: string): SessionUser => ({
 });
 
 export const ncr = (over: Partial<LinkedNcr> = {}): LinkedNcr => ({
-  ref: 'NCR-2026-0001', title: 'Longueur hors tolérance', description: 'Description de la RNC', status: 'CONTAINED', site, lotCode: 'LOT-TEST-1',
-  defects: [{ ref: 'DEF-2026-0001', code: 'D-01', title: 'Longueur trop grande' }],
-  containmentActions: [{ id: 'cont-1', description: 'Pièces isolées', doneBy: manager, doneAt: '2026-12-01T08:00:00Z' }],
+  reference: 'NCR-2026-0001', title: 'Longueur hors tolérance', description: 'Description de la RNC', status: 'CONTAINED', siteId: site.id, lotCode: 'LOT-TEST-1',
+  defects: [{ reference: 'DEF-2026-0001', title: 'Longueur trop grande', status: 'NEW' }],
+  containmentActions: [{ description: 'Pièces isolées', doneBy: manager.id, doneAt: '2026-12-01T08:00:00Z' }],
   ...over,
 });
 

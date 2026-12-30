@@ -30,3 +30,9 @@ test('the production feature holds no mock, no role check and no fixture; one fi
   }
   for (const f of ['types.ts', 'services/capaService.ts', 'services/capaErrors.ts']) assert.match(read(`${FEATURE}/${f}`), /PROPOSED/, f);
 });
+
+test('the NCR part of a CAPA is what the NCR API sends', { skip: !existsSync(`${BACKEND}ncr`) && 'this checkout has no NCR backend: merge main first' }, () => {
+  const answer = read(`${BACKEND}ncr/presenters.py`);
+  for (const name of ['reference', 'title', 'description', 'status', 'site_id', 'lot_code', 'defects', 'containment_actions', 'done_by', 'done_at'])
+    assert.ok(answer.includes(`"${name}": `), name);
+});
