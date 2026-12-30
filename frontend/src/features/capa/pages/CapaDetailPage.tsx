@@ -37,7 +37,7 @@ function Detail({ capa }: { capa: CapaDetail }) {
   const closed = isClosed(capa);
   const done = capa.actions.filter((a) => a.completedAt !== null).length;
   const edited = dialog !== null && typeof dialog === 'object' ? capa.actions.find((a) => a.id === dialog.edit) : undefined;
-  const ncrRefs = capa.ncrs.map((n) => n.ref).join(', ');
+  const ncrRefs = capa.ncrs.map((n) => n.reference).join(', ');
 
   return (
     <>

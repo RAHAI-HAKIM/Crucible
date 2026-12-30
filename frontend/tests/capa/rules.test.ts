@@ -15,9 +15,9 @@ const codes = (schema: ZodType, value: unknown) => {
 
 test('opening needs an NCR and a problem, and NCRs of one site', () => {
   assert.deepEqual(codes(openSchema, { ncrs: [], problem: '  ', memberIds: [] }), { ncrs: 'ncrRequired', problem: 'problemRequired' });
-  const other = ncr({ ref: 'NCR-2026-0002', site: { id: 'site-2', name: 'Autre site' } });
+  const other = ncr({ reference: 'NCR-2026-0002', siteId: 'site-2' });
   assert.deepEqual(codes(openSchema, { ncrs: [ncr(), other], problem: 'P', memberIds: [] }), { ncrs: 'sameSite' });
-  const ok = openSchema.parse({ ncrs: [ncr(), ncr({ ref: 'NCR-2026-0003' })], problem: ' P ', memberIds: ['u1'] });
+  const ok = openSchema.parse({ ncrs: [ncr(), ncr({ reference: 'NCR-2026-0003' })], problem: ' P ', memberIds: ['u1'] });
   assert.deepEqual(toCreatePayload(ok), { ncrRefs: ['NCR-2026-0001', 'NCR-2026-0003'], problem: 'P', memberIds: ['u1'] });
   assert.deepEqual(codes(problemSchema, { problem: '', memberIds: [] }), { problem: 'problemRequired' });
 });

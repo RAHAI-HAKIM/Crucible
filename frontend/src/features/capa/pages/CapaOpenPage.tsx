@@ -25,7 +25,7 @@ export function CapaOpenPage() {
   const wanted = sp.get('ncr')?.trim() ?? '';
   // the server refuses this list to anyone who cannot open a CAPA
   const start = useEligibleNcrs(wanted);
-  const first = start.data?.results.find((n) => n.ref === wanted);
+  const first = start.data?.results.find((n) => n.reference === wanted);
   return (
     <>
       <PageHeader
@@ -60,7 +60,7 @@ function OpenCapaForm({ first, missing }: { first?: LinkedNcr; missing?: string 
   const members = useController({ control, name: 'memberIds' }).field;
   const create = useCapaMutation((v: OpenForm) => capaService.create(toCreatePayload(v), key));
   const guard = useUnsavedGuard(isDirty, { title: t('capa.form.leaveTitle'), body: t('capa.form.leaveBody') });
-  const siteId = ncrs.value[0]?.site.id;
+  const siteId = ncrs.value[0]?.siteId;
 
   // people belong to a site: when it changes, the team chosen for the other one is dropped
   const { onChange: setMembers } = members;
@@ -117,7 +117,7 @@ function OpenCapaForm({ first, missing }: { first?: LinkedNcr; missing?: string 
           </Field>
           {ncrs.value.length > 0 && (
             <div className="row">
-              {ncrs.value.map((n) => <Button key={n.ref} size="sm" variant="ghost" icon={<Icon name="file" />} onClick={() => copyText(n)}>{t('capa.form.useNcrText', { ref: n.ref })}</Button>)}
+              {ncrs.value.map((n) => <Button key={n.reference} size="sm" variant="ghost" icon={<Icon name="file" />} onClick={() => copyText(n)}>{t('capa.form.useNcrText', { ref: n.reference })}</Button>)}
             </div>
           )}
         </div>
