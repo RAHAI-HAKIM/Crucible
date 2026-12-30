@@ -9,7 +9,7 @@ The four screens are written and tested against fixtures and a temporary stand-i
 | Need | Backend today | Missing |
 |---|---|---|
 | CAPA, whys, causes, actions, checks | Planned tables in `docs/architecture/data-model.md` | Models, migrations, services, endpoints |
-| Linked NCRs and containment | `GET /ncr` and `GET /ncr/{reference}` | The names of people, and the code of each defect. The screens expect `ref`, `site` and `{id, name}` for people, while the NCR API sends `reference`, `siteId` and plain ids: either F7 answers in the proposed shape, or `capaService.ts` converts it |
+| Linked NCRs and containment | `GET /ncr` and `GET /ncr/{reference}` | The names of people. The screens read the NCR in the shape of this API; the name of who did a containment action is shown only for the signed-in user |
 | Rights | No `capa.*` name in `accounts/permissions.py` | Names and matrix |
 | Evidence upload | `POST /attachments` works, but needs `defect.report`; a file can only be linked to a defect | Upload right for action owners, link to an action, download right, exclusion of linked files from the orphan purge |
 | Signature | PIN service: `pin_invalid`, `pin_locked`, `pin_not_set` | Use of it when closing |
@@ -44,7 +44,7 @@ After every write the screens read the record again, so a write does not need to
 |---|---|
 | `ref`, `version`, `updatedAt`, `status`, `site`, `openedBy`, `openedAt`, `closedBy`, `closedAt` | `closedAt` alone makes the page read-only |
 | `problem`, `team`, `whys`, `causes`, `rootCause` | Belong to the CAPA |
-| `ncrs` | `ref`, `title`, `description`, `status`, `site`, `lotCode`, `defects`, `containmentActions`. Shown read-only as information of the NCR |
+| `ncrs` | `reference`, `title`, `description`, `status`, `siteId`, `lotCode`, `defects`, `containmentActions`, as in `GET /ncr/{reference}`. Shown read-only as information of the NCR |
 | `actions` | `id`, `version`, `type`, `description`, `owner`, `dueDate` (date only), `overdue`, `completedAt`, `evidence`, `allowedActions` (`canEdit`, `canComplete`, `canAddEvidence`) |
 | `evidencePolicy` | `maxPhotos`, `maxPhotoMb`. `null` hides the upload: the screen has no limit of its own |
 | `verification` | `days`, `startedAt`, `availableFrom`, `comparison`, `rounds` |
