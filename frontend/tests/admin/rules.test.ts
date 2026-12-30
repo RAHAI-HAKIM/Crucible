@@ -28,6 +28,21 @@ test('each required field, a shift of no length, and the server codes have a mes
   assert.deepEqual(['unique', 'inactive', 'does_not_exist', 'blank'].map(errorCode), ['duplicate', 'inactive', 'invalid', 'required']);
 });
 
+test('units, defect codes and part zones: their own fields, as the API takes them', () => {
+  const base = { code: 'X', nameFr: 'N', nameAr: '', nameEn: '' };
+  assert.deepEqual(toPayload('units', { ...base, symbol: 'mm' }), { ...base, symbol: 'mm' });
+  assert.deepEqual(toPayload('defect-codes', { ...base, category: 'c1', defaultSeverity: 'MAJOR' }), { ...base, categoryId: 'c1', defaultSeverity: 'MAJOR' });
+  assert.deepEqual(toPayload('part-zones', { ...base, productFamily: '', position: '12' }), { ...base, productFamilyId: null, position: 12 });
+  // both references of a defect code can change later
+  assert.equal(toPayload('defect-codes', { ...base, category: 'c2', defaultSeverity: 'MINOR' }, record).categoryId, 'c2');
+  assert.equal(initialValues('part-zones', fieldsOf('part-zones')).position, '0');
+  assert.equal(initialValues('part-zones', fieldsOf('part-zones'), { ...record, position: 7 }).position, '7');
+  const zone = makeMasterSchema(fieldsOf('part-zones'));
+  const messages = (position: string) => zone.safeParse({ ...base, productFamily: '', position }).error?.issues.map((i) => i.message);
+  assert.deepEqual([messages('999'), messages('1000'), messages('-1'), messages('1.5'), messages('')], [undefined, ['range'], ['range'], ['range'], ['required']]);
+  assert.deepEqual(makeMasterSchema(fieldsOf('defect-codes')).safeParse({ ...base, category: '', defaultSeverity: '' }).error?.issues.map((i) => i.path[0]).sort(), ['category', 'defaultSeverity']);
+});
+
 test('changes carry the version, "all" is sent as a value, and nothing is deleted', async () => {
   const sent = answerWith(200, { count: 0, page: 1, pageSize: 10, results: [] });
   await masterDataService.list('lines', { active: 'all', q: '', page: 1 });
@@ -47,5 +62,6 @@ test('the lists, columns and row codes are those of the backend', { skip: !exist
   const known = Object.keys(en.admin.import.codes);
   for (const [, code] of source.matchAll(/r?\.?problem\([^,]+, "(\w+)"/g)) assert.ok(known.includes(code!), code);
   const resources = readFileSync('../backend/apps/masterdata/resources.py', 'utf8');
-  for (const r of RESOURCE_NAMES) assert.ok(resources.includes(`"${r}"`), r);
+  const served = [...resources.matchAll(/Resource\("([\w-]+)"/g)].map((m) => m[1]!);
+  assert.deepEqual([...RESOURCE_NAMES].sort(), served.sort(), 'every list of the API has a screen');
 });
