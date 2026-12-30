@@ -23,6 +23,8 @@ export function NcrDetailPage() {
   return <Detail key={ref} n={q.data} />;
 }
 
+/** Keeps a name or a date whole inside a sentence of the other direction. */
+const isolate = (v: string) => `\u2068${v}\u2069`;
 const text = { margin: 0, whiteSpace: 'pre-line', overflowWrap: 'anywhere' } as const;
 
 function Detail({ n }: { n: NcrDetail }) {
@@ -35,7 +37,7 @@ function Detail({ n }: { n: NcrDetail }) {
   const a = n.allowedActions;
   /** The server sends people as ids. Only the signed-in user's own name is known here. */
   const signed = (id: string | null, at: string | null, withName: 'ncr.detail.openedBy' | 'ncr.detail.closedBy' | 'ncr.decision.by' | 'ncr.containment.by', dateOnly?: 'ncr.detail.openedAt' | 'ncr.detail.closedAt' | 'ncr.decision.at') =>
-    user && id === user.id ? t(withName, { by: user.name, at: f.dateTimeFull(at) }) : dateOnly ? t(dateOnly, { at: f.dateTimeFull(at) }) : f.dateTimeFull(at);
+    user && id === user.id ? t(withName, { by: isolate(user.name), at: isolate(f.dateTimeFull(at)) }) : dateOnly ? t(dateOnly, { at: isolate(f.dateTimeFull(at)) }) : f.dateTimeFull(at);
 
   return (
     <>
@@ -82,7 +84,7 @@ function Detail({ n }: { n: NcrDetail }) {
               {n.defects.map((d) => (
                 <li key={d.reference} className="row" style={{ gap: 10 }}>
                   <RecordId to={`/defects/${encodeURIComponent(d.reference)}`} touch strong>{d.reference}</RecordId>
-                  <bdi style={{ flex: '1 1 160px', overflowWrap: 'anywhere' }}>{d.title}</bdi>
+                  <span style={{ flex: '1 1 160px', overflowWrap: 'anywhere' }}><bdi>{d.title}</bdi></span>
                   <DefectStatusTag status={d.status} />
                 </li>
               ))}
