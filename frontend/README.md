@@ -367,7 +367,7 @@ vite.config.ts
 | `src/app` | Providers (Query → Theme → I18n → Toast → Auth), router with lazy feature pages and permission guards, app shell (rail, top bar, sub-nav, HOLD strip, offline banner, mobile bottom nav, session-expired dialog, mock scenario panel). |
 | `src/design-system` | Domain-agnostic primitives: tokens (`tokens/tokens.css`), global styles, Button, Tag, Form controls, DataTable + Pagination, Filters, Modal / ConfirmDialog / Drawer / Popover, feedback (Skeleton, StateBlock, Callout, Toast), layout (PageHeader, Section, Panel, KeyValue, FactStrip, Stepper, Tabs), data (MetricCell, Delta, Timeline, AttachmentTile). |
 | `src/components` | Crucible-aware shared components: status tags, RecordId, ToleranceScale, HoldBanner, AuditTimeline, ApiErrorState / PermissionDenied, ConnectivityChip, MockDataPill / ServerTag, IntegrationQuestion, FutureFeature. |
-| `src/features/*` | `inspections` (F4), `lots` (F4.5 hold/release), `defects` (F5), `dashboard` (F9), `auth` (session + permissions). Placeholders with a README for `inspection-plans` (F3), `ncr` (F6), `capa` (F7), `analysis` (F10), `reports` (F11), `notifications` (F12), `admin` (F13); their routes render a “later release” page. |
+| `src/features/*` | `inspections` (F4), `lots` (F4.5 hold/release), `defects` (F5), `dashboard` (F9), `auth` (session + permissions), `ncr` (F6), `admin` (F2 master data and CSV import), `reports` (F11, defect CSV only). Written but not reachable, because their API does not exist: `inspection-plans` (F3), `capa` (F7), `backup` (F18). Placeholders: `analysis` (F10), `notifications` (F8). Routes without a feature render a “later release” page. |
 | `src/lib` | API client (fetch, CSRF, Accept-Language, Idempotency-Key, If-Match, upload progress, typed `ApiError`), offline (network store, persistent sync queue, hooks), formatting (Intl per locale, Latin digits for Arabic), theme, permissions matrix, utils. |
 | `src/i18n` | Typed i18n: `MessageKey` is derived from the English dictionary, `fr` and `ar` are type-checked against its shape, so a missing key fails `tsc`. Sets `<html lang dir>`. |
 | `src/mocks` | Mock transport, router, in-memory data, handlers, scenario store. |
@@ -387,7 +387,7 @@ vite.config.ts
 | `/inspections/:id/complete` | Outcome | F4.4 |
 | `/inspections/:id` | Inspection record (overview, history, sync) | F4 |
 | `/inspections/sync` | Sync queue (offline results and defect reports) | F4 / F5 |
-| `/lots`, `/lots/:code` | Held lots, lot hold record and QM release | F4.5 |
+| `/lots`, `/lots/:code` | Held lots, lots of a work order (`?workOrder=`), lot page and QM release | F4.5, F12 |
 | `/defects` | Defect inbox | F5.0 |
 | `/defects/new` | Report a defect (`?inspection=&unit=&characteristic=` for inspection prefill) | F5.1 |
 | `/defects/submitted/:key` | Receipt (server reference, or queued state) | F5.2 |

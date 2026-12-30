@@ -10,14 +10,15 @@ Status on 27 December 2026; F18 updated on 28 December, F11 and F12 on 30 Decemb
 |---|---|---|---|
 | F11 | CSV export of defects, audited, for four roles | Works in the application | `DefectExportView` in `backend/apps/defects/views.py`; defect inbox and reports page |
 | F11 | "Export defects" on the dashboard | A link to the defect inbox, not an export | `DashboardPage.tsx` |
-| F11 | Reports page | Offers the CSV export of defects and lists the PDF reports as "later". [What is missing](F11_reports_requirements.md) | `ReportsPage.tsx` |
+| F11 | Reports page | Offers the CSV export of defects, with filters, and lists the PDF reports as "later". [What is missing](F11_reports_requirements.md) | `ReportsPage.tsx` |
 | F11 | Report buttons on the lot and inspection pages | Visible but disabled | `LotHoldPage.tsx`, `InspectionDetailPage.tsx`, `InspectionCompletePage.tsx` |
 | F11 | PDF and Excel files, NCR and 8D reports, period report, export of other lists | Not built. A one-page WeasyPrint sample is on the branch `chore/S1-DO-pdf-spike`, not in `main` | No dependency, endpoint or service |
 | F12 | Open a lot by its exact code, list of lots on hold | Works | `LotLookupPage.tsx`, `GET /lots/<code>`, `GET /lots/held` |
 | F12 | Lot page: status, hold, release, history, plans, inspections, defects | Works | `backend/apps/lots/presenters.py` |
 | F12 | NCRs of the lot, with their status | Works, through the NCR API. The lot answer itself still has no NCR and no containment | `LotNcrs.tsx`; [requested changes](F6_F12_integration_notes.md) |
 | F12 | CAPA on the lot page | Not available: there is no F7 backend | [F7 requirements](F7_api_requirements.md) |
-| F12 | Search by work order, serial number or supplier lot | Not built. The data for work order and supplier lot is stored on the lot, and a serial number can be stored on an inspected unit, but no lot search uses them | `LotListView` only lists the lots of one work order for the inspection start page |
+| F12 | List the lots of a work order, by its complete code | Works | `LotLookupPage.tsx`, `GET /lots?workOrder=` |
+| F12 | Search by serial number or supplier lot | Not built. The supplier lot is stored on the lot and a serial number can be stored on an inspected unit, but no endpoint searches them | [Proposed search](F6_F12_integration_notes.md#proposed-lot-search-f12) |
 | F18 | Settings (lockout, photos, dashboard threshold…) | Technical administration only, for administrators | `Setting` in `backend/apps/core` |
 | F18 | Users | Technical administration only | `backend/apps/accounts/admin.py` |
 | F18 | Backup, schedule, encryption, separate storage, restore, restore test | Not built. `infra/README.md` lists the planned scripts; the files do not exist. A [settings screen](F18_backup_requirements.md) is written but not reachable | No script, job, table or endpoint |
@@ -142,7 +143,7 @@ Left unchanged. They belong to the backend owners of each area.
 ## Before F11, F12 and F18 are fully integrated
 
 1. **F11:** the PDF engine with an Arabic font, the report endpoints, and the choice about CSV headers: [requirements](F11_reports_requirements.md). The 8D and period reports also need F7.
-2. **F12:** a lot search in the API ([proposal](F6_F12_integration_notes.md#proposed-lot-search-f12)), and the CAPA links once F7 exists. The chain on the lot page shows ten defects at most; the list below it shows them all.
+2. **F12:** a search by serial number and supplier lot in the API ([proposal](F6_F12_integration_notes.md#proposed-lot-search-f12)), and the CAPA links once F7 exists. The chain on the lot page shows ten defects at most; the list below it shows them all.
 3. **F12, layout:** done. Since 28 December the lot code field and the search fields of the lists are visible on phones; only the search of the top bar is hidden there.
 4. **F18:** the backup and restore scripts, their schedule, the agreed run states and a restore test, then the [API that the settings screen waits for](F18_backup_requirements.md).
 5. When a screen starts to use a prepared text, check it again on that screen in the three languages and delete the ones that are not needed.
