@@ -47,6 +47,7 @@ export const NAV_GROUPS: NavGroup[] = [
         sub: [
           { to: '/defects', labelKey: 'ui.sub.inbox', end: true },
           { to: '/defects/new', labelKey: 'ui.sub.newdef', action: 'defect.report' },
+          { to: '/ncr', labelKey: 'ui.sub.ncr', action: 'ncr.view' },
         ],
       },
       { to: '/capa', labelKey: 'ui.nav.capa', icon: 'capa', future: true, match: ['/capa', '/my-actions'] },

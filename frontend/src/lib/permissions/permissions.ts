@@ -16,7 +16,12 @@ export type Action =
   | 'defect.view'
   | 'defect.report'
   | 'defect.triage'
-  | 'defect.export';
+  | 'defect.export'
+  | 'ncr.view'
+  | 'ncr.open'
+  | 'ncr.contain'
+  | 'ncr.disposition'
+  | 'masterdata.manage';
 
 const MATRIX: Record<Action, UserRole[]> = {
   'dashboard.view': ['QUALITY_MANAGER', 'QUALITY_INSPECTOR', 'PRODUCTION_SUPERVISOR', 'ADMINISTRATOR', 'ACTION_OWNER', 'AUDITOR'],
@@ -29,6 +34,11 @@ const MATRIX: Record<Action, UserRole[]> = {
   'defect.report': ['QUALITY_MANAGER', 'QUALITY_INSPECTOR', 'PRODUCTION_SUPERVISOR'],
   'defect.triage': ['QUALITY_MANAGER'],
   'defect.export': ['ADMINISTRATOR', 'QUALITY_MANAGER', 'PRODUCTION_SUPERVISOR', 'AUDITOR'],
+  'ncr.view': ['QUALITY_MANAGER', 'QUALITY_INSPECTOR', 'PRODUCTION_SUPERVISOR', 'AUDITOR'],
+  'ncr.open': ['QUALITY_MANAGER', 'QUALITY_INSPECTOR', 'PRODUCTION_SUPERVISOR'],
+  'ncr.contain': ['QUALITY_MANAGER', 'QUALITY_INSPECTOR', 'PRODUCTION_SUPERVISOR'],
+  'ncr.disposition': ['QUALITY_MANAGER'],
+  'masterdata.manage': ['ADMINISTRATOR', 'QUALITY_MANAGER'],
 };
 
 export const roleCan = (role: UserRole | undefined, action: Action): boolean => !!role && MATRIX[action].includes(role);

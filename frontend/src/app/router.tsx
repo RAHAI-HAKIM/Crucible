@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
 import { createBrowserRouter, createHashRouter, Navigate } from 'react-router';
 import { FutureFeature, PageSkeleton } from '@/components';
+import { IS_MOCK } from '@/lib/api/config';
 import type { Action } from '@/lib/permissions';
 import { AppShell } from './layout/AppShell';
 import { NotFoundPage } from './routes/NotFoundPage';
@@ -14,6 +15,7 @@ const inspections = () => import('@/features/inspections');
 const defects = () => import('@/features/defects');
 const dashboard = () => import('@/features/dashboard');
 const lots = () => import('@/features/lots');
+const ncr = () => import('@/features/ncr');
 
 const DashboardPage = page(dashboard, 'DashboardPage');
 const KpiDrilldownPage = page(dashboard, 'KpiDrilldownPage');
@@ -32,6 +34,9 @@ const DefectInboxPage = page(defects, 'DefectInboxPage');
 const DefectReportPage = page(defects, 'DefectReportPage');
 const DefectSubmittedPage = page(defects, 'DefectSubmittedPage');
 const DefectDetailPage = page(defects, 'DefectDetailPage');
+const NcrListPage = page(ncr, 'NcrListPage');
+const NcrOpenPage = page(ncr, 'NcrOpenPage');
+const NcrDetailPage = page(ncr, 'NcrDetailPage');
 
 const el = (node: ReactNode, action?: Action) => (
   <Suspense fallback={<PageSkeleton />}>{action ? <Guard action={action}>{node}</Guard> : node}</Suspense>
@@ -66,9 +71,16 @@ export const router = createRouter([
       { path: 'defects/new', element: el(<DefectReportPage />, 'defect.report') },
       { path: 'defects/submitted/:key', element: el(<DefectSubmittedPage />, 'defect.report') },
       { path: 'defects/:ref', element: el(<DefectDetailPage />, 'defect.view') },
+      // F6 — Nonconformance reports. The mock server has no NCR endpoint.
+      ...(IS_MOCK
+        ? [{ path: 'ncr/*', element: <FutureFeature code="F6" titleKey="future.ncr" /> }]
+        : [
+            { path: 'ncr', element: el(<NcrListPage />, 'ncr.view') },
+            { path: 'ncr/new', element: el(<NcrOpenPage />, 'ncr.open') },
+            { path: 'ncr/:ref', element: el(<NcrDetailPage />, 'ncr.view') },
+          ]),
       // Future features: structure only (placeholders)
       { path: 'inspection-plans/*', element: <FutureFeature code="F3" titleKey="nav.plans" /> },
-      { path: 'ncr/*', element: <FutureFeature code="F6" titleKey="future.ncr" /> },
       { path: 'capa/*', element: <FutureFeature code="F7" titleKey="nav.capa" /> },
       { path: 'my-actions', element: <FutureFeature code="F7" titleKey="future.myActions" /> },
       { path: 'reports/*', element: <FutureFeature code="F11" titleKey="nav.reports" /> },
