@@ -39,7 +39,7 @@ export function MasterDataFormDialog({ resource, record, onClose }: { resource: 
         for (const [name, codes] of Object.entries(e.fieldErrors)) {
           const code = errorCode(codes[0]);
           // A code repeated within its parent (for example a line's site) is reported without a field name.
-          const key = name === parent?.api?.write ? parent.key : name;
+          const key = name === parent?.field ? parent.key : name;
           const field = fields.some((f) => f.key === key) ? key : code === 'duplicate' ? 'code' : undefined;
           if (field) setError(field, { message: code });
         }
@@ -80,7 +80,7 @@ export function MasterDataFormDialog({ resource, record, onClose }: { resource: 
                     control={control}
                     name={f.key}
                     render={({ field }) => (
-                      <ParentSelect {...ids} parent={parent} value={String(field.value)} onChange={field.onChange} current={String(initial[f.key])} disabled={record && !parent.api?.changeable} />
+                      <ParentSelect {...ids} parent={parent} value={String(field.value)} onChange={field.onChange} current={String(initial[f.key])} disabled={record && !parent.changeable} />
                     )}
                   />
                 )}
@@ -92,11 +92,11 @@ export function MasterDataFormDialog({ resource, record, onClose }: { resource: 
               label={t(f.labelKey)}
               required={f.required}
               requiredLabel={t('common.validation.requiredMark')}
-              help={f.helpKey && t(f.helpKey)}
+              help={record && f.fixed ? t('admin.help.fixed') : f.helpKey && t(f.helpKey)}
               error={code && t(`admin.errors.${code}`)}
             >
               {({ id, describedBy, invalid }) => (
-                <Input id={id} type={f.kind} dir={f.dir} mono={f.mono} autoComplete="off" aria-required={f.required} aria-describedby={describedBy} aria-invalid={invalid || undefined} {...register(f.key)} />
+                <Input id={id} type={f.kind} dir={f.dir} mono={f.mono} autoComplete="off" readOnly={record && f.fixed} aria-required={f.required} aria-describedby={describedBy} aria-invalid={invalid || undefined} {...register(f.key)} />
               )}
             </Field>
           );

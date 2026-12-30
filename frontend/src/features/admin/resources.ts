@@ -1,5 +1,4 @@
 import type { MessageKey } from '@/i18n';
-import { RELATION_API, type RelationApi } from './relations';
 import type { MasterRecord, MasterResource } from './types';
 
 export interface FieldSpec {
@@ -8,6 +7,8 @@ export interface FieldSpec {
   labelKey: MessageKey;
   helpKey?: MessageKey;
   kind: 'text' | 'time' | 'checkbox' | 'parent';
+  /** shown but not editable once the record exists */
+  fixed?: boolean;
   required?: boolean;
   maxLength?: number;
   /** text direction of the value, whatever the interface language */
@@ -19,8 +20,10 @@ export interface FieldSpec {
 export interface ParentSpec extends FieldSpec {
   kind: 'parent';
   source: 'sites' | MasterResource;
-  /** `null` while the API does not define this parent (see `relations.ts`) */
-  api: RelationApi | null;
+  /** the field of the record that holds the parent's id */
+  field: 'familyId' | 'siteId' | 'lineId';
+  /** whether the parent can change once the record exists */
+  changeable: boolean;
 }
 
 export interface ResourceSpec {
@@ -32,7 +35,7 @@ export interface ResourceSpec {
 
 /** Lengths and required fields are those of `Named` in backend/apps/masterdata/models.py. */
 export const NAMED_FIELDS: FieldSpec[] = [
-  { key: 'code', labelKey: 'admin.fields.code', kind: 'text', required: true, maxLength: 40, dir: 'ltr', mono: true },
+  { key: 'code', labelKey: 'admin.fields.code', kind: 'text', required: true, maxLength: 40, dir: 'ltr', mono: true, fixed: true },
   { key: 'nameFr', labelKey: 'admin.fields.nameFr', kind: 'text', required: true, maxLength: 200, dir: 'ltr' },
   { key: 'nameAr', labelKey: 'admin.fields.nameAr', helpKey: 'admin.help.nameAr', kind: 'text', maxLength: 200, dir: 'rtl' },
   { key: 'nameEn', labelKey: 'admin.fields.nameEn', helpKey: 'admin.help.nameEn', kind: 'text', maxLength: 200, dir: 'ltr' },
@@ -43,22 +46,22 @@ export const RESOURCES: Record<MasterResource, ResourceSpec> = {
   'product-families': { labelKey: 'admin.resources.product-families', extra: [] },
   products: {
     labelKey: 'admin.resources.products',
-    parent: { key: 'family', labelKey: 'admin.fields.family', kind: 'parent', source: 'product-families', api: RELATION_API.products },
+    parent: { key: 'family', labelKey: 'admin.fields.family', kind: 'parent', source: 'product-families', field: 'familyId', changeable: true },
     extra: [],
   },
   lines: {
     labelKey: 'admin.resources.lines',
-    parent: { key: 'site', labelKey: 'admin.fields.site', kind: 'parent', required: true, source: 'sites', api: RELATION_API.lines },
+    parent: { key: 'site', labelKey: 'admin.fields.site', kind: 'parent', required: true, source: 'sites', field: 'siteId', changeable: false },
     extra: [],
   },
   stations: {
     labelKey: 'admin.resources.stations',
-    parent: { key: 'line', labelKey: 'admin.fields.line', kind: 'parent', required: true, source: 'lines', api: RELATION_API.stations },
+    parent: { key: 'line', labelKey: 'admin.fields.line', kind: 'parent', required: true, source: 'lines', field: 'lineId', changeable: false },
     extra: [],
   },
   shifts: {
     labelKey: 'admin.resources.shifts',
-    parent: { key: 'site', labelKey: 'admin.fields.site', kind: 'parent', required: true, source: 'sites', api: RELATION_API.shifts },
+    parent: { key: 'site', labelKey: 'admin.fields.site', kind: 'parent', required: true, source: 'sites', field: 'siteId', changeable: false },
     extra: [
       { key: 'startsAt', labelKey: 'admin.fields.startsAt', kind: 'time', required: true, dir: 'ltr' },
       { key: 'endsAt', labelKey: 'admin.fields.endsAt', helpKey: 'admin.help.shift', kind: 'time', required: true, dir: 'ltr' },
@@ -73,16 +76,10 @@ export const RESOURCES: Record<MasterResource, ResourceSpec> = {
 export const RESOURCE_NAMES = Object.keys(RESOURCES) as MasterResource[];
 export const isMasterResource = (v: string): v is MasterResource => Object.hasOwn(RESOURCES, v);
 
-/** Fields of the form: the parent first, once the API defines it. */
+/** Fields of the form: the parent first. */
 export const fieldsOf = (resource: MasterResource): FieldSpec[] => {
   const { parent, extra } = RESOURCES[resource];
-  return [...(parent?.api ? [parent] : []), ...NAMED_FIELDS, ...extra];
-};
-
-/** A record cannot be created while its required parent cannot be sent. */
-export const canCreate = (resource: MasterResource): boolean => {
-  const { parent } = RESOURCES[resource];
-  return !parent?.required || parent.api !== null;
+  return [...(parent ? [parent] : []), ...NAMED_FIELDS, ...extra];
 };
 
 /** French is the fallback for a missing translation, as on the server (apps/core/i18n.py). */
