@@ -13,7 +13,8 @@ import { useFormat } from '@/lib/format';
 import { useDefectCatalogue, useDefects } from '../hooks/useDefectQueries';
 import { useDefectExport } from '../hooks/useDefectExport';
 import { useShiftLabel } from '../shiftLabel';
-import { DEFECT_STATUSES, toDefectQuery, type DefectListParams, type DefectPreset, type DefectSummary } from '../types';
+import { DEFECT_STATUSES, toDefectQuery } from '../query';
+import type { DefectListParams, DefectPreset, DefectSummary } from '../types';
 
 const PRESETS: DefectPreset[] = ['all', 'mine', 'critical', 'held', 'inspection', 'routine', 'recurrence'];
 const INITIAL: DefectListParams = { preset: 'all', q: '', severity: 'all', status: 'all', category: 'all', line: 'all', shift: 'all', period: 'all', ordering: '-detectedAt', page: 1 };
