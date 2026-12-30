@@ -85,7 +85,7 @@ Kept on purpose: on a phone, the results matrix, the tabs and the lot chain scro
 
 Checked on 28 December 2026 after these corrections: 29 page addresses in three languages at 375, 820 and 1280 px, 1044 of 1044 checks (language, direction, no sideways page scroll, no raw key, no text from another language).
 
-Not checked with rows: the F2 master data lists, because their server addresses do not exist yet. They use the same table as the schedule.
+Checked on 30 December 2026: the NCR, master data, CSV import and reports pages, in three languages at 375, 820 and 1280 px, against the real backend (master data against the branch `feat/S1-DO-masterdata-api`).
 
 ## Texts written by the server
 
@@ -96,6 +96,16 @@ These come from the backend and need its owners:
 - The Arabic sampling explanation says معاينة مفردة and فاشلة. The interface says أخذ عيّنات مفرد and غير مطابقة. The table name is always in English.
 - Counts such as « 3 وحدات » use one plural form for every number.
 - Plan names and acceptance criteria appear in French when no Arabic text was entered.
+
+Added on 30 December 2026:
+
+| Source in `backend/apps` | What the user sees | Handled in the frontend? |
+|---|---|---|
+| `masterdata/csv_import.py`: row messages are in English only | French and Arabic users would read English problems | Yes: the screen translates the `code`. An unknown code still shows the English message |
+| `analytics/texts.py`, `basis_f6`: "Available with NCR management (F6)", French « NC » | The definition of the "open NCRs" figure says that F6 is still to come | Only on the tile. The definition text is the server's |
+| `defects/views.py`, export: English column names and raw codes such as `MAJOR` | An Arabic or French reader opens an English file | No. The reports page says that the column names are in English |
+| `ncr`: people sent as ids | No name for actions of other people | The date is shown alone |
+| `core/errors.py`: `detail` messages | Nothing: no screen shows them | Yes: the screens translate codes |
 
 ## For a native Arabic reader
 
@@ -117,4 +127,4 @@ The Arabic was checked for consistency and layout only. **No native speaker has 
 
 ## User guides
 
-[French](../user-guide/fr.md) and [Arabic](../user-guide/ar.md) guides cover the same six parts: sign-in and navigation, inspection, defect report, triage, lot release and consultation. Their last update, their images and their checks are in the [T15 report](T15_arabic_guide_completion.md). The images show the real screens with demo data. They leave out F2 and F3, which are not reachable in the application yet, and everything listed under "not available yet" at the end of each guide.
+[French](../user-guide/fr.md) and [Arabic](../user-guide/ar.md) guides cover the same seven parts: sign-in and navigation, inspection, defect report, triage, lot release, NCR and consultation. Their images and checks up to 28 December are in the [T15 report](T15_arabic_guide_completion.md). On 30 December the NCR part was added, and the images of the held lot, the release, the dashboard and the menu were taken again. The images show the real screens with demo data. The guides leave out F3, which is not reachable yet, F2, whose API is not in `main` yet, and everything listed under "not available yet" at the end of each guide.

@@ -1,6 +1,6 @@
 # F7 CAPA: what the screens need from the backend
 
-Status on 28 December 2026. **Everything in this document about endpoints, bodies, codes and rules is a proposal, awaiting the backend implementation.** The backend owner of F7 decides. The backend has no CAPA model, migration, service, endpoint or permission, and no NCR API either, although the F6 contract is confirmed. Until they exist, `/capa/*` and `/my-actions` show the "later release" page and no CAPA operation works.
+Status on 28 December 2026; NCR part updated on 30 December. **Everything in this document about endpoints, bodies, codes and rules is a proposal, awaiting the backend implementation.** The backend owner of F7 decides. The backend has no CAPA model, migration, service, endpoint or permission. The NCR API is in `main` since PR 13. Until F7 exists, `/capa/*` and `/my-actions` show the "later release" page and no CAPA operation works.
 
 The four screens are written and tested against fixtures and a temporary stand-in outside the repository. If the contract differs, start with `services/capaService.ts` (paths and bodies), `types.ts` (responses) and `services/capaErrors.ts` (codes) in `frontend/src/features/capa`. A different business rule may also change `rules.ts` or `schemas/capaSchemas.ts`.
 
@@ -9,7 +9,7 @@ The four screens are written and tested against fixtures and a temporary stand-i
 | Need | Backend today | Missing |
 |---|---|---|
 | CAPA, whys, causes, actions, checks | Planned tables in `docs/architecture/data-model.md` | Models, migrations, services, endpoints |
-| Linked NCRs and containment | Confirmed F6 contract, no code | The F6 API |
+| Linked NCRs and containment | `GET /ncr` and `GET /ncr/{reference}` | The names of people, and the code of each defect. The screens expect `ref`, `site` and `{id, name}` for people, while the NCR API sends `reference`, `siteId` and plain ids: either F7 answers in the proposed shape, or `capaService.ts` converts it |
 | Rights | No `capa.*` name in `accounts/permissions.py` | Names and matrix |
 | Evidence upload | `POST /attachments` works, but needs `defect.report`; a file can only be linked to a defect | Upload right for action owners, link to an action, download right, exclusion of linked files from the orphan purge |
 | Signature | PIN service: `pin_invalid`, `pin_locked`, `pin_not_set` | Use of it when closing |
@@ -98,7 +98,7 @@ These choices are cautious defaults, not approved rules.
 
 For the backend owner:
 
-1. Finish the F6 NCR API, which F7 reads.
+1. Read the NCRs from `apps/ncr`, and add the names of people ([F6 notes](F6_F12_integration_notes.md)).
 2. Decide the table above, then add models, migrations, permissions, services with audit, and endpoints.
 3. Extend attachments: upload right for action owners, link to an action, download check.
 4. Use the PIN service at closure and the version check on every write.
