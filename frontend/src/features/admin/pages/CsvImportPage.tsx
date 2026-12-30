@@ -1,26 +1,24 @@
 import { useId, useRef, useState } from 'react';
-import { Button, ButtonLink, Callout, Icon, PageHeader, Section, SegmentedControl, Stepper } from '@/design-system';
-import { ApiErrorState, PageSkeleton, PermissionDenied } from '@/components';
-import { useAuth } from '@/features/auth';
+import { Button, ButtonLink, Callout, Icon, PageHeader, Section, SegmentedControl, StateBlock, Stepper } from '@/design-system';
+import { ApiErrorState } from '@/components';
 import { useI18n } from '@/i18n';
 import { isApiError } from '@/lib/api';
 import { ImportErrors } from '../components/ImportErrors';
-import { useCanManageMasterData, useCsvImport } from '../hooks/useMasterData';
+import { useCsvImport } from '../hooks/useMasterData';
 import { CSV_MAX_MB, csvFileError, type CsvFileError } from '../schemas/csvFile';
 import type { ImportKind, ImportResult } from '../types';
 
 const KINDS: ImportKind[] = ['products', 'work-orders', 'lots'];
 
+/** The columns of backend/apps/masterdata/csv_import.py. */
+const COLUMNS: Record<ImportKind, { required: string[]; optional: string[] }> = {
+  products: { required: ['code', 'name_fr'], optional: ['name_ar', 'name_en', 'family_code'] },
+  'work-orders': { required: ['site_code', 'code', 'product_code', 'line_code', 'quantity', 'opened_at'], optional: [] },
+  lots: { required: ['site_code', 'code', 'product_code', 'quantity'], optional: ['work_order_code', 'supplier_code', 'supplier_lot'] },
+};
+
 /** F2 CSV import: the server checks the file without saving (`dryRun`), then the user confirms the import. */
 export function CsvImportPage() {
-  const { user, loading } = useAuth();
-  const allowed = useCanManageMasterData();
-  if (loading) return <PageSkeleton />;
-  if (!user || !allowed) return <PermissionDenied />;
-  return <CsvImport />;
-}
-
-function CsvImport() {
   const { t } = useI18n();
   const inputId = useId();
   const [kind, setKind] = useState<ImportKind>('products');
@@ -37,8 +35,7 @@ function CsvImport() {
   // What the server says it did decides, not what was asked: an answer without `dryRun` means the rows are saved.
   const done = result !== null && !result.dryRun;
   const checked = result?.dryRun ? result : null;
-  // Whether the server saves the good rows of a file that also has bad ones is not in the contract, so a file is
-  // imported only when every row is ready.
+  // The server saves all the rows or none.
   const ready = checked !== null && checked.failedCount === 0 && checked.errors.length === 0 && checked.importedCount > 0;
 
   const startOver = () => {
@@ -98,6 +95,7 @@ function CsvImport() {
               }}
               options={KINDS.map((value) => ({ value, label: t(`admin.import.kinds.${value}`) }))}
             />
+            <Columns kind={kind} />
             <label
               htmlFor={inputId}
               className={`drop${drag ? ' over' : ''}${busy ? ' full' : ''}`}
@@ -145,7 +143,7 @@ function CsvImport() {
       )}
       {send.isError && <ImportFailure error={send.error} dryRun={send.variables.dryRun} onRetry={() => run(true)} />}
       {result && (
-        <Section title={t(done ? 'admin.import.resultTitle' : 'admin.import.checkTitle')}>
+        <Section title={t(done ? (result.failedCount > 0 ? 'admin.import.notDoneTitle' : 'admin.import.resultTitle') : 'admin.import.checkTitle')}>
           <div className="grid" style={{ gap: 14 }}>
             <Callout tone={done ? (result.failedCount > 0 ? 'warn' : 'ok') : ready ? 'ok' : 'warn'} role="status" title={t(done ? 'admin.import.imported' : 'admin.import.ready', { n: result.importedCount })}>
               {(result.failedCount > 0 || result.errors.length > 0) && <p>{t('admin.import.rejected', { n: result.failedCount })}</p>}
@@ -179,8 +177,44 @@ function ImportFailure({ error, dryRun, onRetry }: { error: unknown; dryRun: boo
   const { t } = useI18n();
   const { kind, status } = isApiError(error) ? error : { kind: undefined, status: 0 };
   if (kind === 'forbidden') return <Callout tone="bad" role="alert">{t('admin.who')}</Callout>;
-  if (kind === 'validation') return <Callout tone="bad" role="alert">{t('admin.import.errors.failed')}</Callout>;
+  if (kind === 'validation') return <FileRefused error={error} />;
   if (status === 413) return <Callout tone="bad" role="alert">{t('admin.import.errors.size', { mb: CSV_MAX_MB })}</Callout>;
-  if (dryRun || kind === 'not_found') return <ApiErrorState error={error} onRetry={onRetry} compact />;
+  if (kind === 'not_found') return <StateBlock title={t('future.body.title')} description={t('future.body.text')} />;
+  if (dryRun) return <ApiErrorState error={error} onRetry={onRetry} compact />;
   return <Callout tone="warn" role="alert">{t('admin.import.errors.unknown')}</Callout>;
+}
+
+function Columns({ kind }: { kind: ImportKind }) {
+  const { t } = useI18n();
+  const { required, optional } = COLUMNS[kind];
+  const row = (label: string, names: string[]) => (
+    <div>
+      <span className="lbl">{label}</span>
+      <div className="mono" dir="ltr" style={{ overflowWrap: 'anywhere', textAlign: 'start' }}>{names.join(', ')}</div>
+    </div>
+  );
+  return (
+    <div className="grid" style={{ gap: 8 }}>
+      {row(t('admin.import.columns.required'), required)}
+      {optional.length > 0 && row(t('admin.import.columns.optional'), optional)}
+      <p className="help" style={{ margin: 0 }}>{t('admin.import.columns.help')}</p>
+      {kind === 'lots' && <p className="help" style={{ margin: 0 }}>{t('admin.import.columns.lots')}</p>}
+    </div>
+  );
+}
+
+/** The server refused the file itself, before reading its rows. */
+function FileRefused({ error }: { error: unknown }) {
+  const { t } = useI18n();
+  const { fieldErrors, details } = isApiError(error) ? error : { fieldErrors: {} as Record<string, string[]>, details: {} as Record<string, unknown> };
+  const code = fieldErrors.file?.[0];
+  const names = (key: string) => (Array.isArray(details[key]) ? (details[key] as string[]) : []);
+  const known = code === 'size' || code === 'empty' || code === 'encoding' ? code : 'failed';
+  const lists = [['missing', names('missingColumns')], ['unknown', names('unknownColumns')], ['repeated', names('repeatedColumns')]] as const;
+  if (code !== 'columns') return <Callout tone="bad" role="alert">{t(`admin.import.errors.${known}`, { mb: CSV_MAX_MB })}</Callout>;
+  return (
+    <Callout tone="bad" role="alert" title={t('admin.import.errors.columns')}>
+      {lists.map(([key, cols]) => cols.length > 0 && <p key={key}>{t(`admin.import.columns.${key}`)}{t('common.colon')}<bdi className="mono">{cols.map((c) => c || '""').join(', ')}</bdi></p>)}
+    </Callout>
+  );
 }
