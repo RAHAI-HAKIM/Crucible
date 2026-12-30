@@ -85,7 +85,7 @@ Kept on purpose: on a phone, the results matrix, the tabs and the lot chain scro
 
 Checked on 28 December 2026 after these corrections: 29 page addresses in three languages at 375, 820 and 1280 px, 1044 of 1044 checks (language, direction, no sideways page scroll, no raw key, no text from another language).
 
-Checked on 30 December 2026: the NCR, master data, CSV import and reports pages, in three languages at 375, 820 and 1280 px, against the real backend (master data against the branch `feat/S1-DO-masterdata-api`).
+Checked on 30 December 2026: the NCR, master data, CSV import and reports pages, in three languages at 375, 820 and 1280 px, against the real backend (master data against the branch `feat/S1-DO-masterdata-api`). The same day, again after the last changes: the eleven master-data lists, the lots of a work order, the release window and the export filters.
 
 ## Texts written by the server
 
