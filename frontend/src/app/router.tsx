@@ -38,6 +38,10 @@ const NcrListPage = page(ncr, 'NcrListPage');
 const NcrOpenPage = page(ncr, 'NcrOpenPage');
 const NcrDetailPage = page(ncr, 'NcrDetailPage');
 
+const admin = () => import('@/features/admin');
+const MasterDataPage = page(admin, 'MasterDataPage');
+const CsvImportPage = page(admin, 'CsvImportPage');
+
 const el = (node: ReactNode, action?: Action) => (
   <Suspense fallback={<PageSkeleton />}>{action ? <Guard action={action}>{node}</Guard> : node}</Suspense>
 );
@@ -78,6 +82,14 @@ export const router = createRouter([
             { path: 'ncr', element: el(<NcrListPage />, 'ncr.view') },
             { path: 'ncr/new', element: el(<NcrOpenPage />, 'ncr.open') },
             { path: 'ncr/:ref', element: el(<NcrDetailPage />, 'ncr.view') },
+          ]),
+      // F2 — Master data. The mock server has no master-data endpoint.
+      ...(IS_MOCK
+        ? []
+        : [
+            { path: 'admin', element: <Navigate to="/admin/master-data" replace /> },
+            { path: 'admin/master-data/import', element: el(<CsvImportPage />, 'masterdata.manage') },
+            { path: 'admin/master-data/:resource?', element: el(<MasterDataPage />, 'masterdata.manage') },
           ]),
       // Future features: structure only (placeholders)
       { path: 'inspection-plans/*', element: <FutureFeature code="F3" titleKey="nav.plans" /> },

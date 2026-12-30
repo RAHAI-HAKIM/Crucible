@@ -1,17 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { useAuth } from '@/features/auth';
 import { metricsKeys } from '@/features/dashboard/services/metricsService';
 import { defectKeys } from '@/features/defects/services/defectService';
 import { inspectionKeys } from '@/features/inspections/services/queryKeys';
 import { lotKeys } from '@/features/lots/services/lotService';
 import { masterDataKeys, masterDataService } from '../services/masterDataService';
 import type { ImportKind, ImportResult, MasterListParams, MasterPayload, MasterRecord, MasterResource } from '../types';
-
-/**
- * The backend already sends `masterdata.manage` in `allowedActions`, but the shared `Action` type does not list it
- * yet. Once it does, `can('masterdata.manage')` replaces this hook.
- */
-export const useCanManageMasterData = () => useAuth().user?.allowedActions?.includes('masterdata.manage') ?? false;
 
 export const useMasterRecords = (resource: MasterResource, p: MasterListParams) =>
   useQuery({

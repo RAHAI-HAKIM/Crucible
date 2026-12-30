@@ -5,11 +5,7 @@ export type MasterResource = 'product-families' | 'products' | 'lines' | 'statio
 
 export type ActiveFilter = 'true' | 'false' | 'all';
 
-/**
- * One master data record. The F2 contract (docs/Crucible_Agent_Context.md §4) names the endpoints but not the
- * response fields: these are the model's fields in the API's camelCase. Compare with the first response of the
- * live API.
- */
+/** One master data record, as backend/apps/masterdata/serializers.py sends it. */
 export interface MasterRecord extends Pick<Versioned, 'version'> {
   id: string;
   code: string;
@@ -22,6 +18,12 @@ export interface MasterRecord extends Pick<Versioned, 'version'> {
   /** shifts only: site-local wall times, `HH:MM` or `HH:MM:SS` */
   startsAt?: string;
   endsAt?: string;
+  /** products only */
+  familyId?: string | null;
+  /** lines and shifts only */
+  siteId?: string;
+  /** stations only */
+  lineId?: string;
 }
 
 /** List envelope of every Crucible list (backend/docs/api.md, "Lists"). */

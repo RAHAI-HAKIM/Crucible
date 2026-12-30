@@ -3,7 +3,7 @@ import { RESOURCES, shortTime, type FieldSpec } from '../resources';
 import type { MasterFormValues, MasterPayload, MasterRecord, MasterResource } from '../types';
 
 /** Messages are short codes under `admin.errors`. */
-export type MasterErrorCode = 'required' | 'tooLong' | 'duplicate' | 'sameTime' | 'invalid';
+export type MasterErrorCode = 'required' | 'tooLong' | 'duplicate' | 'sameTime' | 'inactive' | 'invalid';
 
 /** Completeness checks only; the server validates everything again. */
 export function makeMasterSchema(fields: FieldSpec[]) {
@@ -25,7 +25,8 @@ export function makeMasterSchema(fields: FieldSpec[]) {
 }
 
 export function initialValues(resource: MasterResource, fields: FieldSpec[], record?: MasterRecord): MasterFormValues {
-  const parentId = record && RESOURCES[resource].parent?.api?.read(record)?.id;
+  const { parent } = RESOURCES[resource];
+  const parentId = parent && record?.[parent.field];
   const valueOf = (f: FieldSpec) => {
     if (f.kind === 'parent') return parentId ?? '';
     const value = (record as Partial<MasterFormValues> | undefined)?.[f.key] ?? (f.kind === 'checkbox' ? false : '');
@@ -34,13 +35,15 @@ export function initialValues(resource: MasterResource, fields: FieldSpec[], rec
   return Object.fromEntries(fields.map((f) => [f.key, valueOf(f)]));
 }
 
-/** The form's values as the API takes them: the parent goes under the API's own field name. */
+/** The form's values as the API takes them: the parent goes under the API's own field name, and what is fixed is not sent. */
 export function toPayload(resource: MasterResource, values: MasterFormValues, record?: MasterRecord): MasterPayload {
   const { parent } = RESOURCES[resource];
-  if (!parent?.api) return values;
-  const { [parent.key]: parentId, ...rest } = values;
-  if (record && !parent.api.changeable) return rest;
-  return { ...rest, [parent.api.write]: parentId || null };
+  const own = { ...values };
+  if (record) delete own.code;
+  if (!parent) return own;
+  const { [parent.key]: parentId, ...rest } = own;
+  if (record && !parent.changeable) return rest;
+  return { ...rest, [parent.field]: parentId || null };
 }
 
 /** Server error codes (Django and DRF validators) as messages the form can show. */
@@ -48,5 +51,5 @@ export function errorCode(serverCode: string | undefined): MasterErrorCode {
   if (serverCode === 'required' || serverCode === 'blank' || serverCode === 'null') return 'required';
   if (serverCode === 'max_length') return 'tooLong';
   if (serverCode === 'unique' || serverCode === 'unique_together') return 'duplicate';
-  return 'invalid';
+  return serverCode === 'inactive' ? 'inactive' : 'invalid';
 }
