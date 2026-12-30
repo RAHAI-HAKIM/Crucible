@@ -6,11 +6,13 @@ export interface FieldSpec {
   key: string;
   labelKey: MessageKey;
   helpKey?: MessageKey;
-  kind: 'text' | 'time' | 'checkbox' | 'parent';
+  kind: 'text' | 'number' | 'time' | 'checkbox' | 'severity' | 'parent';
   /** shown but not editable once the record exists */
   fixed?: boolean;
   required?: boolean;
   maxLength?: number;
+  /** numbers only: the largest value; the smallest is 0 */
+  max?: number;
   /** text direction of the value, whatever the interface language */
   dir?: 'ltr' | 'rtl';
   mono?: boolean;
@@ -21,13 +23,16 @@ export interface ParentSpec extends FieldSpec {
   kind: 'parent';
   source: 'sites' | MasterResource;
   /** the field of the record that holds the parent's id */
-  field: 'familyId' | 'siteId' | 'lineId';
+  field: 'familyId' | 'siteId' | 'lineId' | 'categoryId' | 'productFamilyId';
   /** whether the parent can change once the record exists */
   changeable: boolean;
 }
 
 export interface ResourceSpec {
   labelKey: MessageKey;
+  /** said when a record is added, or before one is deactivated */
+  addNoteKey?: MessageKey;
+  deactivateNoteKey?: MessageKey;
   parent?: ParentSpec;
   /** fields after the ones every list has (code and the three names) */
   extra: FieldSpec[];
@@ -49,6 +54,12 @@ export const RESOURCES: Record<MasterResource, ResourceSpec> = {
     parent: { key: 'family', labelKey: 'admin.fields.family', kind: 'parent', source: 'product-families', field: 'familyId', changeable: true },
     extra: [],
   },
+  suppliers: { labelKey: 'admin.resources.suppliers', extra: [] },
+  units: {
+    labelKey: 'admin.resources.units',
+    extra: [{ key: 'symbol', labelKey: 'admin.fields.symbol', kind: 'text', required: true, maxLength: 20, dir: 'ltr' }],
+  },
+  sites: { labelKey: 'admin.resources.sites', addNoteKey: 'admin.notes.siteAdd', deactivateNoteKey: 'admin.notes.siteDeactivate', extra: [] },
   lines: {
     labelKey: 'admin.resources.lines',
     parent: { key: 'site', labelKey: 'admin.fields.site', kind: 'parent', required: true, source: 'sites', field: 'siteId', changeable: false },
@@ -70,6 +81,16 @@ export const RESOURCES: Record<MasterResource, ResourceSpec> = {
   'defect-categories': {
     labelKey: 'admin.resources.defect-categories',
     extra: [{ key: 'isOther', labelKey: 'admin.fields.isOther', helpKey: 'admin.help.isOther', kind: 'checkbox' }],
+  },
+  'defect-codes': {
+    labelKey: 'admin.resources.defect-codes',
+    parent: { key: 'category', labelKey: 'admin.fields.category', kind: 'parent', required: true, source: 'defect-categories', field: 'categoryId', changeable: true },
+    extra: [{ key: 'defaultSeverity', labelKey: 'admin.fields.defaultSeverity', helpKey: 'admin.help.defaultSeverity', kind: 'severity', required: true }],
+  },
+  'part-zones': {
+    labelKey: 'admin.resources.part-zones',
+    parent: { key: 'productFamily', labelKey: 'admin.fields.family', kind: 'parent', source: 'product-families', field: 'productFamilyId', changeable: true },
+    extra: [{ key: 'position', labelKey: 'admin.fields.position', helpKey: 'admin.help.position', kind: 'number', required: true, max: 999, dir: 'ltr' }],
   },
 };
 

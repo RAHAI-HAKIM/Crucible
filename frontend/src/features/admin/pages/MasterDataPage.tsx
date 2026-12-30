@@ -4,9 +4,10 @@ import {
   Button, ButtonLink, ClearFilters, ConfirmDialog, DataTable, FilterBar, FilterSelect, Icon, PageHeader, Pagination, SearchInput, StateBlock, Tag, useToast,
   type Column,
 } from '@/design-system';
-import { ApiErrorState } from '@/components';
+import { ApiErrorState, SeverityBadge } from '@/components';
 import { useI18n } from '@/i18n';
 import { isApiError } from '@/lib/api';
+import { useFormat } from '@/lib/format';
 import { cx } from '@/lib/utils/cx';
 import { MasterDataFormDialog, SaveError } from '../components/MasterDataFormDialog';
 import { useMasterRecords, useSetMasterRecordActive } from '../hooks/useMasterData';
@@ -27,6 +28,7 @@ export function MasterDataPage() {
 
 function MasterList({ resource }: { resource: MasterResource }) {
   const { t, locale } = useI18n();
+  const f = useFormat();
   const toast = useToast();
   const [p, setP] = useState<MasterListParams>(INITIAL);
   const [form, setForm] = useState<{ record?: MasterRecord } | null>(null);
@@ -34,7 +36,8 @@ function MasterList({ resource }: { resource: MasterResource }) {
   const q = useMasterRecords(resource, p);
   const setActive = useSetMasterRecordActive(resource);
   const set = (patch: Partial<MasterListParams>) => setP((x) => ({ ...x, page: 1, ...patch }));
-  const { labelKey, parent } = RESOURCES[resource];
+  const { labelKey, parent, extra, deactivateNoteKey } = RESOURCES[resource];
+  const has = (key: string) => extra.some((f) => f.key === key);
   const parents = useParents(parent);
   const title = t(labelKey);
   // the F2 API is on a team branch: a server without it answers 404 to every list
@@ -72,6 +75,9 @@ function MasterList({ resource }: { resource: MasterResource }) {
     ...(resource === 'shifts'
       ? [{ id: 'hours', header: t('admin.fields.hours'), cell: (r: MasterRecord) => <bdi dir="ltr" className="mono">{shortTime(r.startsAt ?? '')} – {shortTime(r.endsAt ?? '')}</bdi> }]
       : []),
+    ...(has('symbol') ? [{ id: 'symbol', header: t('admin.fields.symbol'), cell: (r: MasterRecord) => <bdi dir="ltr" className="mono">{r.symbol}</bdi> }] : []),
+    ...(has('defaultSeverity') ? [{ id: 'severity', header: t('admin.fields.defaultSeverity'), cell: (r: MasterRecord) => r.defaultSeverity && <SeverityBadge severity={r.defaultSeverity} /> }] : []),
+    ...(has('position') ? [{ id: 'position', header: t('admin.fields.position'), align: 'num' as const, cell: (r: MasterRecord) => f.number(r.position ?? 0) }] : []),
     {
       id: 'status', header: t('admin.fields.status'), badge: true,
       cell: (r) => <Tag tone={r.active ? 'ok' : 'neutral'} icon={<Icon name={r.active ? 'checkc' : 'pause'} size={13} />}>{t(r.active ? 'admin.status.active' : 'admin.status.inactive')}</Tag>,
@@ -171,7 +177,7 @@ function MasterList({ resource }: { resource: MasterResource }) {
         tone="warn"
         icon={<Icon name="pause" />}
         title={t('admin.deactivateTitle', { code: toDeactivate?.code ?? '' })}
-        description={t('admin.deactivateBody')}
+        description={deactivateNoteKey ? `${t('admin.deactivateBody')} ${t(deactivateNoteKey)}` : t('admin.deactivateBody')}
         confirmLabel={t('admin.deactivate')}
         cancelLabel={t('common.actions.cancel')}
         closeLabel={t('common.actions.close')}

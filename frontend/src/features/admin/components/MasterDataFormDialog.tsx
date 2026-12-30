@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, useMemo } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Button, Callout, Checkbox, Field, Icon, Input, Modal, useToast } from '@/design-system';
+import { Button, Callout, Checkbox, Field, Icon, Input, Modal, Select, useToast } from '@/design-system';
 import { useI18n } from '@/i18n';
 import { isApiError } from '@/lib/api';
+import { SEVERITIES } from '@/types/domain';
 import { useSaveMasterRecord } from '../hooks/useMasterData';
 import { fieldsOf, RESOURCES } from '../resources';
 import { errorCode, initialValues, makeMasterSchema, toPayload, type MasterErrorCode } from '../schemas/masterDataSchema';
@@ -16,7 +17,7 @@ export function MasterDataFormDialog({ resource, record, onClose }: { resource: 
   const toast = useToast();
   const formId = useId();
   const fields = useMemo(() => fieldsOf(resource), [resource]);
-  const { parent } = RESOURCES[resource];
+  const { parent, addNoteKey } = RESOURCES[resource];
   const initial = useMemo(() => initialValues(resource, fields, record), [resource, fields, record]);
   const save = useSaveMasterRecord(resource, record);
   const { register, control, handleSubmit, setError, formState: { errors } } = useForm<MasterFormValues>({
@@ -72,9 +73,10 @@ export function MasterDataFormDialog({ resource, record, onClose }: { resource: 
               </div>
             );
           const code = errors[f.key]?.message as MasterErrorCode | undefined;
+          const error = code && t(`admin.errors.${code}`, { min: 0, max: f.max ?? '' });
           if (f.kind === 'parent' && parent)
             return (
-              <Field key={f.key} label={t(f.labelKey)} required={f.required} requiredLabel={t('common.validation.requiredMark')} error={code && t(`admin.errors.${code}`)}>
+              <Field key={f.key} label={t(f.labelKey)} required={f.required} requiredLabel={t('common.validation.requiredMark')} error={error}>
                 {(ids) => (
                   <Controller
                     control={control}
@@ -93,15 +95,21 @@ export function MasterDataFormDialog({ resource, record, onClose }: { resource: 
               required={f.required}
               requiredLabel={t('common.validation.requiredMark')}
               help={record && f.fixed ? t('admin.help.fixed') : f.helpKey && t(f.helpKey)}
-              error={code && t(`admin.errors.${code}`)}
+              error={error}
             >
-              {({ id, describedBy, invalid }) => (
-                <Input id={id} type={f.kind} dir={f.dir} mono={f.mono} autoComplete="off" readOnly={record && f.fixed} aria-required={f.required} aria-describedby={describedBy} aria-invalid={invalid || undefined} {...register(f.key)} />
+              {({ id, describedBy, invalid }) => f.kind === 'severity' ? (
+                <Select id={id} aria-required={f.required} aria-describedby={describedBy} aria-invalid={invalid || undefined} {...register(f.key)}>
+                  <option value="" disabled>{t('common.select')}</option>
+                  {SEVERITIES.map((s) => <option key={s} value={s}>{t(`enums.severity.${s}`)}</option>)}
+                </Select>
+              ) : (
+                <Input id={id} type={f.kind === 'time' ? 'time' : 'text'} inputMode={f.kind === 'number' ? 'numeric' : undefined} dir={f.dir} mono={f.mono} autoComplete="off" readOnly={record && f.fixed} aria-required={f.required} aria-describedby={describedBy} aria-invalid={invalid || undefined} {...register(f.key)} />
               )}
             </Field>
           );
         })}
       </form>
+      {!record && addNoteKey && <Callout tone="info">{t(addNoteKey)}</Callout>}
       {conflict && (
         <Callout tone="warn" role="alert" title={t('states.conflict.title')}>
           <p>{t('states.conflict.body')}</p>

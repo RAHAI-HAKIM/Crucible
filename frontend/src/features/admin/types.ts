@@ -1,7 +1,9 @@
 import type { Paginated, Versioned } from '@/types/api';
+import type { Severity } from '@/types/domain';
 
-/** F2 lists that have a screen. The rest of the contract's lists are managed in the Django admin for now. */
-export type MasterResource = 'product-families' | 'products' | 'lines' | 'stations' | 'shifts' | 'defect-categories';
+/** The F2 lists of the contract. Work orders and lots have no list of their own there: they come from the CSV import. */
+export type MasterResource =
+  | 'sites' | 'lines' | 'stations' | 'shifts' | 'product-families' | 'products' | 'suppliers' | 'units' | 'defect-categories' | 'defect-codes' | 'part-zones';
 
 export type ActiveFilter = 'true' | 'false' | 'all';
 
@@ -24,6 +26,14 @@ export interface MasterRecord extends Pick<Versioned, 'version'> {
   siteId?: string;
   /** stations only */
   lineId?: string;
+  /** units only */
+  symbol?: string;
+  /** defect codes only */
+  categoryId?: string;
+  defaultSeverity?: Severity;
+  /** part zones only */
+  productFamilyId?: string | null;
+  position?: number;
 }
 
 /** List envelope of every Crucible list (backend/docs/api.md, "Lists"). */
@@ -39,7 +49,7 @@ export interface MasterListParams {
 export type MasterFormValues = Record<string, string | boolean>;
 
 /** Field values sent on create and update. */
-export type MasterPayload = Record<string, string | boolean | null>;
+export type MasterPayload = Record<string, string | number | boolean | null>;
 
 export type ImportKind = 'products' | 'work-orders' | 'lots';
 
