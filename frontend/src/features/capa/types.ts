@@ -1,11 +1,11 @@
 import type { Attachment, DefectHistoryChange } from '@/features/defects/types';
 import type { AuditEvent } from '@/features/inspections/types';
+import type { NcrDetail } from '@/features/ncr/types';
 import type { NamedRef, Paginated, PersonRef, Versioned } from '@/types/api';
 
 /*
  * PROPOSED response shapes, awaiting the F7 backend: it has no CAPA model, endpoint or permission yet. The fields come
- * from the tables planned in docs/architecture/data-model.md and, for the NCR part, from the confirmed F6 contract in
- * docs/Crucible_Agent_Context.md. What is only proposed is listed in docs/design/F7_CAPA_screens.md.
+ * from the tables planned in docs/architecture/data-model.md. The NCR part is the real F6 answer. What is only proposed is listed in docs/design/F7_CAPA_screens.md.
  */
 
 /** PROPOSED codes. The screens only use them for the label and the filter: no rule depends on one. */
@@ -50,25 +50,11 @@ export interface CapaListParams {
   page: number;
 }
 
-/** Recorded on the NCR (F6 `ContainmentAction`), never on the CAPA. */
-export interface ContainmentAction {
-  id: string;
-  description: string;
-  doneBy: PersonRef;
-  doneAt: string;
-}
-
-/** What the CAPA screens read from an NCR. Everything here belongs to the NCR. */
-export interface LinkedNcr {
-  ref: string;
-  title: string;
-  description: string;
-  status: string;
-  site: NamedRef;
-  lotCode: string;
-  defects: { ref: string; code: string; title: string }[];
-  containmentActions: ContainmentAction[];
-}
+/**
+ * What the CAPA screens read from an NCR, exactly as the F6 API answers it (backend/apps/ncr/presenters.py), so the F7
+ * backend can reuse that answer. It belongs to the NCR and is never edited here. People come as ids, without a name.
+ */
+export type LinkedNcr = Pick<NcrDetail, 'reference' | 'title' | 'description' | 'status' | 'siteId' | 'lotCode' | 'defects' | 'containmentActions'>;
 
 export interface CapaAction extends Versioned {
   id: string;
