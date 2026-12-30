@@ -11,8 +11,8 @@ export const useDefects = (p: DefectListParams) =>
 
 export const useDefect = (ref: string) => useQuery({ queryKey: defectKeys.detail(ref), queryFn: () => defectService.get(ref) });
 
-export const useDefectCatalogue = () =>
-  useQuery({ queryKey: defectKeys.catalogue, queryFn: defectService.catalogue, staleTime: 30 * 60e3 });
+export const useDefectCatalogue = (enabled = true) =>
+  useQuery({ queryKey: defectKeys.catalogue, queryFn: defectService.catalogue, staleTime: 30 * 60e3, enabled });
 
 export const useDefectInspectionContext = (inspection: string | null, unit: number | null, characteristic: string | null) =>
   useQuery({
