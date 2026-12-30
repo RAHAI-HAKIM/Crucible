@@ -169,6 +169,7 @@ export function AppShell() {
     else if (v.startsWith('DEF-')) navigate(`/defects/${v}`);
     else if (v.startsWith('INS-')) navigate(`/inspections/${v}`);
     else if (v.startsWith('NCR-')) navigate(`/ncr/${v}`);
+    else if (/^(WO|OF)-/.test(v) && can('lot.view')) navigate(`/lots?workOrder=${encodeURIComponent(query.trim())}`);
     else navigate(`/defects?q=${encodeURIComponent(query.trim())}`);
     setQuery('');
   };
