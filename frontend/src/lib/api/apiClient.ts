@@ -1,4 +1,4 @@
-import { API_BASE_URL, API_MODE } from './config';
+import { API_BASE_URL } from './config';
 import { networkStore } from '@/lib/offline/networkStore';
 import { ApiError, kindFromStatus, type FieldErrors } from './errors';
 
@@ -126,8 +126,8 @@ function uploadWithProgress<T>(url: string, headers: Record<string, string>, req
 async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   const req: TransportRequest = { ...opts, method: opts.method ?? 'GET', path, locale: currentLocale };
   if (!networkStore.isOnline()) throw new ApiError({ kind: 'network', status: 0, message: 'offline' });
-  if (API_MODE === 'mock') {
-    // Loaded lazily so the mock backend is never shipped in a live build.
+  // Same test as API_MODE, written out so that a live build removes the branch and never ships the mock backend.
+  if (import.meta.env.VITE_API_MODE !== 'live') {
     const { mockTransport } = await import('@/mocks/transport');
     return mockTransport<T>(req);
   }
