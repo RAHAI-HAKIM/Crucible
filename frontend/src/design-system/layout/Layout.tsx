@@ -193,7 +193,6 @@ export function Tabs<V extends string>({ items, value, onChange, label, style }:
           type="button"
           id={`tab-${t.value}`}
           aria-selected={t.value === value}
-          aria-controls={`panel-${t.value}`}
           className={t.value === value ? 'on' : undefined}
           onClick={() => onChange(t.value)}
         >

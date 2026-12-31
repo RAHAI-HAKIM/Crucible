@@ -48,7 +48,7 @@ export function InspectionSchedulePage() {
     { id: 'line', header: t('ui.p.col_line'), hideOnMobile: true, cell: (r) => r.line.name.split(' · ')[0] },
     { id: 'who', header: t('ui.f4.q.inspector'), cell: (r) => r.assignee?.name ?? <span className="muted">{t('ui.f4.q.unassigned')}</span> },
     { id: 'status', header: t('ui.p.col_status'), sortKey: 'status', badge: true, cell: (r) => <><TaskStatusTag status={r.status} />{r.outcome && <> <OutcomeTag outcome={r.outcome} /></>}</> },
-    { id: 'act', header: <span className="visually-hidden">{t('common.actions.label')}</span>, align: 'end', cell: action },
+    { id: 'act', header: <span className="visually-hidden">{t('common.actions.label')}</span>, align: 'end', action: true, cell: action },
   ];
 
   const counts = q.data?.counts;

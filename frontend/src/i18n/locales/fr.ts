@@ -1233,6 +1233,7 @@ export const fr: Shape<typeof en> = {
     },
     periodReport: 'Rapport de période',
     periodHelp: 'Un fichier Excel ou CSV des défauts détectés et des RNC ouverts entre deux dates, sur vos sites, avec leur statut de clôture et les actions de confinement. Les CAPA n’y figurent pas encore. S’il n’y a que la ligne de titres, rien n’a été enregistré sur la période.',
+    lotCode: 'Code du lot',
     lotHelp: 'Un PDF des contrôles signés d’un lot : plan, échantillon, résultats, corrections, décision, signature et défauts.',
     presets: { month: 'Ce mois-ci', lastMonth: 'Mois dernier', year: 'Cette année' },
     errors: { order: 'La date de fin est avant la date de début.', tooLong: 'La période ne peut pas dépasser {n} jours.' },
