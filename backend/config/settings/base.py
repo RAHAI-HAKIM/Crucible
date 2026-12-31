@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "apps.inspections",
     "apps.attachments",
     "apps.defects",
+    "apps.ncr",
     "apps.analytics",
 ]
 
