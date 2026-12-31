@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
-import { Button, ButtonLink, Callout, Icon, PageHeader, Section } from '@/design-system';
+import { ButtonLink, Callout, Icon, PageHeader, Section } from '@/design-system';
 import { ApiErrorState, AuditTimeline, LotStatusTag, MockDataPill, OutcomeTag, PageSkeleton, RecordId } from '@/components';
 import { useShiftLabel } from '@/features/defects/shiftLabel';
+import { LotReportButton } from '@/features/reports/components/LotReport';
 import { useI18n } from '@/i18n';
 import { useFormat } from '@/lib/format';
 import { useSyncQueue } from '@/lib/offline';
@@ -51,7 +52,7 @@ export function InspectionDetailPage() {
         meta={<MockDataPill />}
         actions={
           <>
-            <Button variant="secondary" icon={<Icon name="download" />} disabled title={t('ui.f4.dt.expTbc')}>{t('ui.f4.dn.exp')}</Button>
+            <LotReportButton lot={i.lot.code} signed={signed} />
             {i.status === 'IN_PROGRESS' && i.allowedActions.canExecute && (
               <ButtonLink variant="primary" to={`/inspections/${id}/execute`} icon={<Icon name="play" />}>{t('inspections.schedule.resume')}</ButtonLink>
             )}

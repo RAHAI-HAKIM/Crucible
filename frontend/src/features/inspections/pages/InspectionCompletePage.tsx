@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router';
-import { Breadcrumbs, Button, ButtonLink, Icon, StateBlock, SplitText } from '@/design-system';
+import { Breadcrumbs, ButtonLink, Icon, StateBlock, SplitText } from '@/design-system';
 import { ApiErrorState, LotStatusTag, MockDataPill, OutcomeTag, PageSkeleton, RecordId, Illustration } from '@/components';
+import { LotReportButton } from '@/features/reports/components/LotReport';
 import { useI18n } from '@/i18n';
 import { useFormat } from '@/lib/format';
 import { useInspection, useResults } from '../hooks/useInspectionQueries';
@@ -76,7 +77,7 @@ export function InspectionCompletePage() {
           )}
           <div className="row" style={{ display: 'flex', marginTop: 8, flexWrap: 'wrap', gap: 8 }}>
             <ButtonLink variant="primary" to={`/inspections/${id}`} icon={<Icon name="eye" />}>{t('ui.f4.dn.view')}</ButtonLink>
-            <Button variant="secondary" icon={<Icon name="download" />} disabled title={t('ui.f4.dt.expTbc')}>{t('ui.f4.dn.exp')}</Button>
+            <LotReportButton lot={i.lot.code} signed={!!i.signature} />
             <ButtonLink variant="secondary" to={`/lots/${i.lot.code}`} icon={<Icon name="lot" />}>{t('ui.f4.dn.trace')}</ButtonLink>
             <ButtonLink variant="ghost" to="/inspections" icon={<Icon name="list" />}>{t('inspections.complete.backToSchedule')}</ButtonLink>
           </div>
