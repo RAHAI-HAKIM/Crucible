@@ -245,7 +245,7 @@ export function LotHoldPage() {
       >
         {openNcrs.length > 0 && (
           <Callout tone="warn" title={t('lots.releaseOpenNcrs', { n: f.number(openNcrs.length) })}>
-            {t('lots.releaseOpenNcrsBody')} <bdi className="id">{openNcrs.slice(0, 5).map((n) => n.reference).join(', ')}{openNcrs.length > 5 && '…'}</bdi>
+            {t('lots.releaseOpenNcrsBody')} {openNcrs.slice(0, 5).map((n, i) => <Fragment key={n.reference}>{i > 0 && ', '}<bdi className="id">{n.reference}</bdi></Fragment>)}{openNcrs.length > 5 && '…'}
           </Callout>
         )}
       </ConfirmDialog>
