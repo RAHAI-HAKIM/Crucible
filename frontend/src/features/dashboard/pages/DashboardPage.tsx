@@ -157,7 +157,6 @@ export function DashboardPage() {
           tabIndex={0}
           onClick={() => navigate(`/dashboard/kpi/defect_rate${qs}`)}
           onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && navigate(`/dashboard/kpi/defect_rate${qs}`)}
-          aria-label={`${t('dashboard.kpi.defect_rate')} · ${per}`}
         >
           <div className="hm-top">
             <span className="lbl">{t('dashboard.kpi.defect_rate')} · {per}</span>
@@ -473,7 +472,7 @@ export function DashboardPage() {
               ) : trend.data.status !== 'OK' || !trendPts.length ? (
                 chartEmpty(trend.data.status)
               ) : trendTable ? (
-                <div className="tbl-w" style={{ margin: 6, maxHeight: 300, overflowY: 'auto' }}>
+                <div className="tbl-w" role="region" tabIndex={0} aria-label={t('ui.p.c_trend')} style={{ margin: 6, maxHeight: 300, overflowY: 'auto' }}>
                   <table className="tb">
                     <caption className="visually-hidden">{t('ui.p.c_trend')}</caption>
                     <thead><tr><th>{t('ui.dash.bucket')}</th><th className="r">{t('ui.p.c_count')}</th><th className="r">{t('ui.p.c_prev')}</th><th className="r">{t('ui.p.c_rate')}</th></tr></thead>

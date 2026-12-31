@@ -24,7 +24,7 @@ export function LotReport() {
       <form noValidate className="grid" style={{ gap: 14 }} onSubmit={handleSubmit((v) => report.mutate(v))}>
         <p style={{ margin: 0 }}>{t('reports.lotHelp')}</p>
         <div className="grid" style={{ gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
-          <Field label={t('lots.lookupLabel')} required requiredLabel={t('common.validation.required')} error={errors.lot && t('common.validation.required')}>
+          <Field label={t('reports.lotCode')} required requiredLabel={t('common.validation.required')} error={errors.lot && t('common.validation.required')}>
             {({ id, describedBy, invalid }) => <Input id={id} mono dir="ltr" autoComplete="off" placeholder="LOT-24-1187" aria-describedby={describedBy} aria-invalid={invalid || undefined} {...register('lot')} />}
           </Field>
           <Field label={t('reports.language')}>

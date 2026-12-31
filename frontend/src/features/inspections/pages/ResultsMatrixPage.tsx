@@ -80,7 +80,7 @@ export function ResultsMatrixPage() {
         <div className="card"><StateBlock title={t('inspections.matrix.empty')} description={t('common.filters.emptyHelp')} /></div>
       ) : (
         <div className="card">
-          <div className="tbl-w" style={{ maxHeight: 620, overflow: 'auto' }}>
+          <div className="tbl-w" role="region" tabIndex={0} aria-label={t('ui.f4.mx.t')} style={{ maxHeight: 620, overflow: 'auto' }}>
             <table className="tb mxt">
               <caption className="visually-hidden">{t('ui.f4.mx.t')}</caption>
               <thead>

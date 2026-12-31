@@ -15,6 +15,8 @@ export interface Column<T> {
   primary?: boolean;
   /** shown at the top-end of the stacked card (status) */
   badge?: boolean;
+  /** the cell has its own link or button to the record, so the stacked card around it is not a second one */
+  action?: boolean;
   hideOnMobile?: boolean;
   /** two-line cell (.two: bold + small) */
   two?: boolean;
@@ -55,6 +57,7 @@ export function DataTable<T>({
   const alignCls = (c: Column<T>) => (c.align === 'end' || c.align === 'num' ? 'r' : undefined);
   const primary = columns.find((c) => c.primary) ?? columns[0];
   const badge = columns.find((c) => c.badge);
+  const cardButton = onRowClick && !columns.some((c) => c.action && !c.hideOnMobile);
   const rest = columns.filter((c) => c !== primary && c !== badge && !c.hideOnMobile);
 
   return (
@@ -130,10 +133,10 @@ export function DataTable<T>({
               <div
                 key={key}
                 className="mcard"
-                role={onRowClick ? 'button' : undefined}
-                tabIndex={onRowClick ? 0 : undefined}
+                role={cardButton ? 'button' : undefined}
+                tabIndex={cardButton ? 0 : undefined}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
-                onKeyDown={(e) => onKey(e, row)}
+                onKeyDown={cardButton ? (e) => onKey(e, row) : undefined}
                 style={rowFlag?.(row) === 'bad' ? { borderInlineStart: '3px solid var(--bad-fill)' } : undefined}
               >
                 <div className="top">
