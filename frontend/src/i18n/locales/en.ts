@@ -1503,7 +1503,6 @@ export const en = {
       subHeld: 'Oldest {h} h',
       deltaPts: '{v} pts',
       deltaCount: '{v} vs previous',
-      drill: 'Open records',
     },
     def: {
       title: 'Definition: {kpi}',
