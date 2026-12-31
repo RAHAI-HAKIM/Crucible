@@ -3,6 +3,27 @@ import type { en } from './en';
 
 /** العربية — RTL. Codes, references and measurements stay LTR (see .ltr-id). */
 export const ar: Shape<typeof en> = {
+  reports: {
+    title: 'التقارير والتصدير',
+    lead: 'نزّل أدلة الفحص. يُسجَّل كل ملف في سجل التدقيق.',
+    period: 'تقرير الفترة',
+    from: 'من',
+    to: 'إلى',
+    format: 'صيغة الملف',
+    lot: 'تقرير فحص الدفعة (PDF)',
+    lotCode: 'رمز الدفعة',
+    ncr: 'تقرير عدم المطابقة (PDF)',
+    ncrRef: 'مرجع التقرير',
+    lists: 'تصدير قائمة',
+    list: 'القائمة',
+    inspections: 'عمليات الفحص',
+    lotList: 'الدفعات',
+    ncrs: 'تقارير عدم المطابقة',
+    download: 'تنزيل',
+    done: 'تم تنزيل الملف',
+    failed: 'تعذّر تنزيل الملف',
+    liveOnly: 'يتطلب التنزيل الخادم الحقيقي.',
+  },
   common: {
     mock: { label: 'بيانات تجريبية', tooltip: 'بيانات توضيحية من خادم محاكاة داخل المتصفح. غير متصلة بواجهة Crucible.' },
     server: { calculated: 'محسوب من الخادم', short: 'الخادم' },

@@ -3,6 +3,27 @@ import type { en } from './en';
 
 /** Français — langue par défaut du site. */
 export const fr: Shape<typeof en> = {
+  reports: {
+    title: 'Rapports et exports',
+    lead: 'Téléchargez les preuves de contrôle. Chaque fichier est inscrit au journal d’audit.',
+    period: 'Rapport de période',
+    from: 'Du',
+    to: 'Au',
+    format: 'Format du fichier',
+    lot: 'Rapport d’inspection du lot (PDF)',
+    lotCode: 'Code du lot',
+    ncr: 'Rapport de non-conformité (PDF)',
+    ncrRef: 'Référence de la RNC',
+    lists: 'Export d’une liste',
+    list: 'Liste',
+    inspections: 'Inspections',
+    lotList: 'Lots',
+    ncrs: 'RNC',
+    download: 'Télécharger',
+    done: 'Fichier téléchargé',
+    failed: 'Le fichier n’a pas pu être téléchargé',
+    liveOnly: 'Les téléchargements nécessitent le serveur réel (mode live).',
+  },
   common: {
     mock: { label: 'Données fictives', tooltip: 'Données d’illustration servies par le backend simulé dans le navigateur. Non connecté à l’API Crucible.' },
     server: { calculated: 'Calculé par le serveur', short: 'Serveur' },

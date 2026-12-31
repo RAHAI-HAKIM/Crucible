@@ -16,11 +16,14 @@ CSV cells are protected against spreadsheet formula injection. CSV is UTF-8 with
 
 `GET /api/v1/reports/lots/<lot code>/inspection.pdf?lang=fr|ar|en` (default: the user's language). It covers the signed inspections of the lot, within the user's sites, and each download is audited. It needs WeasyPrint and the Pango system libraries. Fonts are IBM Plex (SIL OFL, see `static/reports/fonts/OFL.txt`).
 
+## Other endpoints
+
+- `GET /api/v1/reports/ncr/<reference>/report.pdf?lang=fr|ar|en`
+- `GET /api/v1/reports/lists/<ncrs|inspections|lots>/export?file_format=csv|xlsx&lang=...`
+- The period export also accepts `lang` for its headings.
+
 ## Remaining F11 work
 
-- NCR/8D PDF is not yet implemented. The Arabic wording of the lot report needs review.
-- CAPA/8D content depends on F7, which is not implemented in this repository snapshot. The NCR report can only include currently stored NCR and containment data until F7 exists.
-- Exporting every other list (beyond the existing defect CSV export and this period report) remains to be wired to each list's exact filters.
-- The reports frontend route is still a placeholder and needs its F11 page.
-
-The period export takes `lang=fr|ar|en` (default: the user's language) for headings and fixed values.
+- CAPA and 8D content waits for F7.
+- List exports take all rows in the user's sites (NCRs also accept the NCR list filters). Other on-screen filters are not applied yet.
+- The Arabic wording needs review.

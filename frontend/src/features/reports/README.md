@@ -1,7 +1,4 @@
-# reports — placeholder (F11)
+# reports (F11)
 
-Not built in this release (F4, F5, F9 only). The route renders `FutureFeature` from `app/router.tsx`.
-
-Scope: Reports and exports. Owns /reports/*.
-
-When built, follow the same layout as `features/defects`: `pages/`, `components/`, `hooks/`, `services/`, `schemas/`, `types.ts`, and an `index.ts` barrel exporting pages for lazy routes.
+One page at `/reports`: period report, lot inspection PDF, NCR PDF and list exports. Files come from
+`/api/v1/reports/*`, so downloads need live mode. Defect CSV export stays on the defect inbox.

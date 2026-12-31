@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="{{ lang }}" dir="{{ direction }}">
+<head>
+  <meta charset="utf-8">
+  <title>{{ t.ncr_title }} — {{ ncr.reference }}</title>
+  <link rel="stylesheet" href="report.css">
+</head>
+<body>
+  <h1>{{ t.ncr_title }} — <bdi>{{ ncr.reference }}</bdi></h1>
+  <table class="facts">
+    <tr><th>{{ t.site }}</th><td><bdi>{{ ncr.site }}</bdi></td><th>{{ t.status }}</th><td>{{ ncr.status }}</td></tr>
+    <tr><th>{{ t.lot }}</th><td><bdi>{{ ncr.lot }}</bdi></td><th>{{ t.inspection }}</th><td><bdi>{{ ncr.inspection|default:"—" }}</bdi></td></tr>
+    <tr><th>{{ t.opened_by }}</th><td><bdi>{{ ncr.opened_by }}</bdi></td><th>{{ t.opened_at }}</th><td><bdi dir="ltr">{{ ncr.opened_at }}</bdi></td></tr>
+    <tr><th>{{ t.affected }}</th><td colspan="3"><bdi>{{ ncr.affected }}</bdi></td></tr>
+    <tr><th>{{ t.title_field }}</th><td colspan="3"><bdi>{{ ncr.title }}</bdi></td></tr>
+    <tr><th>{{ t.description }}</th><td colspan="3"><bdi>{{ ncr.description }}</bdi></td></tr>
+  </table>
+
+  <h2>{{ t.defects }}</h2>
+  {% if defects %}
+    <table>
+      <thead><tr><th>{{ t.reference }}</th><th>{{ t.title_field }}</th></tr></thead>
+      <tbody>{% for d in defects %}<tr><td><bdi>{{ d.reference }}</bdi></td><td><bdi>{{ d.title }}</bdi></td></tr>{% endfor %}</tbody>
+    </table>
+  {% else %}<p>{{ t.none }}</p>{% endif %}
+
+  <h2>{{ t.containment }}</h2>
+  {% if containment %}
+    <table>
+      <thead><tr><th>{{ t.description }}</th><th>{{ t.by }}</th><th>{{ t.date }}</th></tr></thead>
+      <tbody>{% for a in containment %}<tr><td><bdi>{{ a.description }}</bdi></td><td><bdi>{{ a.by }}</bdi></td><td><bdi dir="ltr">{{ a.date }}</bdi></td></tr>{% endfor %}</tbody>
+    </table>
+  {% else %}<p>{{ t.none }}</p>{% endif %}
+
+  <h2>{{ t.disposition }}</h2>
+  {% if ncr.disposition %}
+    <table class="facts">
+      <tr><th>{{ t.disposition }}</th><td colspan="3">{{ ncr.disposition }}</td></tr>
+      <tr><th>{{ t.justification }}</th><td colspan="3"><bdi>{{ ncr.justification }}</bdi></td></tr>
+      <tr><th>{{ t.decided_by }}</th><td><bdi>{{ ncr.decided_by }}</bdi></td><th>{{ t.date }}</th><td><bdi dir="ltr">{{ ncr.decided_at }}</bdi></td></tr>
+      {% if ncr.closed_at %}<tr><th>{{ t.closed_by }}</th><td><bdi>{{ ncr.closed_by }}</bdi></td><th>{{ t.closed_at }}</th><td><bdi dir="ltr">{{ ncr.closed_at }}</bdi></td></tr>{% endif %}
+    </table>
+  {% else %}<p>{{ t.none }}</p>{% endif %}
+
+  <p class="warning">{{ t.no_capa }}</p>
+  <p>{{ t.generated }} <bdi dir="ltr">{{ generated_at }}</bdi></p>
+</body>
+</html>

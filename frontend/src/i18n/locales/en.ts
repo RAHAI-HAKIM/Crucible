@@ -1,5 +1,26 @@
 /** English — source locale. Every other locale is type-checked against this shape. */
 export const en = {
+  reports: {
+    title: 'Reports and exports',
+    lead: 'Download inspection evidence. Each file is recorded in the audit log.',
+    period: 'Period report',
+    from: 'From',
+    to: 'To',
+    format: 'File format',
+    lot: 'Lot inspection report (PDF)',
+    lotCode: 'Lot code',
+    ncr: 'NCR report (PDF)',
+    ncrRef: 'NCR reference',
+    lists: 'List export',
+    list: 'List',
+    inspections: 'Inspections',
+    lotList: 'Lots',
+    ncrs: 'NCRs',
+    download: 'Download',
+    done: 'File downloaded',
+    failed: 'The file could not be downloaded',
+    liveOnly: 'Downloads need the real server (live mode).',
+  },
   common: {
     mock: { label: 'Mock data', tooltip: 'Illustrative data served by the in-browser mock backend. Not connected to the Crucible API.' },
     server: { calculated: 'Calculated by server', short: 'Server' },

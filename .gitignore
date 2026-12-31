@@ -94,3 +94,5 @@ backend/reports/
 !frontend/**/*.csv
 # --- Local tool files -------------------------------------------------------
 CLAUDE.md
+f11-complete.zip
+f11-review/

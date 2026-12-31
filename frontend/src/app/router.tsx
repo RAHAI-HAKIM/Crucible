@@ -14,6 +14,7 @@ const inspections = () => import('@/features/inspections');
 const defects = () => import('@/features/defects');
 const dashboard = () => import('@/features/dashboard');
 const lots = () => import('@/features/lots');
+const reports = () => import('@/features/reports');
 
 const DashboardPage = page(dashboard, 'DashboardPage');
 const KpiDrilldownPage = page(dashboard, 'KpiDrilldownPage');
@@ -32,6 +33,7 @@ const DefectInboxPage = page(defects, 'DefectInboxPage');
 const DefectReportPage = page(defects, 'DefectReportPage');
 const DefectSubmittedPage = page(defects, 'DefectSubmittedPage');
 const DefectDetailPage = page(defects, 'DefectDetailPage');
+const ReportsPage = page(reports, 'ReportsPage');
 
 const el = (node: ReactNode, action?: Action) => (
   <Suspense fallback={<PageSkeleton />}>{action ? <Guard action={action}>{node}</Guard> : node}</Suspense>
@@ -66,12 +68,13 @@ export const router = createRouter([
       { path: 'defects/new', element: el(<DefectReportPage />, 'defect.report') },
       { path: 'defects/submitted/:key', element: el(<DefectSubmittedPage />, 'defect.report') },
       { path: 'defects/:ref', element: el(<DefectDetailPage />, 'defect.view') },
+      // F11 — Reports and exports
+      { path: 'reports', element: el(<ReportsPage />, 'defect.export') },
       // Future features: structure only (placeholders)
       { path: 'inspection-plans/*', element: <FutureFeature code="F3" titleKey="nav.plans" /> },
       { path: 'ncr/*', element: <FutureFeature code="F6" titleKey="future.ncr" /> },
       { path: 'capa/*', element: <FutureFeature code="F7" titleKey="nav.capa" /> },
       { path: 'my-actions', element: <FutureFeature code="F7" titleKey="future.myActions" /> },
-      { path: 'reports/*', element: <FutureFeature code="F11" titleKey="nav.reports" /> },
       { path: 'analysis/*', element: <FutureFeature code="F10" titleKey="future.analysis" /> },
       { path: 'notifications', element: <FutureFeature code="F12" titleKey="nav.notifications" /> },
       { path: 'admin/*', element: <FutureFeature code="F13" titleKey="nav.admin" /> },

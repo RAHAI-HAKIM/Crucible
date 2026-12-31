@@ -51,7 +51,7 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       { to: '/capa', labelKey: 'ui.nav.capa', icon: 'capa', future: true, match: ['/capa', '/my-actions'] },
       { to: '/lots', labelKey: 'ui.nav.lots', icon: 'lot', action: 'lot.view', match: ['/lots'], badge: 'held' },
-      { to: '/reports', labelKey: 'ui.nav.rep', icon: 'report', future: true, match: ['/reports', '/analysis'] },
+      { to: '/reports', labelKey: 'ui.nav.rep', icon: 'report', action: 'defect.export', match: ['/reports', '/analysis'] },
     ],
   },
   {
