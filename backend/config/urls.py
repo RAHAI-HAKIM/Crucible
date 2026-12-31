@@ -11,6 +11,7 @@ api_v1 = [
     path("", include("apps.inspections.urls")),
     path("", include("apps.attachments.urls")),
     path("", include("apps.defects.urls")),
+    path("", include("apps.ncr.urls")),
     path("", include("apps.analytics.urls")),
 ]
 
