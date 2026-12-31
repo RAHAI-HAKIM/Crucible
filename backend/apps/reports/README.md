@@ -22,3 +22,5 @@ CSV cells are protected against spreadsheet formula injection. CSV is UTF-8 with
 - CAPA/8D content depends on F7, which is not implemented in this repository snapshot. The NCR report can only include currently stored NCR and containment data until F7 exists.
 - Exporting every other list (beyond the existing defect CSV export and this period report) remains to be wired to each list's exact filters.
 - The reports frontend route is still a placeholder and needs its F11 page.
+
+The period export takes `lang=fr|ar|en` (default: the user's language) for headings and fixed values.

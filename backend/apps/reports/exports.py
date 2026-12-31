@@ -14,23 +14,36 @@ from rest_framework.exceptions import ValidationError
 from apps.audit.services import record_audit
 from apps.core.scoping import user_site_ids
 from apps.masterdata.models import Site
+from apps.reports.labels import texts
 
-HEADERS = [
-    "record_type",
-    "reference",
-    "site",
-    "lot",
-    "title",
-    "description",
-    "status",
-    "severity",
-    "quantity",
-    "disposition",
-    "opened_at",
-    "closed_at",
-    "closure_status",
-    "containment_actions",
+# (column key, label key in labels.py)
+COLUMNS = [
+    ("record_type", "record_type"),
+    ("reference", "reference"),
+    ("site", "site"),
+    ("lot", "lot"),
+    ("title", "title_field"),
+    ("description", "description"),
+    ("status", "status"),
+    ("severity", "severity"),
+    ("quantity", "quantity"),
+    ("disposition", "disposition"),
+    ("opened_at", "opened_at"),
+    ("closed_at", "closed_at"),
+    ("closure_status", "closure_status"),
+    ("containment_actions", "containment"),
 ]
+HEADERS = [key for key, _ in COLUMNS]
+
+
+def translated(rows, lang):
+    """Headings and fixed values in the report language. Stored codes without a label stay as they are."""
+    t = texts(lang)
+    coded = {HEADERS.index(name) for name in ("record_type", "status", "disposition", "closure_status")}
+    return (
+        [t[label_key] for _, label_key in COLUMNS],
+        [[t.get(value, value) if i in coded else value for i, value in enumerate(row)] for row in rows],
+    )
 
 
 def _date(value, field):
@@ -95,7 +108,7 @@ def period_rows(user, start, end):
                 "",
                 timezone.localtime(defect.detected_at).isoformat(timespec="minutes"),
                 "",
-                "open" if defect.status != "REJECTED" else "rejected",
+                {"CLOSED": "closed_state", "REJECTED": "rejected_state"}.get(defect.status, "open_state"),
                 "",
             ]
         )
@@ -121,7 +134,7 @@ def period_rows(user, start, end):
                 ncr.disposition,
                 timezone.localtime(ncr.created_at).isoformat(timespec="minutes"),
                 timezone.localtime(closed_at).isoformat(timespec="minutes") if closed_at else "",
-                "closed" if closed_at else "open",
+                "closed_state" if closed_at else "open_state",
                 actions,
             ]
         )
@@ -146,25 +159,26 @@ def audit_export(user, filters, counts, file_format):
             )
 
 
-def csv_response(rows, filename):
+def csv_response(rows, filename, headers=HEADERS):
     output = io.StringIO(newline="")
     writer = csv.writer(output, lineterminator="\n")
-    writer.writerow(HEADERS)
+    writer.writerow(headers)
     writer.writerows([[safe_cell(value) for value in row] for row in rows])
     response = HttpResponse("\ufeff" + output.getvalue(), content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response
 
 
-def xlsx_response(rows, filename):
+def xlsx_response(rows, filename, headers=HEADERS, rtl=False):
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill
     from openpyxl.utils import get_column_letter
 
     workbook = Workbook()
     sheet = workbook.active
-    sheet.title = "Period report"
-    sheet.append(HEADERS)
+    sheet.title = "Crucible"
+    sheet.sheet_view.rightToLeft = rtl
+    sheet.append(headers)
     for cell in sheet[1]:
         cell.font = Font(bold=True, color="FFFFFF")
         cell.fill = PatternFill("solid", fgColor="24445C")

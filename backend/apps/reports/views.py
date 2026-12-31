@@ -7,7 +7,7 @@ from rest_framework.views import APIView
 
 from apps.accounts.permissions import HasAction
 from apps.audit.services import record_audit
-from apps.reports.exports import audit_export, csv_response, period_bounds, period_rows, xlsx_response
+from apps.reports.exports import audit_export, csv_response, period_bounds, period_rows, translated, xlsx_response
 from apps.reports.labels import LANGUAGES
 from apps.reports.lot_report import build_lot_report
 from apps.reports.pdf import render_pdf
@@ -34,6 +34,7 @@ class PeriodExportView(APIView):
                 required=True,
                 description="End date (YYYY-MM-DD).",
             ),
+            OpenApiParameter(name="lang", type=OpenApiTypes.STR, enum=list(LANGUAGES)),
             OpenApiParameter(
                 name="file_format",
                 type=OpenApiTypes.STR,
@@ -62,7 +63,14 @@ class PeriodExportView(APIView):
         stamp = timezone.localtime().strftime("%Y%m%d-%H%M")
         filename = f"crucible-period-report-{stamp}.{file_format}"
 
-        response = xlsx_response(rows, filename) if file_format == "xlsx" else csv_response(rows, filename)
+        lang = request.query_params.get("lang") or request.user.language
+        if lang not in LANGUAGES:
+            raise ValidationError({"lang": "Choose fr, ar or en."})
+        headers, rows = translated(rows, lang)
+        if file_format == "xlsx":
+            response = xlsx_response(rows, filename, headers, rtl=lang == "ar")
+        else:
+            response = csv_response(rows, filename, headers)
         audit_export(request.user, filters, counts, file_format)
         return response
 

@@ -68,6 +68,21 @@ _TEXTS = {
     "ISO_2859_1": ("ISO 2859-1", "ISO 2859-1", "ISO 2859-1"),
     "FIXED": ("Taille fixe", "حجم ثابت", "Fixed size"),
     "HUNDRED_PERCENT": ("Contrôle à 100 %", "فحص 100%", "100% inspection"),
+    # period report columns and values
+    "record_type": ("Type", "النوع", "Type"),
+    "title_field": ("Intitulé", "العنوان", "Title"),
+    "description": ("Description", "الوصف", "Description"),
+    "status": ("Statut", "الحالة", "Status"),
+    "disposition": ("Disposition", "القرار بشأن الدفعة", "Disposition"),
+    "opened_at": ("Date d’ouverture", "تاريخ الفتح", "Opened at"),
+    "closed_at": ("Date de clôture", "تاريخ الإغلاق", "Closed at"),
+    "closure_status": ("État de clôture", "حالة الإغلاق", "Closure status"),
+    "containment": ("Actions de confinement", "إجراءات الاحتواء", "Containment actions"),
+    "closed_state": ("Clôturé", "مغلق", "Closed"),
+    "open_state": ("Ouvert", "مفتوح", "Open"),
+    "rejected_state": ("Rejeté", "مرفوض", "Rejected"),
+    "nonconformity": ("Non-conformité", "عدم مطابقة", "Nonconformity"),
+    "NCR": ("RNC", "تقرير عدم المطابقة", "NCR"),
 }
 
 LANGUAGES = ("fr", "ar", "en")
