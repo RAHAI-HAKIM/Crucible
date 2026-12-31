@@ -1,25 +1,12 @@
 # F6 and F12: what the screens need next from the backend
 
-Status on 30 December 2026. The NCR screens and the NCR list on the lot and defect pages use the real API of `backend/apps/ncr` (in `main` since PR 13). They work without the changes below. The owners of each backend area decide on them.
+Status on 31 December 2026. The NCR screens and the NCR list on the lot and defect pages use the real API of `backend/apps/ncr` (in `main` since PR 13). They work without the changes below. The owners of each backend area decide on them.
 
-## Before merging the frontend branch
+## The rights in the contract test
 
-`backend/tests/contract/test_auth_contract.py` checks that the frontend names the same rights as its own list. The frontend now names `ncr.view`, `ncr.open`, `ncr.contain`, `ncr.disposition` and `masterdata.manage`, so `test_frontend_action_names_exist_in_the_backend_matrix` fails until the list is extended. The backend matrix itself is already right. Change for the backend lead:
+`backend/tests/contract/test_auth_contract.py` checks that the frontend names the same rights as its own list. The frontend names `ncr.view`, `ncr.open`, `ncr.contain`, `ncr.disposition` and `masterdata.manage`. The backend matrix (`backend/apps/accounts/permissions.py`) already gave them, so only the list of the test was extended, in this branch. No permission of the server was changed. The backend lead should review this one file.
 
-```python
-UI_ACTIONS |= {"ncr.view", "ncr.open", "ncr.contain", "ncr.disposition", "masterdata.manage"}
-# EXPECTED, to add:
-#   ADMINISTRATOR          masterdata.manage
-#   QUALITY_INSPECTOR      ncr.view, ncr.open, ncr.contain
-#   PRODUCTION_SUPERVISOR  ncr.view, ncr.open, ncr.contain
-#   AUDITOR                ncr.view
-```
-
-Checked in a throwaway copy that merges this branch with `feat/S1-DO-masterdata-api` (which contains `main`): with the change, all tests of `tests/contract` pass; without it, only this one fails.
-
-Order: `main` with the NCR API, then `feat/S1-DO-masterdata-api`, then this branch. Without the master-data branch, the master-data pages say that they are not in this release.
-
-The test change must land together with this branch. The test compares the two lists for equality, so it fails with the branch alone and also with the change alone.
+Order of the merges: `feat/S1-DO-masterdata-api` and `feat/S1-F11-reports-export`, then this branch, or this branch first. A server without one of them answers 404, and the pages say that the function is not in this release.
 
 ### Where each right comes from
 
@@ -58,8 +45,10 @@ Decision 10 was taken when NCR was out of scope (decision 7), so the product own
 
 The specification asks for a search by lot, work order, serial number or supplier lot. Proposal, not an agreed contract:
 
-`GET /lots/search?by=lot|workOrder|serial|supplierLot&q=…&page=…`, right `lot.view`, limited to the user's sites, answers the usual page of `{code, status, product, workOrder, supplierLot, quantity, createdAt}`. An unknown value answers an empty page, not 404.
+`GET /lots/search?by=lot|workOrder|serial|supplierLot&q=…&page=…`, right `lot.view`, limited to the user's sites, answers the usual page of `{code, status, product, workOrder, supplierLot, quantity, producedAt}`. An unknown value answers an empty page, not 404.
 
-The search by work order works since 30 December 2026 with `GET /lots?workOrder=`. It needs the complete code and answers at most the lots of the user's sites. Serial number and supplier lot need the endpoint above, so the page says that they are not available.
+The search by work order works since 30 December 2026 with `GET /lots?workOrder=`. It needs the complete code and answers at most the lots of the user's sites. Serial number and supplier lot need the endpoint above. Their choices are shown disabled, with "later".
 
-The data exist: `Lot.work_order`, `Lot.supplier` and `Lot.supplier_lot`, and the serial number of an inspected unit. The texts are ready in `traceability` of the locale files. The CAPA part of the lot page waits for F7.
+The screen for both is ready: result list, pages, "no lot found" and a search kept in the address. It is in `frontend/src/features/lots` (`LotLookupPage.tsx`, `lotService.search`) and starts when `lotSearch` is `true` in `frontend/src/lib/readiness.ts`. It was tried with a temporary answer only.
+
+The data exist: `Lot.supplier_lot`, and the serial number of an inspected unit. The CAPA list of the lot and NCR pages is written too and starts with `capa` in the same file ([F7](F7_api_requirements.md)).

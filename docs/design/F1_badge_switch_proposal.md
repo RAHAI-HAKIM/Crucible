@@ -1,6 +1,10 @@
 # F1: fast user switch by badge number on a shared tablet
 
-Status on 30 December 2026: **proposal, not approved and not built.** Sign-in, sign-out, password and PIN are unchanged.
+Status on 31 December 2026: **the badge switch is a proposal, not approved, and no server has it.** Sign-in, sign-out, password and PIN are unchanged.
+
+What works today: **Switch user** in the account menu. It ends the session with the normal sign-out, opens the sign-in page, and returns the next person to the same page after their own work ID and password. Nothing in the security rules changes.
+
+What is prepared and switched off: a window that asks for the badge number and the PIN (option A below). It is in `frontend/src/features/auth` (`components/SwitchUserDialog.tsx`, `services/switchUser.ts`), calls the proposed `POST /auth/switch`, and appears only when `badgeSwitch` is `true` in `frontend/src/lib/readiness.ts`. It was tried with a temporary answer only.
 
 ## What is written
 
@@ -31,4 +35,4 @@ A badge number is printed, readable by others and used for years. Signing in wit
 3. A way to register and remove a tablet, and the length of a switched session.
 4. A user without a PIN or a badge number keeps the normal sign-in.
 
-The frontend already protects a change of user on the same browser: the other tabs reload, cached data is dropped, and waiting offline items belong to their author (decisions 30, 31 and 34). It would add one entry in the account menu and one dialog. It must not keep the badge number or the PIN on the device.
+The frontend already protects a change of user on the same browser: the other tabs reload, cached data is dropped, and waiting offline items belong to their author (decisions 30, 31 and 34). The window keeps neither the badge number nor the PIN on the device, and empties the PIN after a refusal.
