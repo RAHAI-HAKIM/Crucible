@@ -1506,7 +1506,6 @@ export const ar: Shape<typeof en> = {
       subHeld: 'الأقدم {h} ساعة',
       deltaPts: '{v} نقطة',
       deltaCount: '{v} مقارنة بالسابق',
-      drill: 'فتح السجلات',
     },
     def: {
       title: 'التعريف: {kpi}',
