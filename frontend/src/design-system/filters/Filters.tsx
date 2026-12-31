@@ -17,6 +17,8 @@ export function FilterBar({ lead, children, end, style, sticky = true }: { lead?
 export interface FilterOption {
   value: string;
   label: string;
+  /** shown but not selectable */
+  disabled?: boolean;
 }
 
 export interface FilterSelectProps {
@@ -45,7 +47,7 @@ export function FilterSelect({ label, value, options, onChange, neutralValue = '
         style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer', width: '100%' }}
       >
         {options.map((o) => (
-          <option key={o.value} value={o.value}>
+          <option key={o.value} value={o.value} disabled={o.disabled}>
             {o.label}
           </option>
         ))}

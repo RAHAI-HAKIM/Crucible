@@ -3,8 +3,10 @@ import { useParams } from 'react-router';
 import { Button, ButtonLink, Callout, ConfirmDialog, FactStrip, Icon, PageHeader, Section, useToast } from '@/design-system';
 import { ApiErrorState, DefectStatusTag, HoldBanner, LotStatusTag, PageSkeleton, RecordId } from '@/components';
 import { useAuth } from '@/features/auth';
+import { LinkedCapas } from '@/features/capa/components/LinkedCapas';
 import { useI18n } from '@/i18n';
 import { useFormat } from '@/lib/format';
+import { BACKEND_READY } from '@/lib/readiness';
 import { ContainmentDialog } from '../components/ContainmentDialog';
 import { DispositionDialog } from '../components/DispositionDialog';
 import { NcrSaveError } from '../components/NcrSaveError';
@@ -135,6 +137,7 @@ function Detail({ n }: { n: NcrDetail }) {
             {n.status === 'DISPOSITIONED' && !a.canClose && <p className="help" style={{ margin: 0 }}><Icon name="lock" size={13} /> {t('ncr.who.decide')}</p>}
           </div>
         </Section>
+        {BACKEND_READY.capa && <Section id="capa" title={t('traceability.capas')}><LinkedCapas ncr={n.reference} /></Section>}
       </div>
       {dialog === 'contain' && <ContainmentDialog ncr={n} onClose={() => setDialog(null)} />}
       {dialog === 'decide' && <DispositionDialog ncr={n} onClose={() => setDialog(null)} />}
