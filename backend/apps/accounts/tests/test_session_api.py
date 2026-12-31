@@ -28,7 +28,7 @@ def test_me_matches_session_user_contract(api_as, inspector, site):
     assert body["site"] == {"id": str(site.id), "name": "Usine d’Oran"}
     assert body["siteScope"] == [{"id": str(site.id), "name": "Usine d’Oran"}]
     assert "inspection.sign" in body["allowedActions"] and "lot.release" not in body["allowedActions"]
-    assert "ncr.open" not in body["allowedActions"]  # no NCR feature until F6 (decision 7)
+    assert "ncr.open" in body["allowedActions"]  # F6 NCR is available to inspectors
     assert res.cookies.get("csrftoken")
     assert owner_of(body["queueOwnerToken"]) == str(inspector.pk)  # signed owner stamp (decision 30)
 
