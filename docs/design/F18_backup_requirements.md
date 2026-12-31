@@ -102,15 +102,11 @@ Decisions that belong to others:
 
 ## To connect the screen
 
-The route files belong to the frontend lead and were not changed. `/admin/*` still shows the "later release" page.
+`/admin/backup` shows the "later release" page and no menu entry leads to it.
 
 1. Compare the real contract with `types.ts`, `services/backupService.ts` (the only file with addresses) and `services/backupErrors.ts`.
-2. In `frontend/src/app/router.tsx`, load `BackupSettingsPage` like the other pages and add this line **before** `admin/*`:
-
-   ```tsx
-   { path: 'admin/backup', element: el(<BackupSettingsPage />) },
-   ```
-3. Add the menu entry in `frontend/src/app/navigation.ts` with the right chosen by the backend owner.
+2. Set `backup: true` in `frontend/src/lib/readiness.ts`. The route and the menu entry follow this value.
+3. The menu entry stands under **Administration**, so it is shown to the roles that see that menu. The page itself relies on the server's answer (403). Change the right in `app/navigation.ts` if the backend owner chooses another one.
 4. Test again against the real server, in particular a refused, a failed and an interrupted restore.
 
 ## Tests

@@ -7,7 +7,7 @@
 | `CapaDetailPage` | `/capa/:ref` | the 8D headings, actions, effectiveness check, closure by PIN, history |
 | `MyActionsPage` | `/my-actions` | actions of the signed-in user |
 
-**The pages are not routed, and the F7 API does not exist.** `app/router.tsx` still shows `FutureFeature`. The proposed contract,
+**The F7 API does not exist**, so `capa` is `false` in `src/lib/readiness.ts` and the address shows the "later release" page. The proposed contract,
 the open decisions and the connection steps are in `docs/design/F7_api_requirements.md`; the screens in
 `docs/design/F7_CAPA_screens.md`. Tests with fixtures are in `frontend/tests/capa` (`npm run test:capa`).
 

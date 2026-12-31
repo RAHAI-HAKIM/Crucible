@@ -87,6 +87,8 @@ Checked on 28 December 2026 after these corrections: 29 page addresses in three 
 
 Checked on 30 December 2026: the NCR, master data, CSV import and reports pages, in three languages at 375, 820 and 1280 px, against the real backend (master data against the branch `feat/S1-DO-masterdata-api`). The same day, again after the last changes: the eleven master-data lists, the lots of a work order, the release window and the export filters.
 
+Checked again on 31 December 2026 with the reports, the lot search and the user switch, in the same languages and sizes. An automatic accessibility check (axe-core, WCAG 2.1 A and AA) of 18 pages, in light and dark, found five kinds of faults: accessible names that left out the visible text, tabs pointing to missing panels, a link inside a button on phone cards, scrolling tables without keyboard focus, and one contrast. They are corrected and the check finds nothing more. It does not replace a test with a screen reader.
+
 ## Texts written by the server
 
 These come from the backend and need its owners:
@@ -127,4 +129,4 @@ The Arabic was checked for consistency and layout only. **No native speaker has 
 
 ## User guides
 
-[French](../user-guide/fr.md) and [Arabic](../user-guide/ar.md) guides cover the same seven parts: sign-in and navigation, inspection, defect report, triage, lot release, NCR and consultation. Their images and checks up to 28 December are in the [T15 report](T15_arabic_guide_completion.md). On 30 December the NCR part was added, and the images of the held lot, the release, the dashboard and the menu were taken again. The images show the real screens with demo data. The guides leave out F3, which is not reachable yet, F2, whose API is not in `main` yet, and everything listed under "not available yet" at the end of each guide.
+[French](../user-guide/fr.md) and [Arabic](../user-guide/ar.md) guides cover the same seven parts: sign-in and navigation, inspection, defect report, triage, lot release, NCR and consultation. Their images and checks up to 28 December are in the [T15 report](T15_arabic_guide_completion.md). On 30 December the NCR part was added, and the images of the held lot, the release, the dashboard and the menu were taken again. The images show the real screens with demo data. On 31 December the reports and the change of user were added, without new images. The guides leave out F3, which is not reachable yet, F2, whose API is not in `main` yet, and everything listed under "not available yet" at the end of each guide.

@@ -1,8 +1,8 @@
 # F11, F12 and F18 · Terminology and translation status
 
-Status on 27 December 2026; F18 updated on 28 December, F11 and F12 on 30 December. The requirements are in the [specification](../specification/Crucible_Specification_v1.2.md) (F11, F12, F18, NF3). The words shared by the whole application are in [F14 languages](F14_languages_and_rtl.md). This page only adds words for reports, lot traceability and backup.
+Status on 31 December 2026. The requirements are in the [specification](../specification/Crucible_Specification_v1.2.md) (F11, F12, F18, NF3). The words shared by the whole application are in [F14 languages](F14_languages_and_rtl.md). This page only adds words for reports, lot traceability and backup.
 
-**Translations are ready. The features are not.** A prepared text does not mean that a function exists.
+**A prepared text does not mean that a function exists.** The table says what works.
 
 ## What exists today
 
@@ -10,15 +10,15 @@ Status on 27 December 2026; F18 updated on 28 December, F11 and F12 on 30 Decemb
 |---|---|---|---|
 | F11 | CSV export of defects, audited, for four roles | Works in the application | `DefectExportView` in `backend/apps/defects/views.py`; defect inbox and reports page |
 | F11 | "Export defects" on the dashboard | A link to the defect inbox, not an export | `DashboardPage.tsx` |
-| F11 | Reports page | Offers the CSV export of defects, with filters, and lists the PDF reports as "later". [What is missing](F11_reports_requirements.md) | `ReportsPage.tsx` |
-| F11 | Report buttons on the lot and inspection pages | Visible but disabled | `LotHoldPage.tsx`, `InspectionDetailPage.tsx`, `InspectionCompletePage.tsx` |
-| F11 | PDF and Excel files, NCR and 8D reports, period report, export of other lists | Not built. A one-page WeasyPrint sample is on the branch `chore/S1-DO-pdf-spike`, not in `main` | No dependency, endpoint or service |
+| F11 | Reports page: period report, lot inspection report, CSV of defects | Works. The first two need the server of `feat/S1-F11-reports-export`. [Details](F11_reports_requirements.md) | `ReportsPage.tsx`, `features/reports` |
+| F11 | Report buttons on the lot and inspection pages | Work with the same server, for the right `defect.export` | `LotReport.tsx` |
+| F11 | NCR and 8D reports, export of other lists | No endpoint in use. The 8D report also needs F7 | [Details](F11_reports_requirements.md) |
 | F12 | Open a lot by its exact code, list of lots on hold | Works | `LotLookupPage.tsx`, `GET /lots/<code>`, `GET /lots/held` |
 | F12 | Lot page: status, hold, release, history, plans, inspections, defects | Works | `backend/apps/lots/presenters.py` |
 | F12 | NCRs of the lot, with their status | Works, through the NCR API. The lot answer itself still has no NCR and no containment | `LotNcrs.tsx`; [requested changes](F6_F12_integration_notes.md) |
-| F12 | CAPA on the lot page | Not available: there is no F7 backend | [F7 requirements](F7_api_requirements.md) |
+| F12 | CAPA on the lot page | Written, switched off: there is no F7 backend | [F7 requirements](F7_api_requirements.md) |
 | F12 | List the lots of a work order, by its complete code | Works | `LotLookupPage.tsx`, `GET /lots?workOrder=` |
-| F12 | Search by serial number or supplier lot | Not built. The supplier lot is stored on the lot and a serial number can be stored on an inspected unit, but no endpoint searches them | [Proposed search](F6_F12_integration_notes.md#proposed-lot-search-f12) |
+| F12 | Search by serial number or supplier lot | Screen written, switched off: no endpoint searches them | [Proposed search](F6_F12_integration_notes.md#proposed-lot-search-f12) |
 | F18 | Settings (lockout, photos, dashboard threshold…) | Technical administration only, for administrators | `Setting` in `backend/apps/core` |
 | F18 | Users | Technical administration only | `backend/apps/accounts/admin.py` |
 | F18 | Backup, schedule, encryption, separate storage, restore, restore test | Not built. `infra/README.md` lists the planned scripts; the files do not exist. A [settings screen](F18_backup_requirements.md) is written but not reachable | No script, job, table or endpoint |
@@ -100,11 +100,11 @@ A **status** is an adjective (« Bloqué », موقوفة). An **event** in the 
 | `lots.kind.CAPA`, `ui.nv.d.rep`, `admin.import.*` (three texts) | Arabic (and one English text) used a second word for CAPA record, analysis and file format |
 | `auditLog.eyebrow` | "Traceability" is kept for lots. This page is not reachable yet |
 
-No key was removed or renamed.
+On 31 December the unused keys `expTbc`, `dossier` and `dn.exp` were removed.
 
 ## Texts prepared for later screens
 
-55 keys per language, in three groups marked by a comment in the locale files. The reports page uses two texts of `reports` and its own texts; **no screen uses `traceability`.** The F18 settings screen uses `backup`, which now also holds that screen's own texts, and is not reachable yet. The prepared texts only cover what the specification or the [data model](../architecture/data-model.md) already states.
+55 keys per language, in three groups marked by a comment in the locale files. The reports page uses the texts of `reports`, the lot page those of `traceability`. The F18 settings screen uses `backup`, which now also holds that screen's own texts, and is not reachable yet. The prepared texts only cover what the specification or the [data model](../architecture/data-model.md) already states.
 
 | Group | For | Basis |
 |---|---|---|
@@ -142,8 +142,8 @@ Left unchanged. They belong to the backend owners of each area.
 
 ## Before F11, F12 and F18 are fully integrated
 
-1. **F11:** the PDF engine with an Arabic font, the report endpoints, and the choice about CSV headers: [requirements](F11_reports_requirements.md). The 8D and period reports also need F7.
-2. **F12:** a search by serial number and supplier lot in the API ([proposal](F6_F12_integration_notes.md#proposed-lot-search-f12)), and the CAPA links once F7 exists. The chain on the lot page shows ten defects at most; the list below it shows them all.
+1. **F11:** the merge of the reports branch, then the [open points](F11_reports_requirements.md). The 8D report and the corrective actions of the period report need F7.
+2. **F12:** a search by serial number and supplier lot in the API ([proposal](F6_F12_integration_notes.md#proposed-lot-search-f12)), and F7 for the CAPA links. The chain on the lot page shows ten defects at most; the list below it shows them all.
 3. **F12, layout:** done. Since 28 December the lot code field and the search fields of the lists are visible on phones; only the search of the top bar is hidden there.
 4. **F18:** the backup and restore scripts, their schedule, the agreed run states and a restore test, then the [API that the settings screen waits for](F18_backup_requirements.md).
 5. When a screen starts to use a prepared text, check it again on that screen in the three languages and delete the ones that are not needed.

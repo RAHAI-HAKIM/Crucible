@@ -2,7 +2,7 @@
 
 `BackupSettingsPage`, expected at `/admin/backup`: backup status, schedule, history, restore, data retention.
 
-**The page is not routed, and the F18 API does not exist.** With today's server it can only say that backups are not managed
+**The F18 API does not exist**, so `backup` is `false` in `src/lib/readiness.ts` and the address shows the "later release" page. With today's server it can only say that backups are not managed
 in Crucible. The proposed contract, the safety conditions of a restore and the connection steps are in
 `docs/design/F18_backup_requirements.md`. Tests with fixtures are in `frontend/tests/backup` (`npm run test:backup`).
 
