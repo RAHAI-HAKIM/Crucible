@@ -713,7 +713,7 @@ table.tb{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 .drop>svg{width:34px;height:34px;color:var(--muted)}
 .drop.full{opacity:.6;cursor:not-allowed}
 .gal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:12px}
-.ph-slot{aspect-ratio:1;border-radius:var(--r2);border:1px dashed var(--line2);position:relative;overflow:hidden;background:var(--sunk);display:grid;place-items:center;color:var(--faint);font:500 11px var(--f-mono)}
+.ph-slot{aspect-ratio:1;border-radius:var(--r2);border:1px dashed var(--line2);position:relative;overflow:hidden;background:var(--sunk);display:grid;place-items:center;color:var(--muted);font:500 11px var(--f-mono)}
 .ph-slot img{width:100%;height:100%;object-fit:cover;display:block}
 .ph-slot.has{border:1px solid var(--line);cursor:zoom-in}
 .ph-slot .rm{position:absolute;top:6px;inset-inline-end:6px;width:28px;height:28px;border-radius:var(--r1);border:0;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;opacity:0;transition:opacity var(--t-fast)}
@@ -865,7 +865,7 @@ table.tb{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
   .sb.mob .wordmark,.sb.mob .nav-l,.sb.mob .nav-g,.sb.mob .sub,.sb.mob .sb-site{display:revert}
   .sb.mob .nav{justify-content:flex-start;padding-inline:10px}
   .hd-menu{display:inline-grid}
-  .search,.sel-site,.hd .seg,.hd .hlp{display:none}
+  .hd .search,.sel-site,.hd .seg,.hd .hlp{display:none}
   .hd{gap:4px;padding-inline:10px}
   .pg{padding:16px 16px 140px}
   .ph{grid-template-columns:1fr}
@@ -2219,3 +2219,64 @@ html,body,#root{min-height:100%}
    the pager. It is placed from the bottom of the page content (.route), so that content gets room below it. */
 @container app (max-width:1100px){.route:has(> .fab){padding-bottom:168px}}
 @container app (max-width:760px){.route:has(> .fab){padding-bottom:218px}}
+
+/* ---------- F14 · small screens in both directions (T13) ---------- */
+/* record with two label/value pairs per row; one pair per row on phones */
+.kv.kv2{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)}
+.sampn{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center}
+/* Context values wrap instead of being cut: in right-to-left text the cut hides the start of an identifier. */
+@container app (max-width:1100px){
+  .ctxbar .ci b,.ctxbar .ci b .id{white-space:normal;overflow-wrap:anywhere}
+  .ctxbar .ci b .id{display:inline-block;max-width:100%}
+  [dir=rtl] .ctxbar .ci b .id{text-align:end}
+}
+@container app (max-width:1000px){
+  .ctxbar .ci{padding-inline:12px}
+  /* the verdict goes under the measured value, which then has room for all its digits */
+  .meas{grid-template-columns:minmax(0,1fr)}
+  .meas .verdict{width:auto;height:64px;flex-direction:row}
+}
+/* Lists on tablets: tighter cells keep every column, the status and the row action on the screen. */
+@container app (max-width:1100px){
+  .tbl-w.resp .tb :is(th,td){padding-inline:6px}
+  .tbl-w.resp .tb :is(th,td):first-child{padding-inline-start:12px}
+  .tbl-w.resp .tb th{white-space:normal}
+  .tbl-w.resp .tb td{font-size:13px}
+  .tbl-w.resp .tb td .id{font-size:12px;white-space:nowrap}
+  .tbl-w.resp .tb .b{padding-inline:7px;gap:4px;font-size:12px!important}
+  .tbl-w.resp .tb .btn.sm{padding-inline:8px}
+  .tbl-w.resp .tb .btn.sm svg{display:none}
+  /* the column header already names the record, so its prefix (TSK, DEF) is only kept for screen readers */
+  .tbl-w.resp .tb .st>span:first-child{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+  .dsplit .tbl-w.resp .tb td:nth-child(2){min-width:130px}
+  .tb.mxt :is(th,td){padding-inline:7px}
+  .tb.mxt th{white-space:normal}
+}
+@container app (max-width:900px){
+  .tbl-w.resp .tb :is(th,td){padding-inline:4px}
+  .tbl-w.resp .tb .btn.sm{padding-inline:7px;font-size:13px!important}
+  .tbl-w.resp .tb td{font-size:12.5px}
+  .tbl-w.resp .tb th{font-size:12px!important}
+  .tbl-w.resp .tb td .id{font-size:11.5px}
+  .tbl-w.resp .tb td b.mono{font-size:12px!important}
+  .tbl-w.resp .tb td small.id{white-space:normal}
+  .dsplit .tbl-w.resp .tb td:nth-child(2){min-width:110px}
+}
+@container app (max-width:760px){
+  /* all five steps fit: only the current one shows its name, the others keep it for screen readers */
+  .stepper{justify-content:space-between}
+  .stp{padding-inline-end:0;gap:6px}
+  .stp:not(.on){font-size:0!important}
+  .stp-l{flex:1 1 8px;width:auto;margin-inline:6px}
+  .card-b .tbl-w:not(.resp) .tb :is(th,td){padding-inline:6px}
+  .card-b .tbl-w:not(.resp) .tb :is(th,td):first-child{padding-inline-start:0}
+  .card-b .tbl-w:not(.resp) .tb td{font-size:13px;overflow-wrap:break-word}
+  .card-b .tbl-w:not(.resp) .tb th[scope=row]{white-space:normal}
+  .kv.kv2,.sampn{grid-template-columns:minmax(0,1fr)}
+  .kv.kv2{gap:2px}
+  .kv.kv2 dd{margin-block-end:10px}
+  .mcard .top{flex-wrap:wrap}
+  .mcard .top .b{flex-shrink:0}
+  /* both sides: an identifier is left to right even inside an Arabic card */
+  .mcard b+small{margin-inline:8px}
+}

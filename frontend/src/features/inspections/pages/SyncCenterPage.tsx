@@ -47,14 +47,15 @@ export function SyncCenterPage() {
   return (
     <>
       <PageHeader
+        crumbsLabel={t('shell.breadcrumbs')}
         crumbs={[{ label: t('ui.p.nav_insp'), to: '/inspections' }, { label: t('ui.p.o_t') }]}
         code="F4.6"
-        eyebrow="F15 · Offline mode"
+        eyebrow={t('ui.p.i_eyebrow')}
         title={t('ui.p.o_t')}
         lead={t('ui.f4.sy.lede')}
         actions={<Button variant="primary" icon={<Icon name="sync" />} onClick={() => void syncQueue.processAll()} disabled={!online || pending.length === 0}>{t('ui.p.o_syncnow')}</Button>}
       />
-      <div className="samp" style={{ gridTemplateColumns: 'repeat(4,minmax(0,1fr))', marginBottom: 16 }}>
+      <div className="samp" style={{ marginBottom: 16 }}>
         <div><span className="lbl">{t('ui.f4.sy.last')}</span><b className="mono" style={{ fontSize: 28 }}>{lastSync ? f.time(lastSync) : '—'}</b></div>
         <div className={unsynced ? 'hl' : undefined}><span className="lbl">{t('ui.f4.sy.notSrv')}</span><b>{unsynced}</b></div>
         <div><span className="lbl">{t('ui.f4.sy.local')}</span><b className="mono" style={{ fontSize: 28 }}>{lastLocal ? f.time(lastLocal) : '—'}</b></div>

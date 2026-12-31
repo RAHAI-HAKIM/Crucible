@@ -13,7 +13,6 @@ const NO: Record<Kpi['id'], string> = {
  * module instead of suggesting a filter. Remove an entry when its module ships. */
 export const NOT_BUILT: Partial<Record<Kpi['id'], 'f6' | 'f7'>> = { open_ncrs: 'f6', capa_on_time: 'f7', overdue_actions: 'f7' };
 
-export const kpiValue = (k: Kpi, f: Formatters) => (k.value == null ? '—' : k.unit === 'percent' ? f.number(k.value, k.id === 'defect_rate' ? 2 : 1) : f.number(k.value));
 
 /** Metric definition: what it counts, who calculates it, and whether the formula is confirmed. */
 export function KpiDefinition({ kpi, onDark }: { kpi: Kpi; onDark?: boolean }) {
@@ -43,7 +42,7 @@ export function KpiDefinition({ kpi, onDark }: { kpi: Kpi; onDark?: boolean }) {
         <span>{t(`dashboard.def.${kpi.id}`)}</span>
         {/* the backend basis already states the FPY limitation; show the frontend copy only when there is no basis */}
         {kpi.id === 'first_pass_yield' && !kpi.definition.basis && <span>{t('dashboard.def.first_pass_yield_limits')}</span>}
-        {kpi.definition.basis && <span className="muted">{t('dashboard.def.basis')}: {kpi.definition.basis}</span>}
+        {kpi.definition.basis && <span className="muted">{t('dashboard.def.basis')}{t('common.colon')}{kpi.definition.basis}</span>}
         {kpi.sampleBase != null && <span className="muted">{t('dashboard.def.sample', { n: kpi.sampleBase })}</span>}
         {!kpi.definition.formulaConfirmed && <span className="help">{t('ui.p.k_formula')}</span>}
         {!kpi.definition.formulaConfirmed && <Tag tone="warn" icon={<Icon name="help" />}>{t('dashboard.def.unconfirmed')}</Tag>}
@@ -98,7 +97,7 @@ export function KpiCell({ kpi, to }: { kpi: Kpi; to: string }) {
     const d = b.completed ?? 0, p = b.inProgress ?? 0, pl = b.planned ?? 0;
     sub = (
       <>
-        <span><b>{d}</b> {t('ui.p.k_done')} · <b>{p}</b> {t('ui.p.k_prog')}</span>{' '}
+        <span><b>{d}</b> {t('ui.p.k_done')} · <b>{p}</b> {t('ui.p.k_prog')} ·</span>{' '}
         <span><b>{pl}</b> {t('ui.p.k_planned')}</span>
       </>
     );
@@ -113,7 +112,7 @@ export function KpiCell({ kpi, to }: { kpi: Kpi; to: string }) {
     sub = (
       <>
         <span style={{ display: 'block' }}>{t('dashboard.kpi.heldScope')}</span>
-        {b.oldestHours != null && <span>{t('ui.p.k_oldest')}: <b>{f.hours(b.oldestHours)}</b></span>}{' '}
+        {b.oldestHours != null && <span>{t('ui.p.k_oldest')}{t('common.colon')}<b>{f.hours(b.oldestHours)}</b></span>}{' '}
         <span className="lnk">{t('ui.p.k_view')} <Icon name="arrow" className="flip" /></span>
       </>
     );
@@ -132,7 +131,6 @@ export function KpiCell({ kpi, to }: { kpi: Kpi; to: string }) {
       viz={viz}
       tone={tone}
       to={to}
-      ariaLabel={`${t(`dashboard.kpi.${kpi.id}`)}: ${kpiValue(kpi, f)}${kpi.unit === 'percent' && kpi.value != null ? ' %' : ''}. ${t('dashboard.kpi.drill')}`}
       info={kpi.id === 'held_lots' || kpi.id === 'inspections_today' ? undefined : <KpiDefinition kpi={kpi} />}
     />
   );

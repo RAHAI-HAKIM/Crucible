@@ -1,6 +1,6 @@
-# Crucible — frontend (F4 · F5 · F9)
+# Crucible frontend
 
-React + TypeScript frontend for **Crucible**, implementing only:
+React + TypeScript frontend for **Crucible**. What each feature can do today, with which server, is in [docs/design/UX_frontend_delivery.md](../docs/design/UX_frontend_delivery.md). The first three features, F4, F5 and F9:
 
 - **F4 Inspection execution** — schedule, start/eligibility, sampling, per-unit execution, results matrix, review and recommendation, PIN signature, lot hold and release, offline queue.
 - **F5 Defect logging** — inbox with presets, search, filters, sort, pagination and preview; report from an inspection result or routine operation; photo evidence; receipt; defect record with triage, rejection, NCR initiation, related records and history.
@@ -101,8 +101,10 @@ Responsive behaviour uses container queries on the app frame. The shop-floor lay
 npm install
 npm run dev          # http://localhost:5173 — mock backend (default)
 npm run typecheck    # tsc -b, strict, no `any`
-npm run build        # typecheck + production build to dist/
+npm run build        # typecheck + build to dist/ in MOCK mode (demo data, no server)
+npm run build:live   # typecheck + build to dist/ for the real server: use this one to deploy
 npm run preview      # serve dist/
+npm test             # all tests in tests/ (Node test runner, no server; two compare with ../backend)
 npm run dev:live     # live mode: proxies /api to VITE_API_PROXY_TARGET (Django REST Framework)
 npm run build:preview # one self-contained HTML (mock mode, hash routing) in dist-preview/crucible-preview.html
 ```
@@ -366,7 +368,7 @@ vite.config.ts
 | `src/app` | Providers (Query → Theme → I18n → Toast → Auth), router with lazy feature pages and permission guards, app shell (rail, top bar, sub-nav, HOLD strip, offline banner, mobile bottom nav, session-expired dialog, mock scenario panel). |
 | `src/design-system` | Domain-agnostic primitives: tokens (`tokens/tokens.css`), global styles, Button, Tag, Form controls, DataTable + Pagination, Filters, Modal / ConfirmDialog / Drawer / Popover, feedback (Skeleton, StateBlock, Callout, Toast), layout (PageHeader, Section, Panel, KeyValue, FactStrip, Stepper, Tabs), data (MetricCell, Delta, Timeline, AttachmentTile). |
 | `src/components` | Crucible-aware shared components: status tags, RecordId, ToleranceScale, HoldBanner, AuditTimeline, ApiErrorState / PermissionDenied, ConnectivityChip, MockDataPill / ServerTag, IntegrationQuestion, FutureFeature. |
-| `src/features/*` | `inspections` (F4), `lots` (F4.5 hold/release), `defects` (F5), `dashboard` (F9), `auth` (session + permissions). Placeholders with a README for `inspection-plans` (F3), `ncr` (F6), `capa` (F7), `analysis` (F10), `reports` (F11), `notifications` (F12), `admin` (F13); their routes render a “later release” page. |
+| `src/features/*` | `inspections` (F4), `lots` (F4.5 hold/release), `defects` (F5), `dashboard` (F9), `auth` (session + permissions), `ncr` (F6), `admin` (F2 master data and CSV import), `reports` (F11). Written but not reachable, because their API does not exist: `inspection-plans` (F3), `capa` (F7), `backup` (F18). `src/lib/readiness.ts` holds one value per feature that opens its routes, menu entries and links. Placeholders: `analysis` (F10), `notifications` (F8). Routes without a feature render a “later release” page. |
 | `src/lib` | API client (fetch, CSRF, Accept-Language, Idempotency-Key, If-Match, upload progress, typed `ApiError`), offline (network store, persistent sync queue, hooks), formatting (Intl per locale, Latin digits for Arabic), theme, permissions matrix, utils. |
 | `src/i18n` | Typed i18n: `MessageKey` is derived from the English dictionary, `fr` and `ar` are type-checked against its shape, so a missing key fails `tsc`. Sets `<html lang dir>`. |
 | `src/mocks` | Mock transport, router, in-memory data, handlers, scenario store. |
@@ -386,7 +388,10 @@ vite.config.ts
 | `/inspections/:id/complete` | Outcome | F4.4 |
 | `/inspections/:id` | Inspection record (overview, history, sync) | F4 |
 | `/inspections/sync` | Sync queue (offline results and defect reports) | F4 / F5 |
-| `/lots`, `/lots/:code` | Held lots, lot hold record and QM release | F4.5 |
+| `/lots`, `/lots/:code` | Held lots, lots of a work order (`?workOrder=`), lot page and QM release | F4.5, F12 |
+| `/ncr`, `/ncr/new`, `/ncr/:ref` | NCR list, opening, record with containment, decision and closure | F6 |
+| `/reports` | Period report, lot report, CSV of defects | F11 |
+| `/admin/master-data/:list`, `/admin/master-data/import` | Eleven lists of the factory, CSV import | F2 |
 | `/defects` | Defect inbox | F5.0 |
 | `/defects/new` | Report a defect (`?inspection=&unit=&characteristic=` for inspection prefill) | F5.1 |
 | `/defects/submitted/:key` | Receipt (server reference, or queued state) | F5.2 |
@@ -468,9 +473,9 @@ Shown in the UI as *Open decision* callouts where they apply.
 
 - **Offline queue uses `localStorage`**, not IndexedDB. Photos taken offline are kept only in memory and are not attached to queued reports (the UI says so). Move to IndexedDB for production.
 - No service worker: the app shell itself is not cached for a cold start offline.
-- No login page; a session-expired dialog is shown on 401 (mock mode can restore the session). Wire to the real auth flow.
-- Lot dossier export, NCR detail, CAPA, plans, reports, notifications and admin are placeholders or disabled buttons marked *not connected*.
+- Sign-in and sign-out are pages of the backend (`/accounts/login/`). In mock mode the session can be restored from a dialog.
+- F3, F7, F18, the search by serial number or supplier lot and the badge switch wait for their API (`src/lib/readiness.ts`). Notifications (F8) and analysis (F10) are placeholders.
 - Top-bar search jumps by reference prefix (LOT-, DEF-, INS-) and otherwise searches the defect inbox; there is no cross-record search endpoint yet.
 - Results-matrix export format is undecided, so no export button.
 - The ECharts chunk is ~540 kB minified (loaded only with the dashboard).
-- No automated test suite is included yet; verification was by type-check, production build and scripted browser runs (light/dark, FR/AR/EN, desktop/tablet/mobile, report-a-critical-defect flow).
+- `npm test` covers services, rules, form checks and first displays with fixtures. It does not click and does not use a server. Browser checks were run by scripts that are not in the repository.

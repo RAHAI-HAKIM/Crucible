@@ -3,23 +3,41 @@ import { Fragment, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Button, ButtonLink, Callout, ConfirmDialog, Icon, PageHeader, Section, useToast, type IconName } from '@/design-system';
 import { ApiErrorState, AuditTimeline, DefectStatusTag, HoldBanner, LotStatusTag, MockDataPill, PageSkeleton, RecordId, SeverityBadge } from '@/components';
+import { LinkedCapas } from '@/features/capa/components/LinkedCapas';
+import { LotNcrs } from '@/features/ncr/components/LotNcrs';
+import { useLotNcrs, useNcrRights } from '@/features/ncr/hooks/useNcr';
+import { LotReportButton } from '@/features/reports/components/LotReport';
 import { useI18n } from '@/i18n';
 import { isApiError } from '@/lib/api';
 import { useFormat } from '@/lib/format';
+import { BACKEND_READY } from '@/lib/readiness';
 import { lotKeys, lotService } from '../services/lotService';
 import type { ChainNode } from '../types';
 
 const chainLink = (n: ChainNode) =>
-  n.kind === 'INSPECTION' ? `/inspections/${n.ref}` : n.kind === 'DEFECT' ? `/defects/${n.ref}` : n.kind === 'NCR' ? `/ncr/${n.ref}` : undefined;
+  n.kind === 'INSPECTION' ? `/inspections/${n.ref}` : n.kind === 'DEFECT' ? `/defects/${n.ref}` : n.kind === 'NCR' ? `/ncr/${n.ref}` : n.kind === 'CAPA' && BACKEND_READY.capa ? `/capa/${n.ref}` : undefined;
+
+/** The server sends status codes in the chain; each kind of record has its own set of labels. */
+const chainStatusKey = (n: ChainNode) => {
+  if (n.kind === 'PLAN') return `enums.planStatus.${n.status}`;
+  if (n.kind === 'INSPECTION') return n.status === 'IN_PROGRESS' ? 'enums.inspectionStatus.IN_PROGRESS' : `enums.outcome.${n.status}`;
+  if (n.kind === 'DEFECT') return `enums.severity.${n.status}`;
+  if (n.kind === 'RELEASE') return `enums.lotStatus.${n.status}`;
+  return n.status;
+};
 
 /** F4.5 — Lot on hold: the hold record, containment, traceability chain and QM release. */
 export function LotHoldPage() {
   const { code = '' } = useParams();
-  const { t } = useI18n();
+  const { t, tDynamic } = useI18n();
   const f = useFormat();
   const toast = useToast();
   const qc = useQueryClient();
+  const ncr = useNcrRights();
   const [open, setOpen] = useState(false);
+  // information only: the server accepts a release while an NCR is open (decision 10)
+  const lotNcrs = useLotNcrs(ncr.view ? code : '');
+  const openNcrs = lotNcrs.data?.results.filter((n) => n.status !== 'CLOSED') ?? [];
   const q = useQuery({ queryKey: lotKeys.detail(code), queryFn: () => lotService.get(code) });
   const release = useMutation({
     mutationFn: (reason: string) => lotService.release(code, reason, q.data?.version ?? 0),
@@ -42,15 +60,15 @@ export function LotHoldPage() {
   return (
     <>
       <PageHeader
+        crumbsLabel={t('shell.breadcrumbs')}
         crumbs={[{ label: t('ui.p.nav_lots'), to: '/lots' }, { label: L.code }]}
         code="F4.5"
         eyebrow={t('ui.p.nav_lots')}
         title={<>{held ? t('ui.p.h_t') : t('lots.title')} · <span className="id">{L.code}</span></>}
         meta={<MockDataPill />}
         actions={
-          // INTEGRATION: lot dossier export (PDF) belongs to F11 reports; not connected in this release.
           <>
-            <Button variant="secondary" icon={<Icon name="file" />} disabled title={t('common.notConnected')}>{t('ui.f4.ho.dossier')}</Button>
+            <LotReportButton lot={L.code} signed={L.chain.some((n) => n.kind === 'INSPECTION' && (n.status === 'ACCEPTED' || n.status === 'REJECTED'))} />
             {held && (
               <Button variant="primary" size="lg" icon={<Icon name="unlock" />} disabled={!L.allowedActions.canRelease} title={!L.allowedActions.canRelease ? t('ui.p.h_release_only') : undefined} onClick={() => { release.reset(); setOpen(true); }}>{t('ui.p.h_release')}</Button>
             )}
@@ -76,6 +94,7 @@ export function LotHoldPage() {
           <div className="ci lot"><span className="lbl">{t('ui.p.col_lot')}</span><b className="id">{L.code}</b></div>
           <div className="ci"><span className="lbl">{t('ui.p.col_product')}</span><b>{L.product.name}</b></div>
           <div className="ci"><span className="lbl">{t('ui.p.col_line')}</span><b>{L.line.name}</b></div>
+          {L.workOrder && <div className="ci"><span className="lbl">{t('traceability.searchBy.workOrder')}</span><b><RecordId to={`/lots?workOrder=${encodeURIComponent(L.workOrder)}`}>{L.workOrder}</RecordId></b></div>}
           <div className="ci"><span className="lbl">{t('ui.f4.ho.aq')}</span><b>{f.number(L.quantity)}</b></div>
           <div className="ci"><span className="lbl">{t('ui.f4.dn.ls')}</span><b><LotStatusTag status={L.status} /></b></div>
         </div>
@@ -88,13 +107,14 @@ export function LotHoldPage() {
             <MockDataPill />
           </div>
           <div className="card-b">
-            <dl className="kv" style={{ gridTemplateColumns: 'auto 1fr auto 1fr' }}>
+            <dl className="kv kv2">
               <dt>{t('ui.f4.ho.trig')}</dt>
               <dd>{t(`lots.trigger.${L.hold.trigger}`)} · <RecordId to={srcLink}>{L.hold.sourceRef}</RecordId></dd>
               <dt>{t('ui.f4.ho.hr')}</dt>
               <dd>{L.hold.reason}</dd>
               <dt>{t('ui.f4.ho.aq')}</dt>
               <dd className="num">{f.number(L.hold.affectedQuantity)} {t('ui.p.i_units')}{L.hold.affectedQuantity === L.quantity ? ` · ${t('ui.f4.ho.whole')}` : ''}</dd>
+              {L.workOrder && <><dt>{t('traceability.searchBy.workOrder')}</dt><dd><RecordId to={`/lots?workOrder=${encodeURIComponent(L.workOrder)}`}>{L.workOrder}</RecordId></dd></>}
               <dt>{t('ui.f4.ho.at')}</dt>
               <dd className="mono">{f.dateTimeFull(L.hold.heldAt)}</dd>
               <dt>{t('ui.f4.ho.by')}</dt>
@@ -108,18 +128,18 @@ export function LotHoldPage() {
       <div className="grid hfx" style={{ gridTemplateColumns: '1fr 1fr', marginTop: 16, alignItems: 'start' }}>
         <Section flush no="C" title={t('ui.f4.ho.cont')} aside={L.containment.length ? <span className={`b ${doneSteps === L.containment.length ? 'ok' : 'warn'}`}><Icon name={doneSteps === L.containment.length ? 'checkc' : 'clock'} />{doneSteps === L.containment.length ? t('lots.stepDone') : t('ui.f4.ho.inprog')} · {doneSteps}/{L.containment.length}</span> : undefined}>
           <div className="grid" style={{ gap: 8 }}>
-            {L.containment.length === 0 ? (
-              <p className="help" style={{ margin: 0 }}>{t('lots.noContainment')}</p>
-            ) : (
+            {L.containment.length > 0 &&
               L.containment.map((c) => (
                 <div key={c.id} className="row" style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 13.5 }}>
                   <span style={{ color: c.done ? 'var(--ok)' : 'var(--warn)', display: 'inline-flex' }} aria-label={c.done ? t('lots.stepDone') : t('lots.stepOpen')}><Icon name={c.done ? 'checkc' : 'clock'} /></span>
                   <span style={{ flex: 1 }}>{c.label}</span>
                   <span className="muted mono" style={{ fontSize: 12 }}>{c.done ? `${c.by} · ${f.time(c.at)}` : '—'}</span>
                 </div>
-              ))
-            )}
+              ))}
             <p className="help" style={{ margin: 0 }}>{t('lots.containmentDecision')}</p>
+            {/* while the lot is held, the action is in "What to do next" */}
+            <LotNcrs lot={L.code} canOpen={!held} />
+            <LinkedCapas lot={L.code} />
           </div>
         </Section>
         <Section flush no="H" title={t('ui.f4.ho.hist')}>
@@ -143,7 +163,7 @@ export function LotHoldPage() {
                     <>
                       <div className="row" style={{ display: 'flex', gap: 6, color: 'var(--muted)' }}><Icon name={CHAIN_ICON[n.kind]} /></div>
                       <b style={{ display: 'block', fontSize: 12.5, marginTop: 6 }} className="id">{n.ref}</b>
-                      <small className="muted">{n.status}</small>
+                      <small className="muted">{tDynamic(chainStatusKey(n), n.status)}</small>
                     </>
                   );
                   return (
@@ -186,10 +206,9 @@ export function LotHoldPage() {
                 <p style={{ margin: 0, fontSize: 14 }}>{t('ui.p.h_next_v')}</p>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <LotStatusTag status={L.status} />
-                  {L.ncrRef ? <RecordId to={`/ncr/${L.ncrRef}`}>{L.ncrRef}</RecordId> : <span className="st"><span>NCR</span><span className="b neu"><Icon name="clock" />{t('ui.f4.ho.notOpen')}</span></span>}
+                  {L.ncrRef && <RecordId to={`/ncr/${L.ncrRef}`}>{L.ncrRef}</RecordId>}
                 </div>
-                {/* INTEGRATION: NCR workflow is F6 (not in this release). */}
-                <Button variant="secondary" size="lg" block icon={<Icon name="file" />} disabled title={t('common.notConnected')}>{t('ui.p.h_opencr')}</Button>
+                {ncr.open && <ButtonLink variant="secondary" size="lg" block icon={<Icon name="file" />} to={`/ncr/new?lot=${encodeURIComponent(L.code)}`}>{t('ncr.open')}</ButtonLink>}
                 {!L.allowedActions.canRelease && (
                   <div className="row" style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12.5, color: 'var(--muted)' }}><Icon name="lock" size={14} />{t('ui.p.h_release_only')}</div>
                 )}
@@ -215,7 +234,7 @@ export function LotHoldPage() {
         cancelLabel={t('common.actions.cancel')}
         closeLabel={t('common.actions.close')}
         reason={{ label: t('lots.releaseReason'), help: t('lots.releaseReasonHelp'), requiredMessage: t('common.validation.required') }}
-        acknowledgement={t('lots.releaseAck', { done: doneSteps, total: L.containment.length })}
+        acknowledgement={L.containment.length > 0 ? t('lots.releaseAck', { done: doneSteps, total: L.containment.length }) : t('lots.releaseAckAll')}
         error={
           release.isError && (
             <Callout tone="bad" role="alert" title={isApiError(release.error) && release.error.kind === 'conflict' ? t('lots.releaseConflict') : t('states.error.title')}>
@@ -223,7 +242,13 @@ export function LotHoldPage() {
             </Callout>
           )
         }
-      />
+      >
+        {openNcrs.length > 0 && (
+          <Callout tone="warn" title={t('lots.releaseOpenNcrs', { n: f.number(openNcrs.length) })}>
+            {t('lots.releaseOpenNcrsBody')} {openNcrs.slice(0, 5).map((n, i) => <Fragment key={n.reference}>{i > 0 && ', '}<bdi className="id">{n.reference}</bdi></Fragment>)}{openNcrs.length > 5 && '…'}
+          </Callout>
+        )}
+      </ConfirmDialog>
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { API_BASE_URL, API_MODE } from './config';
+import { API_BASE_URL } from './config';
 import { networkStore } from '@/lib/offline/networkStore';
 import { ApiError, kindFromStatus, type FieldErrors } from './errors';
 
@@ -82,6 +82,27 @@ async function liveTransport<T>(req: TransportRequest): Promise<T> {
   return parseResponse<T>(res);
 }
 
+/** A file, with the name the server gives it in Content-Disposition. */
+export interface DownloadedFile {
+  filename: string | undefined;
+  content: Blob;
+}
+
+/** GET of a file. An error answer is JSON and is read like any other. The mock server has no file. */
+async function download(path: string, query?: QueryParams): Promise<DownloadedFile> {
+  if (!networkStore.isOnline()) throw new ApiError({ kind: 'network', status: 0, message: 'offline' });
+  if (import.meta.env.VITE_API_MODE !== 'live') throw new ApiError({ kind: 'not_found', status: 404 });
+  let res: Response;
+  try {
+    // an exact file type would be refused by the server's content negotiation (406), which only knows JSON
+    res = await fetch(`${API_BASE_URL}${path}${buildQuery(query)}`, { headers: { Accept: '*/*', 'Accept-Language': currentLocale }, credentials: 'include' });
+    if (res.ok) return { filename: /filename="?([^";]+)"?/.exec(res.headers.get('Content-Disposition') ?? '')?.[1], content: await res.blob() };
+  } catch (e) {
+    throw new ApiError({ kind: 'network', status: 0, message: (e as Error).message });
+  }
+  return parseResponse<never>(res);
+}
+
 async function parseResponse<T>(res: Response): Promise<T> {
   const requestId = res.headers.get('X-Request-ID') ?? undefined;
   if (res.status === 204) return undefined as T;
@@ -126,8 +147,8 @@ function uploadWithProgress<T>(url: string, headers: Record<string, string>, req
 async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   const req: TransportRequest = { ...opts, method: opts.method ?? 'GET', path, locale: currentLocale };
   if (!networkStore.isOnline()) throw new ApiError({ kind: 'network', status: 0, message: 'offline' });
-  if (API_MODE === 'mock') {
-    // Loaded lazily so the mock backend is never shipped in a live build.
+  // Same test as API_MODE, written out so that a live build removes the branch and never ships the mock backend.
+  if (import.meta.env.VITE_API_MODE !== 'live') {
     const { mockTransport } = await import('@/mocks/transport');
     return mockTransport<T>(req);
   }
@@ -144,6 +165,7 @@ export const apiClient = {
     request<T>(path, { ...opts, method: 'PATCH', body }),
   upload: <T>(path: string, file: File, opts?: Omit<RequestOptions, 'method' | 'file'>) =>
     request<T>(path, { ...opts, method: 'POST', file }),
+  download,
 };
 
 export { buildQuery };

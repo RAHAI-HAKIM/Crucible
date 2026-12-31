@@ -234,7 +234,7 @@ export function InspectionExecutionPage() {
               <dd className="mono">{i.sampling.sampleSize}</dd>
               <dt>Ac / Re</dt>
               <dd className="mono">{i.sampling.acceptanceNumber} / {i.sampling.rejectionNumber}</dd>
-              <dt>AQL</dt>
+              <dt>{t('inspections.sampling.aql')}</dt>
               <dd className="mono">{i.sampling.aql ? `${i.sampling.aql} · ${i.sampling.inspectionLevel}` : '—'}</dd>
             </dl>
             <ServerTag label={`${i.sampling.standard} · ${t('common.server.short')}`} />

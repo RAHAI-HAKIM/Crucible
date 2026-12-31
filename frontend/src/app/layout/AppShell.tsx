@@ -5,11 +5,13 @@ import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } fr
 import { ConnectivityChip, Illustration, RouteFrame } from '@/components';
 import { Button, Icon, Logo, useToast } from '@/design-system';
 import { publishActiveUser, useAuth } from '@/features/auth';
+import { SwitchUserDialog } from '@/features/auth/components/SwitchUserDialog';
 import { defectKeys, defectService } from '@/features/defects/services/defectService';
 import { lotKeys, lotService } from '@/features/lots/services/lotService';
 import { LOCALES, useI18n, type Locale, type MessageKey } from '@/i18n';
 import { apiClient, IS_MOCK, isApiError } from '@/lib/api';
 import { syncQueue, useNetwork } from '@/lib/offline';
+import { BACKEND_READY } from '@/lib/readiness';
 import { useTheme } from '@/lib/theme';
 import { cx } from '@/lib/utils/cx';
 import { NAV_GROUPS, type NavItem } from '../navigation';
@@ -43,7 +45,7 @@ const TOP_LINKS = ['/dashboard', '/inspections', '/defects', '/lots'];
 const SIGN_OUT_DRAIN_MS = 5000;
 type SignOutResult = 'signed_out' | 'not_signed_out';
 
-async function signOut(): Promise<SignOutResult> {
+async function signOut(next?: string): Promise<SignOutResult> {
   const owner = syncQueue.getSnapshot().current;
   await syncQueue.stop(SIGN_OUT_DRAIN_MS);
   try {
@@ -56,7 +58,7 @@ async function signOut(): Promise<SignOutResult> {
   }
   // confirmed (204) or no server session left (401): other tabs drop this user's state (Stage 6.2.3)
   publishActiveUser('');
-  window.location.href = IS_MOCK ? '/' : '/accounts/login/';
+  window.location.href = IS_MOCK ? '/' : `/accounts/login/${next ? `?next=${encodeURIComponent(next)}` : ''}`;
   return 'signed_out';
 }
 
@@ -73,9 +75,10 @@ export function AppShell() {
   const [scrolled, setScrolled] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const toast = useToast();
-  const onSignOut = async () => {
+  const [switching, setSwitching] = useState(false);
+  const onSignOut = async (next?: string) => {
     setSigningOut(true);
-    if ((await signOut()) === 'not_signed_out') {
+    if ((await signOut(next)) === 'not_signed_out') {
       setSigningOut(false);
       toast.show('bad', t('shell.signOutFailed.title'), t('shell.signOutFailed.body'));
     }
@@ -168,6 +171,8 @@ export function AppShell() {
     if (v.startsWith('LOT-')) navigate(`/lots/${v}`);
     else if (v.startsWith('DEF-')) navigate(`/defects/${v}`);
     else if (v.startsWith('INS-')) navigate(`/inspections/${v}`);
+    else if (v.startsWith('NCR-')) navigate(`/ncr/${v}`);
+    else if (/^(WO|OF)-/.test(v) && can('lot.view')) navigate(`/lots?workOrder=${encodeURIComponent(query.trim())}`);
     else navigate(`/defects?q=${encodeURIComponent(query.trim())}`);
     setQuery('');
   };
@@ -192,7 +197,7 @@ export function AppShell() {
         </a>
 
         <header className={cx('top', scrolled && 'scrolled')} inert={navOpen}>
-          <button ref={logoRef} type="button" className="top-logo" aria-expanded={navOpen} aria-controls="navpanel" aria-label={t('ui.nv.open')} onClick={() => setNavOpen(true)}>
+          <button ref={logoRef} type="button" className="top-logo" aria-expanded={navOpen} aria-controls="navpanel" aria-label={`Crucible · ${t('ui.nv.open')}`} onClick={() => setNavOpen(true)}>
             {brand}
           </button>
           <nav className="top-links" aria-label={t('shell.primaryNav')}>
@@ -250,6 +255,7 @@ export function AppShell() {
                       ))}
                     </div>
                   </div>
+                  <p className="help acct-n">{t('ui.langNote')}</p>
                   <div className="acct-r">
                     <span className="acct-l">{t('ui.nv.theme')}</span>
                     <div className="seg" role="group" aria-label={t('ui.nv.theme')}>
@@ -262,6 +268,10 @@ export function AppShell() {
                     </div>
                   </div>
                   <p className="help acct-n">{t('ui.signOutNote')}</p>
+                  {/* shared tablet: the next user signs in with a password and comes back to this page; with a badge once the server can */}
+                  <Button size="sm" variant="secondary" icon={<Icon name="user" />} disabled={signingOut} onClick={() => (BACKEND_READY.badgeSwitch ? setSwitching(true) : void onSignOut(pathname))}>
+                    {t('shell.switchUser')}
+                  </Button>
                   <Button size="sm" variant="secondary" icon={<Icon name="key" />} loading={signingOut} onClick={() => void onSignOut()}>
                     {t('shell.signOut')}
                   </Button>
@@ -275,7 +285,7 @@ export function AppShell() {
         <div className={cx('navp-scrim', navOpen && 'open')} onClick={() => closeNav()} aria-hidden />
         <aside id="navpanel" ref={panelRef} className={cx('navp', navOpen && 'open')} aria-label={t('ui.nv.title')} inert={!navOpen} onKeyDown={onPanelKey}>
           <div className="navp-h">
-            <button type="button" className="top-logo" aria-expanded={navOpen} aria-controls="navpanel" aria-label={t('ui.nv.close')} onClick={() => closeNav()}>
+            <button type="button" className="top-logo" aria-expanded={navOpen} aria-controls="navpanel" aria-label={`Crucible · ${t('ui.nv.close')}`} onClick={() => closeNav()}>
               {brand}
             </button>
           </div>
@@ -385,6 +395,7 @@ export function AppShell() {
             <ScenarioPanel />
           </Suspense>
         )}
+        {switching && <SwitchUserDialog onClose={() => setSwitching(false)} />}
         <SessionExpiredDialog />
       </div>
     </div>

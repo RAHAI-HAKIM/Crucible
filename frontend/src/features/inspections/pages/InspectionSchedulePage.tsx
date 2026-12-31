@@ -48,7 +48,7 @@ export function InspectionSchedulePage() {
     { id: 'line', header: t('ui.p.col_line'), hideOnMobile: true, cell: (r) => r.line.name.split(' · ')[0] },
     { id: 'who', header: t('ui.f4.q.inspector'), cell: (r) => r.assignee?.name ?? <span className="muted">{t('ui.f4.q.unassigned')}</span> },
     { id: 'status', header: t('ui.p.col_status'), sortKey: 'status', badge: true, cell: (r) => <><TaskStatusTag status={r.status} />{r.outcome && <> <OutcomeTag outcome={r.outcome} /></>}</> },
-    { id: 'act', header: <span className="visually-hidden">{t('common.actions.label')}</span>, align: 'end', cell: action },
+    { id: 'act', header: <span className="visually-hidden">{t('common.actions.label')}</span>, align: 'end', action: true, cell: action },
   ];
 
   const counts = q.data?.counts;
@@ -81,7 +81,7 @@ export function InspectionSchedulePage() {
       <FilterBar
         end={<><FilterCount>{q.data ? `${q.data.results.length} / ${q.data.count}` : '…'}</FilterCount><MockDataPill /></>}
       >
-        <SearchInput value={p.q ?? ''} onChange={(v) => set({ q: v })} placeholder="TSK-…, LOT-…, WO-…" label={t('common.search')} />
+        <SearchInput value={p.q ?? ''} onChange={(v) => set({ q: v })} placeholder={t('inspections.schedule.search')} label={t('common.search')} />
         <FilterSelect label={t('common.filters.line')} value={p.line ?? 'all'} onChange={(v) => set({ line: v })} options={[{ value: 'all', label: all }, ...(ctx.data?.lines ?? []).map((l) => ({ value: l.id, label: l.name }))]} />
         <FilterSelect label={t('ui.f4.q.prio')} value={p.priority ?? 'all'} onChange={(v) => set({ priority: v })} options={[{ value: 'all', label: all }, ...(['HIGH', 'NORMAL', 'LOW'] as const).map((x) => ({ value: x, label: t(`enums.priority.${x}`) }))]} />
         <FilterSelect label={t('common.filters.shift')} value={p.shift ?? 'all'} onChange={(v) => set({ shift: v })} options={[{ value: 'all', label: all }, ...(ctx.data?.shifts ?? []).map((l) => ({ value: l.id, label: shiftLabel(l.name) }))]} />

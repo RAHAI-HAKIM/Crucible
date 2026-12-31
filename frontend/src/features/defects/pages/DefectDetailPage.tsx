@@ -10,6 +10,7 @@ import {
   ApiErrorState, AuditTimeline, DefectStatusTag, HoldBanner, Measure, MockDataPill, OutcomeTag, PageSkeleton, PermissionDenied, RecordId,
   RecurrenceTag, SeverityBadge, SourceTag, ToleranceScale, TriageTag,
 } from '@/components';
+import { LotNcrs } from '@/features/ncr/components/LotNcrs';
 import { useI18n } from '@/i18n';
 import { isApiError } from '@/lib/api';
 import { useFormat } from '@/lib/format';
@@ -137,7 +138,7 @@ function DefectRecord({ d, refetch, refetching }: { d: DefectDetail; refetch: ()
                 { label: t('common.filters.shift'), value: shiftLabel(d.shift.name) },
                 { label: t('defects.detail.detected'), value: f.dateTimeFull(d.detectedAt) },
                 { label: t('defects.detail.reporter'), value: d.reportedBy.name },
-                { label: t('defects.detail.ncr'), value: d.ncrRef ? <RecordId>{d.ncrRef}</RecordId> : '—' },
+                ...(d.ncrRef ? [{ label: t('defects.detail.ncr'), value: <RecordId to={`/ncr/${d.ncrRef}`} touch>{d.ncrRef}</RecordId> }] : []),
                 { label: t('defects.detail.version'), value: <span className="ltr-id">v{d.version}</span> },
               ]}
             />
@@ -341,7 +342,7 @@ function Triage({ d, onReload, onReject }: { d: DefectDetail; onReload: () => vo
           <KeyValue
             ruled
             items={[
-              { label: t('defects.report.f.category'), value: cls.category.name },
+              { label: t('defects.filters.category'), value: cls.category.name },
               { label: t('defects.report.f.severity'), value: <SeverityBadge severity={cls.severity} /> },
               { label: t('defects.detail.processArea'), value: cls.processArea.name },
               { label: t('defects.detail.recurrence'), value: <RecurrenceTag recurrence={d.recurrence} /> },
@@ -363,7 +364,7 @@ function Triage({ d, onReload, onReject }: { d: DefectDetail; onReload: () => vo
       <form className="grid" onSubmit={(e) => void onSubmit(e)} noValidate>
         {cat.isError && <ApiErrorState compact error={cat.error} onRetry={() => void cat.refetch()} />}
         <div className="g2">
-          <Field label={t('defects.report.f.category')} required error={err('categoryId')} requiredLabel={t('common.validation.requiredMark')}>
+          <Field label={t('defects.filters.category')} required error={err('categoryId')} requiredLabel={t('common.validation.requiredMark')}>
             {(ids) => (
               <Select id={ids.id} aria-describedby={ids.describedBy} aria-invalid={ids.invalid || undefined} {...register('categoryId')}>
                 <option value="">{t('common.select')}</option>
@@ -433,25 +434,24 @@ function Ncr({ d, onInitiate }: { d: DefectDetail; onInitiate: () => void }) {
           <KeyValue
             ruled
             items={[
-              { label: t('defects.detail.ncrRef'), value: <RecordId>{d.ncr.ref}</RecordId> },
+              { label: t('defects.detail.ncrRef'), value: <RecordId to={`/ncr/${d.ncr.ref}`} touch>{d.ncr.ref}</RecordId> },
               { label: t('defects.detail.ncrStatus'), value: <Tag tone="info">{d.ncr.status}</Tag> },
               { label: t('defects.detail.affected'), value: f.number(d.ncr.affectedQuantity) },
               { label: t('defects.detail.disposition'), value: d.ncr.disposition ?? <span className="muted">{t('defects.detail.dispositionPending')}</span> },
               { label: t('defects.detail.containment'), value: d.ncr.containment.length ? d.ncr.containment.join(' · ') : '—' },
             ]}
           />
-          <div className="row">
-            <Button disabled title={t('common.notConnected')}>{t('defects.detail.openNcr')} · {t('common.notConnectedShort')}</Button>
-          </div>
         </div>
       ) : d.allowedActions.canInitiateNcr ? (
         <Callout tone="info" title={t('defects.detail.noNcr')} action={<Button variant="brand" onClick={onInitiate}>{t('defects.detail.initiateNcr')}</Button>}>
           {t('defects.detail.noNcrBody')}
         </Callout>
       ) : (
-        <Callout tone="info" title={t('defects.detail.noNcr')}>
-          {d.status === 'NEW' ? t('defects.detail.ncrNeedsTriage') : t('defects.detail.ncrWho')}
-        </Callout>
+        <div className="grid" style={{ gap: 12 }}>
+          {/* The defect API does not say which NCR covers a defect: the NCRs of its lot are listed instead. */}
+          <p className="help" style={{ margin: 0 }}>{t(d.lot ? 'defects.detail.ncrOfLot' : 'defects.detail.ncrNoLot')}</p>
+          {d.lot && <LotNcrs lot={d.lot.code} defect={d.ref} />}
+        </div>
       )}
     </Section>
   );

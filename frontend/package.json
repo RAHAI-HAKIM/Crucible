@@ -4,7 +4,17 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:live": "tsc -b && vite build --mode live",
     "typecheck": "tsc -b --pretty",
+    "test:plans": "tsc -p tests/tsconfig.json && node tests/run.mjs inspection-plans",
+    "test:capa": "tsc -p tests/tsconfig.json && node tests/run.mjs capa",
+    "test:backup": "tsc -p tests/tsconfig.json && node tests/run.mjs backup",
+    "test:ncr": "tsc -p tests/tsconfig.json && node tests/run.mjs ncr",
+    "test:admin": "tsc -p tests/tsconfig.json && node tests/run.mjs admin",
+    "test": "tsc -p tests/tsconfig.json && node tests/run.mjs",
+    "test:reports": "tsc -p tests/tsconfig.json && node tests/run.mjs reports",
+    "test:auth": "tsc -p tests/tsconfig.json && node tests/run.mjs auth",
+    "test:lots": "tsc -p tests/tsconfig.json && node tests/run.mjs lots",
     "preview": "vite preview",
     "dev:live": "vite --mode live",
     "build:preview": "vite build --mode preview-single && node scripts-inline.mjs"

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import {
   Button, ButtonLink, ClearFilters, DataTable, FilterBar, FilterSelect, Icon, IconButton, PageHeader, Pagination, SearchInput,
-  StateBlock, useToast, type Column, type IconName, type SortState,
+  StateBlock, type Column, type IconName, type SortState,
 } from '@/design-system';
 import {
   ApiErrorState, DefectStatusTag, HoldTag, MockDataPill, RecordId, RecurrenceTag, SeverityBadge, SourceTag, TriageTag,
@@ -11,17 +11,13 @@ import { useAuth } from '@/features/auth';
 import { useI18n } from '@/i18n';
 import { useFormat } from '@/lib/format';
 import { useDefectCatalogue, useDefects } from '../hooks/useDefectQueries';
-import { defectService } from '../services/defectService';
+import { useDefectExport } from '../hooks/useDefectExport';
 import { useShiftLabel } from '../shiftLabel';
+import { DEFECT_STATUSES, toDefectQuery } from '../query';
 import type { DefectListParams, DefectPreset, DefectSummary } from '../types';
 
 const PRESETS: DefectPreset[] = ['all', 'mine', 'critical', 'held', 'inspection', 'routine', 'recurrence'];
 const INITIAL: DefectListParams = { preset: 'all', q: '', severity: 'all', status: 'all', category: 'all', line: 'all', shift: 'all', period: 'all', ordering: '-detectedAt', page: 1 };
-const STATUSES = ['NEW', 'CLASSIFIED', 'IN_PROGRESS', 'PENDING_VERIFICATION', 'VERIFIED', 'CLOSED', 'REJECTED', 'REOPENED'] as const;
-
-/** Server expects absent params, not "all". */
-const toQuery = (p: DefectListParams): DefectListParams =>
-  Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v === 'all' || v === '' ? undefined : v])) as DefectListParams;
 
 /** F5.0 — Defect inbox: everything reported, newest first, with triage presets. */
 export function DefectInboxPage() {
@@ -29,7 +25,6 @@ export function DefectInboxPage() {
   const shiftLabel = useShiftLabel();
   const f = useFormat();
   const nav = useNavigate();
-  const toast = useToast();
   const { can } = useAuth();
   const [sp] = useSearchParams();
   // Drilldowns (dashboard Pareto, lot pages) arrive with ?category= / ?lot= / ?preset=
@@ -41,8 +36,8 @@ export function DefectInboxPage() {
     preset: (PRESETS as string[]).includes(sp.get('preset') ?? '') ? (sp.get('preset') as DefectPreset) : 'all',
   }));
   const [selected, setSelected] = useState<DefectSummary | null>(null);
-  const [exporting, setExporting] = useState(false);
-  const q = useDefects(toQuery(p));
+  const { run: runExport, exporting } = useDefectExport();
+  const q = useDefects(toDefectQuery(p));
   const cat = useDefectCatalogue();
   const set = (patch: Partial<DefectListParams>) => setP((x) => ({ ...x, page: 1, ...patch }));
   const sort: SortState = { key: (p.ordering ?? '-detectedAt').replace('-', ''), dir: p.ordering?.startsWith('-') ? 'desc' : 'asc' };
@@ -55,33 +50,15 @@ export function DefectInboxPage() {
     else setSelected((x) => (x?.ref === r.ref ? null : r));
   };
 
-  const doExport = async () => {
-    setExporting(true);
-    try {
-      const res = await defectService.exportCsv(toQuery({ ...p, page: undefined }));
-      const url = URL.createObjectURL(new Blob([res.content], { type: 'text/csv;charset=utf-8' }));
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = res.filename;
-      a.click();
-      URL.revokeObjectURL(url);
-      toast.show('ok', t('defects.inbox.exported'), res.filename);
-    } catch {
-      toast.show('bad', t('defects.inbox.exportFailed'), t('states.error.body'));
-    } finally {
-      setExporting(false);
-    }
-  };
-
   const columns: Column<DefectSummary>[] = [
     { id: 'ref', header: t('defects.cols.ref'), sortKey: 'ref', primary: true, cell: (r) => <b className="id">{r.ref}</b> },
     { id: 'title', header: t('defects.cols.defect'), two: true, cell: (r) => <><b>{r.title}</b><small className="id">{r.code}</small></> },
     { id: 'sev', header: t('defects.cols.severity'), sortKey: 'severity', cell: (r) => <SeverityBadge severity={r.severity} /> },
     { id: 'status', header: t('defects.cols.status'), sortKey: 'status', cell: (r) => <span style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}><DefectStatusTag status={r.status} />{r.recurrence === 'POSSIBLE' || r.recurrence === 'CONFIRMED' ? <RecurrenceTag recurrence={r.recurrence} /> : null}</span> },
-    { id: 'lot', header: t('defects.cols.lot'), sortKey: 'lot', cell: (r) => (r.lot ? <span style={{ whiteSpace: 'nowrap', display: 'inline-flex', gap: 6, alignItems: 'center' }}><span className="id">{r.lot.code}</span>{r.lot.held && <HoldTag />}</span> : <span className="muted">—</span>) },
+    { id: 'lot', header: t('defects.cols.lot'), sortKey: 'lot', cell: (r) => (r.lot ? <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}><span className="id">{r.lot.code}</span>{r.lot.held && <HoldTag />}</span> : <span className="muted">—</span>) },
     { id: 'det', header: t('defects.detail.detected'), sortKey: 'detectedAt', two: true, cell: (r) => <><b className="mono" style={{ fontWeight: 500, fontSize: 12.5 }}>{f.dateTime(r.detectedAt)}</b><small>{f.relative(r.detectedAt)}</small></> },
     { id: 'qty', header: t('defects.cols.qty'), sortKey: 'quantity', align: 'num', hideOnMobile: true, cell: (r) => f.number(r.quantity) },
-    { id: 'where', header: t('defects.cols.where'), hideOnMobile: true, two: true, cell: (r) => <><b style={{ fontWeight: 500 }}>{r.line.name}</b><small className="id">{r.station} · {shiftLabel(r.shift.name)}</small></> },
+    { id: 'where', header: t('defects.cols.where'), hideOnMobile: true, two: true, cell: (r) => <><b style={{ fontWeight: 500 }}>{r.line.name}</b><small><span className="id">{r.station}</span> · {shiftLabel(r.shift.name)}</small></> },
     { id: 'cat', header: t('ui.p.df_filt_cat'), hideOnMobile: true, cell: (r) => (r.category ? <span style={{ fontSize: 12.5 }}>{r.category.name}</span> : <span className="muted" style={{ fontSize: 12 }}>{t('defects.unclassified')}</span>) },
     { id: 'src', header: t('defects.cols.source'), hideOnMobile: true, cell: (r) => <SourceTag source={r.source} /> },
   ];
@@ -108,6 +85,7 @@ export function DefectInboxPage() {
   return (
     <>
       <PageHeader
+        crumbsLabel={t('shell.breadcrumbs')}
         crumbs={[{ label: t('ui.p.nav_def'), to: '/defects' }, { label: t('ui.p.df_inbox') }]}
         code="F5.0"
         eyebrow={t('ui.p.df_eyebrow')}
@@ -116,7 +94,7 @@ export function DefectInboxPage() {
         lead={t('ui.f5.in.lede')}
         actions={
           <>
-            {can('defect.export') && <Button variant="secondary" icon={<Icon name="download" />} onClick={() => void doExport()} loading={exporting}>{t('defects.inbox.export')}</Button>}
+            {can('defect.export') && <Button variant="secondary" icon={<Icon name="download" />} onClick={() => void runExport(toDefectQuery({ ...p, page: undefined }))} loading={exporting}>{t('defects.inbox.export')}</Button>}
             {can('defect.report') && <ButtonLink variant="brand" to="/defects/new" icon={<Icon name="plus" />}>{t('ui.p.df_new')}</ButtonLink>}
           </>
         }
@@ -141,7 +119,7 @@ export function DefectInboxPage() {
       <FilterBar end={<><ClearFiltersMaybe show={filtered || p.preset !== 'all'} onClick={() => { setP(INITIAL); setSelected(null); }} label={t('common.filters.clear')} /><span className="mono muted" style={{ fontSize: 12 }}>{q.data ? `${q.data.results.length} / ${q.data.count}` : '…'}</span><MockDataPill /></>}>
         <SearchInput value={p.q ?? ''} onChange={(v) => set({ q: v })} placeholder={t('defects.inbox.search')} label={t('common.search')} />
         <FilterSelect label={t('ui.p.df_filt_sev')} value={p.severity ?? 'all'} onChange={(v) => set({ severity: v })} options={[{ value: 'all', label: all }, ...(['CRITICAL', 'MAJOR', 'MINOR'] as const).map((x) => ({ value: x, label: t(`enums.severity.${x}`) }))]} />
-        <FilterSelect label={t('ui.p.df_filt_status')} value={p.status ?? 'all'} onChange={(v) => set({ status: v })} options={[{ value: 'all', label: all }, ...STATUSES.map((x) => ({ value: x, label: t(`enums.defectStatus.${x}`) }))]} />
+        <FilterSelect label={t('ui.p.df_filt_status')} value={p.status ?? 'all'} onChange={(v) => set({ status: v })} options={[{ value: 'all', label: all }, ...DEFECT_STATUSES.map((x) => ({ value: x, label: t(`enums.defectStatus.${x}`) }))]} />
         <FilterSelect label={t('ui.p.df_filt_cat')} value={p.category ?? 'all'} onChange={(v) => set({ category: v })} options={[{ value: 'all', label: all }, ...(cat.data?.categories ?? []).map((c) => ({ value: c.id, label: c.name }))]} />
         <FilterSelect label={t('common.filters.line')} value={p.line ?? 'all'} onChange={(v) => set({ line: v })} options={[{ value: 'all', label: all }, ...(cat.data?.lines ?? []).map((c) => ({ value: c.id, label: c.name }))]} />
         <FilterSelect label={t('common.filters.shift')} value={p.shift ?? 'all'} onChange={(v) => set({ shift: v })} options={[{ value: 'all', label: all }, ...(cat.data?.shifts ?? []).map((c) => ({ value: c.id, label: shiftLabel(c.name) }))]} />
@@ -219,7 +197,7 @@ export function DefectInboxPage() {
                   <dt>{t('defects.detail.detected')}</dt><dd>{f.dateTime(selected.detectedAt)} <small className="muted">· {f.relative(selected.detectedAt)}</small></dd>
                   <dt>{t('defects.detail.reporter')}</dt><dd>{selected.reportedBy.name}</dd>
                   <dt>{t('ui.f5.in.rec')}</dt><dd><RecurrenceTag recurrence={selected.recurrence} /></dd>
-                  <dt>NCR</dt><dd>{selected.ncrRef ? <RecordId>{selected.ncrRef}</RecordId> : '—'}</dd>
+                  {selected.ncrRef && <><dt>{t('defects.detail.ncr')}</dt><dd><RecordId to={`/ncr/${selected.ncrRef}`}>{selected.ncrRef}</RecordId></dd></>}
                 </dl>
                 <div><span className="lbl">{t('ui.f5.in.ev')} · {selected.photoCount}/5</span>{selected.photoCount === 0 && <p className="muted" style={{ fontSize: 12.5, margin: '6px 0 0' }}>{t('ui.f5.in.noPhoto')}</p>}</div>
                 <div className="grid" style={{ gap: 8 }}>

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
-import { Button, ButtonLink, Callout, Icon, PageHeader, Section } from '@/design-system';
+import { ButtonLink, Callout, Icon, PageHeader, Section } from '@/design-system';
 import { ApiErrorState, AuditTimeline, LotStatusTag, MockDataPill, OutcomeTag, PageSkeleton, RecordId } from '@/components';
 import { useShiftLabel } from '@/features/defects/shiftLabel';
+import { LotReportButton } from '@/features/reports/components/LotReport';
 import { useI18n } from '@/i18n';
 import { useFormat } from '@/lib/format';
 import { useSyncQueue } from '@/lib/offline';
@@ -42,6 +43,7 @@ export function InspectionDetailPage() {
   return (
     <>
       <PageHeader
+        crumbsLabel={t('shell.breadcrumbs')}
         crumbs={[{ label: t('ui.p.nav_insp'), to: '/inspections' }, { label: t('ui.f4.dt.hist'), to: '/inspections' }, { label: i.id }]}
         code="F4.7"
         eyebrow={t('ui.f4.dt.rec')}
@@ -50,7 +52,7 @@ export function InspectionDetailPage() {
         meta={<MockDataPill />}
         actions={
           <>
-            <Button variant="secondary" icon={<Icon name="download" />} disabled title={t('ui.f4.dt.expTbc')}>{t('ui.f4.dn.exp')}</Button>
+            <LotReportButton lot={i.lot.code} signed={signed} />
             {i.status === 'IN_PROGRESS' && i.allowedActions.canExecute && (
               <ButtonLink variant="primary" to={`/inspections/${id}/execute`} icon={<Icon name="play" />}>{t('inspections.schedule.resume')}</ButtonLink>
             )}
@@ -101,7 +103,7 @@ export function InspectionDetailPage() {
             <Section flush no="03" title={t('ui.f4.dt.out')}>
               <dl className="kv">
                 <dt>{t('ui.f4.dn.ui')}</dt><dd className="num">{i.progress.unitsComplete} / {i.progress.unitsTotal}</dd>
-                <dt>{t('ui.f4.dt.ncf')}</dt><dd>{i.progress.failedUnits} {t('ui.f4.dt.units')} · {failedChars} {t('ui.f4.dt.chars')}</dd>
+                <dt>{t('ui.f4.dt.ncf')}</dt><dd>{t('ui.f4.dt.ncCount', { u: i.progress.failedUnits, c: failedChars })}</dd>
                 <dt>{t('ui.f4.dn.dec')}</dt><dd><OutcomeTag outcome={i.outcome} /></dd>
                 <dt>{t('ui.p.col_inspector')}</dt><dd>{i.inspector.name}</dd>
                 <dt>{t('inspections.complete.signature')}</dt><dd>{i.signature ? `${i.signature.by.name} · ${f.dateTimeFull(i.signature.at)}` : t('inspections.complete.notSigned')}</dd>
@@ -115,7 +117,7 @@ export function InspectionDetailPage() {
             {!res.data ? (
               res.isError ? <ApiErrorState error={res.error} onRetry={() => void res.refetch()} compact /> : <div className="sk" style={{ height: 320 }} />
             ) : (
-              <div className="tbl-w" style={{ maxHeight: 520, overflow: 'auto' }}>
+              <div className="tbl-w" role="region" tabIndex={0} aria-label={t('ui.f4.mx.t')} style={{ maxHeight: 520, overflow: 'auto' }}>
                 <table className="tb mxt">
                   <thead>
                     <tr>
