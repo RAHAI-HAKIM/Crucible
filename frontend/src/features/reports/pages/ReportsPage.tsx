@@ -7,13 +7,15 @@ import { useShiftLabel } from '@/features/defects/shiftLabel';
 import { DEFECT_STATUSES, toDefectQuery } from '@/features/defects/query';
 import { useI18n } from '@/i18n';
 import { SEVERITIES } from '@/types/domain';
+import { LotReport } from '../components/LotReport';
+import { PeriodReport } from '../components/PeriodReport';
 
-/** F11 documents that the server cannot produce yet: docs/design/F11_reports_requirements.md */
-const LATER = ['lotInspection', 'ncr', 'eightD', 'period'] as const;
+/** F11 documents that no server branch produces yet: docs/design/F11_reports_requirements.md */
+const LATER = ['ncr', 'eightD', 'lists'] as const;
 
 const NONE = { period: 'all', severity: 'all', status: 'all', category: 'all', line: 'all', shift: 'all' };
 
-/** F11: what can be exported today, and what cannot yet. */
+/** F11: the period report, the lot report, the CSV of the defects, and what cannot be produced yet. */
 export function ReportsPage() {
   const { t } = useI18n();
   const can = usePermissions();
@@ -30,6 +32,8 @@ export function ReportsPage() {
   return (
     <>
       <PageHeader eyebrow={t('ui.nav.g.qual')} title={t('nav.reports')} lead={t('reports.lead')} />
+      <PeriodReport />
+      <LotReport />
       <Section title={t('reports.defects')}>
         <div className="grid" style={{ gap: 14 }}>
           <p style={{ margin: 0 }}>{t('reports.defectsHelp')}</p>
