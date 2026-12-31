@@ -117,7 +117,7 @@ export function InspectionDetailPage() {
             {!res.data ? (
               res.isError ? <ApiErrorState error={res.error} onRetry={() => void res.refetch()} compact /> : <div className="sk" style={{ height: 320 }} />
             ) : (
-              <div className="tbl-w" style={{ maxHeight: 520, overflow: 'auto' }}>
+              <div className="tbl-w" role="region" tabIndex={0} aria-label={t('ui.f4.mx.t')} style={{ maxHeight: 520, overflow: 'auto' }}>
                 <table className="tb mxt">
                   <thead>
                     <tr>

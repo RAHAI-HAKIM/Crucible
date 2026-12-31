@@ -197,7 +197,7 @@ export function AppShell() {
         </a>
 
         <header className={cx('top', scrolled && 'scrolled')} inert={navOpen}>
-          <button ref={logoRef} type="button" className="top-logo" aria-expanded={navOpen} aria-controls="navpanel" aria-label={t('ui.nv.open')} onClick={() => setNavOpen(true)}>
+          <button ref={logoRef} type="button" className="top-logo" aria-expanded={navOpen} aria-controls="navpanel" aria-label={`Crucible · ${t('ui.nv.open')}`} onClick={() => setNavOpen(true)}>
             {brand}
           </button>
           <nav className="top-links" aria-label={t('shell.primaryNav')}>
@@ -285,7 +285,7 @@ export function AppShell() {
         <div className={cx('navp-scrim', navOpen && 'open')} onClick={() => closeNav()} aria-hidden />
         <aside id="navpanel" ref={panelRef} className={cx('navp', navOpen && 'open')} aria-label={t('ui.nv.title')} inert={!navOpen} onKeyDown={onPanelKey}>
           <div className="navp-h">
-            <button type="button" className="top-logo" aria-expanded={navOpen} aria-controls="navpanel" aria-label={t('ui.nv.close')} onClick={() => closeNav()}>
+            <button type="button" className="top-logo" aria-expanded={navOpen} aria-controls="navpanel" aria-label={`Crucible · ${t('ui.nv.close')}`} onClick={() => closeNav()}>
               {brand}
             </button>
           </div>

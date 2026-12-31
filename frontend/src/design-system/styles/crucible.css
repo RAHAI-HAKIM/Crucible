@@ -713,7 +713,7 @@ table.tb{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 .drop>svg{width:34px;height:34px;color:var(--muted)}
 .drop.full{opacity:.6;cursor:not-allowed}
 .gal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:12px}
-.ph-slot{aspect-ratio:1;border-radius:var(--r2);border:1px dashed var(--line2);position:relative;overflow:hidden;background:var(--sunk);display:grid;place-items:center;color:var(--faint);font:500 11px var(--f-mono)}
+.ph-slot{aspect-ratio:1;border-radius:var(--r2);border:1px dashed var(--line2);position:relative;overflow:hidden;background:var(--sunk);display:grid;place-items:center;color:var(--muted);font:500 11px var(--f-mono)}
 .ph-slot img{width:100%;height:100%;object-fit:cover;display:block}
 .ph-slot.has{border:1px solid var(--line);cursor:zoom-in}
 .ph-slot .rm{position:absolute;top:6px;inset-inline-end:6px;width:28px;height:28px;border-radius:var(--r1);border:0;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;opacity:0;transition:opacity var(--t-fast)}
