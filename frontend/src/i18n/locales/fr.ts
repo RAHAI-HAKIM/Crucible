@@ -1506,7 +1506,6 @@ export const fr: Shape<typeof en> = {
       subHeld: 'Plus ancien {h} h',
       deltaPts: '{v} pts',
       deltaCount: '{v} vs précédente',
-      drill: 'Ouvrir les enregistrements',
     },
     def: {
       title: 'Définition : {kpi}',
