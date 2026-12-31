@@ -1230,6 +1230,7 @@ export const en = {
     },
     periodReport: 'Period report',
     periodHelp: 'An Excel or CSV file of the defects detected and the NCRs opened between two dates, on your sites, with their closure status and containment actions. CAPAs are not in it yet. If the file has only its heading row, nothing was recorded in the period.',
+    lotCode: 'Lot code',
     lotHelp: 'A PDF of the signed inspections of one lot: plan, sample, results, corrections, decision, signature and defects.',
     presets: { month: 'This month', lastMonth: 'Last month', year: 'This year' },
     errors: { order: 'The end date is before the start date.', tooLong: 'The period cannot be longer than {n} days.' },
