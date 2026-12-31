@@ -37,10 +37,10 @@ test('creations carry the idempotency key', async () => {
 
 test('filters that are not used are not sent', async () => {
   const sent = answerWith(200, {});
-  await capaService.list({ q: ' ', status: 'all', owner: 'all', overdue: false, ncr: '', page: 1 });
-  await capaService.list({ q: 'x', status: 'CLOSED', owner: 'u1', overdue: true, ncr: 'NCR-2026-0001', page: 2 });
-  assert.doesNotMatch(sent[0]!.url, /q=|status=|owner=|overdue=|ncr=/);
-  for (const part of ['q=x', 'status=CLOSED', 'owner=u1', 'overdue=true', 'ncr=NCR-2026-0001', 'page=2']) assert.ok(sent[1]!.url.includes(part), part);
+  await capaService.list({ q: ' ', status: 'all', owner: 'all', overdue: false, ncr: '', lot: '', page: 1 });
+  await capaService.list({ q: 'x', status: 'CLOSED', owner: 'u1', overdue: true, ncr: 'NCR-2026-0001', lot: 'LOT-1', page: 2 });
+  assert.doesNotMatch(sent[0]!.url, /q=|status=|owner=|overdue=|ncr=|lot=/);
+  for (const part of ['q=x', 'status=CLOSED', 'owner=u1', 'overdue=true', 'ncr=NCR-2026-0001', 'lot=LOT-1', 'page=2']) assert.ok(sent[1]!.url.includes(part), part);
 });
 
 const refusal = (status: number, body: unknown) => {

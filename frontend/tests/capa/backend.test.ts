@@ -2,6 +2,7 @@ import '../setup';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { BACKEND_READY } from '@/lib/readiness';
 
 /* Reads the sources, never runs or changes the backend: what the screens propose must not look finished. */
 
@@ -10,9 +11,9 @@ const FEATURE = 'src/features/capa';
 const read = (f: string) => readFileSync(f, 'utf8');
 
 test('while the backend has no CAPA, both addresses show the later-release page', { skip: existsSync(`${BACKEND}capa`) && 'the CAPA app exists: compare the contract, then connect the routes' }, () => {
-  assert.match(read('src/app/router.tsx'), /path: 'capa\/\*', element: <FutureFeature/);
-  assert.match(read('src/app/router.tsx'), /path: 'my-actions', element: <FutureFeature/);
-  assert.match(read('src/app/navigation.ts'), /to: '\/capa'[^}]*future: true/);
+  assert.equal(BACKEND_READY.capa, false);
+  assert.match(read('src/app/router.tsx'), /BACKEND_READY\.capa\s+\?/);
+  assert.match(read('src/app/navigation.ts'), /to: '\/capa'[^}]*future: !BACKEND_READY\.capa/);
 });
 
 test('no CAPA permission is named in the frontend while the backend matrix has none', { skip: read(`${BACKEND}accounts/permissions.py`).includes('"capa.') && 'the backend names CAPA permissions: use them' }, () => {

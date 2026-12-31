@@ -2,6 +2,7 @@ import type { MessageKey } from '@/i18n';
 import type { IconName } from '@/design-system';
 import type { Action } from '@/lib/permissions';
 import { IS_MOCK, OFFLINE_QUEUE_ENABLED } from '@/lib/api/config';
+import { BACKEND_READY } from '@/lib/readiness';
 
 export interface NavItem {
   to: string;
@@ -36,7 +37,7 @@ export const NAV_GROUPS: NavGroup[] = [
           ...(OFFLINE_QUEUE_ENABLED ? [{ to: '/inspections/sync', labelKey: 'ui.sub.sync' as const, action: 'inspection.execute' as const }] : []),
         ],
       },
-      { to: '/inspection-plans', labelKey: 'ui.nav.plans', icon: 'plan', future: true, match: ['/inspection-plans'] },
+      { to: '/inspection-plans', labelKey: 'ui.nav.plans', icon: 'plan', future: !BACKEND_READY.plans, match: ['/inspection-plans'] },
     ],
   },
   {
@@ -50,7 +51,10 @@ export const NAV_GROUPS: NavGroup[] = [
           { to: '/ncr', labelKey: 'ui.sub.ncr', action: 'ncr.view' },
         ],
       },
-      { to: '/capa', labelKey: 'ui.nav.capa', icon: 'capa', future: true, match: ['/capa', '/my-actions'] },
+      {
+        to: '/capa', labelKey: 'ui.nav.capa', icon: 'capa', future: !BACKEND_READY.capa, match: ['/capa', '/my-actions'],
+        ...(BACKEND_READY.capa && { sub: [{ to: '/capa', labelKey: 'nav.capa' as const, end: true }, { to: '/my-actions', labelKey: 'future.myActions' as const }] }),
+      },
       { to: '/lots', labelKey: 'ui.nav.lots', icon: 'lot', action: 'lot.view', match: ['/lots'], badge: 'held' },
       { to: '/reports', labelKey: 'ui.nav.rep', icon: 'report', action: 'defect.export', match: ['/reports', '/analysis'] },
     ],
@@ -66,6 +70,7 @@ export const NAV_GROUPS: NavGroup[] = [
             sub: [
               { to: '/admin/master-data', labelKey: 'ui.sub.masterdata', end: true },
               { to: '/admin/master-data/import', labelKey: 'ui.sub.dataimport' },
+              ...(BACKEND_READY.backup ? [{ to: '/admin/backup', labelKey: 'backup.title' as const }] : []),
             ],
           },
     ],

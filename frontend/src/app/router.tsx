@@ -3,6 +3,7 @@ import { createBrowserRouter, createHashRouter, Navigate } from 'react-router';
 import { FutureFeature, PageSkeleton } from '@/components';
 import { IS_MOCK } from '@/lib/api/config';
 import type { Action } from '@/lib/permissions';
+import { BACKEND_READY } from '@/lib/readiness';
 import { AppShell } from './layout/AppShell';
 import { NotFoundPage } from './routes/NotFoundPage';
 import { Guard } from './routes/Guard';
@@ -43,6 +44,17 @@ const ReportsPage = page(reports, 'ReportsPage');
 const admin = () => import('@/features/admin');
 const MasterDataPage = page(admin, 'MasterDataPage');
 const CsvImportPage = page(admin, 'CsvImportPage');
+
+const plans = () => import('@/features/inspection-plans');
+const PlanListPage = page(plans, 'PlanListPage');
+const PlanCreatePage = page(plans, 'PlanCreatePage');
+const PlanDetailPage = page(plans, 'PlanDetailPage');
+const capa = () => import('@/features/capa');
+const CapaListPage = page(capa, 'CapaListPage');
+const CapaOpenPage = page(capa, 'CapaOpenPage');
+const CapaDetailPage = page(capa, 'CapaDetailPage');
+const MyActionsPage = page(capa, 'MyActionsPage');
+const BackupSettingsPage = page(() => import('@/features/backup'), 'BackupSettingsPage');
 
 const el = (node: ReactNode, action?: Action) => (
   <Suspense fallback={<PageSkeleton />}>{action ? <Guard action={action}>{node}</Guard> : node}</Suspense>
@@ -85,7 +97,7 @@ export const router = createRouter([
             { path: 'ncr/new', element: el(<NcrOpenPage />, 'ncr.open') },
             { path: 'ncr/:ref', element: el(<NcrDetailPage />, 'ncr.view') },
           ]),
-      // F11 — Reports: the defect export; the PDF reports have no API yet
+      // F11 — Reports: exports; a server without the report API answers 404 and the page says so
       { path: 'reports', element: el(<ReportsPage />, 'defect.export') },
       // F2 — Master data. The mock server has no master-data endpoint.
       ...(IS_MOCK
@@ -95,13 +107,29 @@ export const router = createRouter([
             { path: 'admin/master-data/import', element: el(<CsvImportPage />, 'masterdata.manage') },
             { path: 'admin/master-data/:resource?', element: el(<MasterDataPage />, 'masterdata.manage') },
           ]),
+      // F3, F7, F18: written, waiting for their API (lib/readiness.ts). No right is named yet: the server refuses.
+      ...(BACKEND_READY.plans
+        ? [
+            { path: 'inspection-plans', element: el(<PlanListPage />) },
+            { path: 'inspection-plans/new', element: el(<PlanCreatePage />) },
+            { path: 'inspection-plans/:id', element: el(<PlanDetailPage />) },
+          ]
+        : [{ path: 'inspection-plans/*', element: <FutureFeature code="F3" titleKey="nav.plans" /> }]),
+      ...(BACKEND_READY.capa
+        ? [
+            { path: 'capa', element: el(<CapaListPage />) },
+            { path: 'capa/new', element: el(<CapaOpenPage />) },
+            { path: 'capa/:ref', element: el(<CapaDetailPage />) },
+            { path: 'my-actions', element: el(<MyActionsPage />) },
+          ]
+        : [
+            { path: 'capa/*', element: <FutureFeature code="F7" titleKey="nav.capa" /> },
+            { path: 'my-actions', element: <FutureFeature code="F7" titleKey="future.myActions" /> },
+          ]),
+      { path: 'admin/backup', element: BACKEND_READY.backup ? el(<BackupSettingsPage />) : <FutureFeature code="F18" titleKey="backup.title" /> },
       // Future features: structure only (placeholders)
-      { path: 'inspection-plans/*', element: <FutureFeature code="F3" titleKey="nav.plans" /> },
-      { path: 'capa/*', element: <FutureFeature code="F7" titleKey="nav.capa" /> },
-      { path: 'my-actions', element: <FutureFeature code="F7" titleKey="future.myActions" /> },
       { path: 'analysis/*', element: <FutureFeature code="F10" titleKey="future.analysis" /> },
       { path: 'notifications', element: <FutureFeature code="F8" titleKey="nav.notifications" /> },
-      { path: 'admin/backup', element: <FutureFeature code="F18" titleKey="backup.title" /> },
       { path: 'admin/*', element: <FutureFeature code="F13" titleKey="nav.admin" /> },
       { path: '*', element: <NotFoundPage /> },
     ],

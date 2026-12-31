@@ -10,6 +10,7 @@ import { AuthProvider } from '@/features/auth';
 import { authKeys } from '@/features/auth/services/authService';
 import { CapaDetailPage, CapaListPage, CapaOpenPage, MyActionsPage, type CapaDetail, type CapaSummary, type MyAction } from '@/features/capa';
 import { CapaLoadError, CapaSaveError } from '@/features/capa/components/CapaErrors';
+import { CapaRows, LinkedCapas } from '@/features/capa/components/LinkedCapas';
 import { capaKeys } from '@/features/capa/services/capaService';
 import { I18nProvider, type Locale } from '@/i18n';
 import { ApiError } from '@/lib/api';
@@ -17,7 +18,7 @@ import { action, capa, comparison, doneAction, manager, myAction, ncr, owner, su
 
 /* First render of each screen, with test data already loaded. Clicks and dialogs need a browser and are not covered here. */
 
-const FIRST_PAGE = { q: '', status: 'all', owner: 'all', overdue: false, ncr: '', page: 1 };
+const FIRST_PAGE = { q: '', status: 'all', owner: 'all', overdue: false, ncr: '', lot: '', page: 1 };
 interface Setting { userId?: string; locale?: Locale; fill?: (qc: QueryClient) => void }
 
 function show(node: ReactNode, url: string, path: string, s: Setting = {}) {
@@ -169,4 +170,13 @@ test('Arabic and English show their own words, and references stay readable', ()
   hasNot(ar, 'Cause racine', 'Root cause');
   has(detail(verifiable(), { locale: 'en' }), 'Root cause', 'Effectiveness check', 'In verification');
   has(mine([myAction()], { locale: 'ar' }), 'إجراءاتي', 'مطلوب');
+});
+
+test('the CAPAs of an NCR or a lot: nothing is shown before the server has CAPA, then links and an opening from the NCR only', () => {
+  hasNot(show(<LinkedCapas ncr="NCR-1" />, '/x', '/x'), 'CAPA', 'sk');
+  const rows = (of: { ncr: string } | { lot: string }, results: CapaSummary[]) =>
+    show(<CapaRows {...of} />, '/x', '/x', { fill: (qc) => qc.setQueryData(capaKeys.list({ ...FIRST_PAGE, ...of }), { results, count: results.length, page: 1, pageSize: 25, allowedActions: { canOpen: true } }) });
+  has(rows({ ncr: 'NCR-1' }, [summary()]), 'href="/capa/CAPA-2026-0001"', 'href="/capa/new?ncr=NCR-1"');
+  hasNot(rows({ lot: 'LOT-1' }, [summary()]), '/capa/new');
+  has(rows({ lot: 'LOT-1' }, []), 'Aucune CAPA liée à ce lot');
 });

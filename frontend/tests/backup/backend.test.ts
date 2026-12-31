@@ -2,6 +2,7 @@ import '../setup';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { BACKEND_READY } from '@/lib/readiness';
 
 /* Reads the sources, never runs or changes the backend: what the screen proposes must not look finished. */
 
@@ -12,9 +13,9 @@ const sources = (dir: string, ext: RegExp) => readdirSync(dir, { recursive: true
 
 const built = sources(BACKEND, /\.py$/).some((f) => /class BackupRun\b/.test(read(BACKEND + f))) || existsSync('../infra/backup');
 test('while the backend has no backup, the address shows the later-release page', { skip: built && 'backup work exists: compare the contract, then connect the route' }, () => {
-  assert.match(read('src/app/router.tsx'), /path: 'admin\/backup', element: <FutureFeature/);
-  assert.doesNotMatch(read('src/app/router.tsx'), /BackupSettingsPage|features\/backup/);
-  assert.doesNotMatch(read('src/app/navigation.ts'), /admin\/backup/);
+  assert.equal(BACKEND_READY.backup, false);
+  assert.match(read('src/app/router.tsx'), /BACKEND_READY\.backup \? el\(<BackupSettingsPage \/>\) : <FutureFeature/);
+  assert.match(read('src/app/navigation.ts'), /BACKEND_READY\.backup \? \[\{ to: '\/admin\/backup'/);
 });
 
 test('no backup permission is named in the frontend while the backend matrix has none', { skip: /"(backup|settings)\./.test(read(`${BACKEND}accounts/permissions.py`)) && 'the backend names backup permissions: use them' }, () => {
