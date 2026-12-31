@@ -69,7 +69,7 @@ All under `/api/v1`, in camelCase. Decimals are strings. "Version check" means `
 
 1. The feature owner agrees the contract and delivers the endpoints with their tests.
 2. Adapt the three files above.
-3. The frontend lead replaces the `inspection-plans/*` line of `app/router.tsx` with the three pages, and removes `future: true` in `app/navigation.ts`.
+3. Set `plans: true` in `frontend/src/lib/readiness.ts`. The routes and the menu entry are ready and follow this value.
 4. Add `plan.edit` and `plan.approve` to the shared `Action` type together with `UI_ACTIONS` in `backend/tests/contract/test_auth_contract.py`: that test requires both lists to be equal.
 5. Run the workflow against the real API. The test about the "later release" page stops by itself once `apps/plans/urls.py` exists.
 
