@@ -8,7 +8,7 @@
 
 Screens and fields are described in `docs/design/F3_plan_screens.md`.
 
-**The pages are not routed, and the F3 API does not exist.** `app/router.tsx` still shows `FutureFeature`. The pages were
+**The F3 API does not exist**, so `plans` is `false` in `src/lib/readiness.ts` and the address shows the "later release" page. The pages were
 only run against a temporary API outside the repository. Tests with fixtures are in `frontend/tests/inspection-plans`
 (`npm run test:plans`).
 

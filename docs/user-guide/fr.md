@@ -49,7 +49,9 @@ Le contrôleur et le responsable qualité ont aussi besoin d'un **PIN** pour sig
 | Recherche, en haut | Saisissez le code complet d'un lot, d'un ordre de fabrication (OF), d'un contrôle, d'un défaut ou d'un RNC, puis Entrée pour l'ouvrir. Tout autre mot est cherché dans les défauts. Sur téléphone, cette recherche du haut n'apparaît pas : utilisez le champ de recherche des pages **Contrôles** et **Défauts / RNC**, ou le code du lot dans **Traçabilité des lots**. |
 | **En ligne** ou **Hors ligne** | Indique l'état du réseau. |
 | Bandeau rouge | Apparaît quand des lots sont bloqués, et y conduit. |
-| Vos initiales | Menu de votre compte : langue, thème et **Se déconnecter**. |
+| Vos initiales | Menu de votre compte : langue, thème, **Changer d'utilisateur** et **Se déconnecter**. |
+
+**Sur un poste partagé**, ouvrez le menu de votre compte et appuyez sur **Changer d'utilisateur**. Votre session se termine. La personne suivante se connecte avec son propre matricule et son mot de passe, et revient sur la même page. Terminez vos saisies avant.
 
 Sur un écran large, les pages principales sont en haut. Sur téléphone, elles sont dans une barre en bas.
 
@@ -301,6 +303,17 @@ Dans le planning, appuyez sur **Voir**. Le plan, l'échantillon, la décision et
 
 Le responsable qualité, le chef de production, l'auditeur et l'administrateur peuvent aussi exporter la liste des défauts dans **Rapports & analyses**, avec des filtres : période, gravité, statut, catégorie, ligne et équipe. Dans la boîte des défauts, **Exporter en CSV** garde vos filtres.
 
+### Rapports
+
+*Responsable qualité, chef de production, auditeur, administrateur.*
+
+| Rapport | Comment |
+|---|---|
+| **Rapport de période** : défauts détectés et RNC ouverts entre deux dates, en Excel ou CSV | **Rapports & analyses** : choisissez les dates (366 jours au plus), le format et la langue, puis **Générer le rapport**. |
+| **Rapport de contrôle du lot** : contrôles signés d'un lot, en PDF | **Rapports & analyses**, avec le code du lot, ou le bouton du rapport dans la page du lot ou du contrôle. |
+
+Chaque rapport est enregistré dans le journal d'audit. Ces deux rapports existent seulement si votre serveur contient cette fonction. Sinon, la page le dit et aucun fichier n'est créé.
+
 Si l'écran indique « Non disponible pour votre rôle », votre rôle ne permet pas d'ouvrir la page. En cas d'erreur, voyez l'administrateur.
 
 ## Pas encore disponible
@@ -312,10 +325,10 @@ Certaines de ces fonctions apparaissent à l'écran, grisées ou marquées « Ve
 | Listes de l'usine et import CSV, dans **Administration** | Ouverts au responsable qualité et à l'administrateur, seulement si votre serveur contient cette fonction. Sinon la page dit « Fonction prévue ». | Voyez l'administrateur. |
 | CAPA et « Mes actions » | Pages non disponibles. | Suivez les actions avec la méthode actuelle de votre usine. |
 | Notifications | Crucible n'envoie aucune notification. | Prévenez vous-même la personne concernée. |
-| Rapports PDF et Excel, dont le RNC et le 8D | Boutons grisés ou marqués « Plus tard ». | Seule la liste des défauts s'exporte, en CSV. |
+| Rapport RNC et rapport 8D en PDF, Excel des autres listes | Marqués « Pas encore disponibles ». | Le rapport de période contient les RNC. |
 | Travail hors ligne | Rien n'est enregistré sans réseau. | Attendez le retour du réseau, puis vérifiez la dernière valeur. |
 | Plans de contrôle dans l'application | Page non disponible. Les plans sont préparés dans l'administration technique. | Voyez le responsable qualité. |
-| Recherche d'un lot par numéro de série ou lot fournisseur | Non disponible dans **Traçabilité des lots**. | Utilisez le code du lot ou celui de l'OF. |
+| Recherche d'un lot par numéro de série ou lot fournisseur | Choix grisés dans **Traçabilité des lots**. | Utilisez le code du lot ou celui de l'OF. |
 | Langue enregistrée dans le compte | Gardée dans le navigateur seulement. | Choisissez la langue sur chaque appareil. |
 
 Ce guide sera complété quand ces fonctions existeront.

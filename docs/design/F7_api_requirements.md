@@ -106,8 +106,8 @@ For the backend owner:
 Then, to connect the screens:
 
 1. Compare the contract with the three files named at the top.
-2. In `frontend/src/app/router.tsx`, replace the `capa/*` and `my-actions` entries with the pages `CapaListPage` (`capa`), `CapaOpenPage` (`capa/new`), `CapaDetailPage` (`capa/:ref`) and `MyActionsPage` (`my-actions`). Remove `future: true` from `/capa` in `navigation.ts`. Both files belong to the frontend lead.
-3. Add the audit labels, and the link from the NCR page to `/capa/new?ncr=NCR-…`.
+2. Set `capa: true` in `frontend/src/lib/readiness.ts`. The routes, the menu entries, the CAPA list on the lot and NCR pages and the link from an NCR to `/capa/new?ncr=NCR-…` are ready and follow this value. The two lists ask `GET /capa` with the filters `lot` and `ncr`, which are part of the proposal.
+3. Add the audit labels.
 4. Repeat the browser checks against the real API, with one user of each role.
 
 ## Tests
