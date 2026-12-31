@@ -13,7 +13,6 @@ const NO: Record<Kpi['id'], string> = {
  * module instead of suggesting a filter. Remove an entry when its module ships. */
 export const NOT_BUILT: Partial<Record<Kpi['id'], 'f6' | 'f7'>> = { open_ncrs: 'f6', capa_on_time: 'f7', overdue_actions: 'f7' };
 
-export const kpiValue = (k: Kpi, f: Formatters) => (k.value == null ? '—' : k.unit === 'percent' ? f.number(k.value, k.id === 'defect_rate' ? 2 : 1) : f.number(k.value));
 
 /** Metric definition: what it counts, who calculates it, and whether the formula is confirmed. */
 export function KpiDefinition({ kpi, onDark }: { kpi: Kpi; onDark?: boolean }) {
@@ -132,7 +131,6 @@ export function KpiCell({ kpi, to }: { kpi: Kpi; to: string }) {
       viz={viz}
       tone={tone}
       to={to}
-      ariaLabel={`${t(`dashboard.kpi.${kpi.id}`)}: ${kpiValue(kpi, f)}${kpi.unit === 'percent' && kpi.value != null ? ' %' : ''}. ${t('dashboard.kpi.drill')}`}
       info={kpi.id === 'held_lots' || kpi.id === 'inspections_today' ? undefined : <KpiDefinition kpi={kpi} />}
     />
   );
