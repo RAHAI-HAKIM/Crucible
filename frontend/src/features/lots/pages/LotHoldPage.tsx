@@ -3,16 +3,19 @@ import { Fragment, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Button, ButtonLink, Callout, ConfirmDialog, Icon, PageHeader, Section, useToast, type IconName } from '@/design-system';
 import { ApiErrorState, AuditTimeline, DefectStatusTag, HoldBanner, LotStatusTag, MockDataPill, PageSkeleton, RecordId, SeverityBadge } from '@/components';
+import { LinkedCapas } from '@/features/capa/components/LinkedCapas';
 import { LotNcrs } from '@/features/ncr/components/LotNcrs';
 import { useLotNcrs, useNcrRights } from '@/features/ncr/hooks/useNcr';
+import { LotReportButton } from '@/features/reports/components/LotReport';
 import { useI18n } from '@/i18n';
 import { isApiError } from '@/lib/api';
 import { useFormat } from '@/lib/format';
+import { BACKEND_READY } from '@/lib/readiness';
 import { lotKeys, lotService } from '../services/lotService';
 import type { ChainNode } from '../types';
 
 const chainLink = (n: ChainNode) =>
-  n.kind === 'INSPECTION' ? `/inspections/${n.ref}` : n.kind === 'DEFECT' ? `/defects/${n.ref}` : n.kind === 'NCR' ? `/ncr/${n.ref}` : undefined;
+  n.kind === 'INSPECTION' ? `/inspections/${n.ref}` : n.kind === 'DEFECT' ? `/defects/${n.ref}` : n.kind === 'NCR' ? `/ncr/${n.ref}` : n.kind === 'CAPA' && BACKEND_READY.capa ? `/capa/${n.ref}` : undefined;
 
 /** The server sends status codes in the chain; each kind of record has its own set of labels. */
 const chainStatusKey = (n: ChainNode) => {
@@ -64,9 +67,8 @@ export function LotHoldPage() {
         title={<>{held ? t('ui.p.h_t') : t('lots.title')} · <span className="id">{L.code}</span></>}
         meta={<MockDataPill />}
         actions={
-          // INTEGRATION: lot dossier export (PDF) belongs to F11 reports; not connected in this release.
           <>
-            <Button variant="secondary" icon={<Icon name="file" />} disabled title={t('common.notConnected')}>{t('ui.f4.ho.dossier')}</Button>
+            <LotReportButton lot={L.code} signed={L.chain.some((n) => n.kind === 'INSPECTION' && (n.status === 'ACCEPTED' || n.status === 'REJECTED'))} />
             {held && (
               <Button variant="primary" size="lg" icon={<Icon name="unlock" />} disabled={!L.allowedActions.canRelease} title={!L.allowedActions.canRelease ? t('ui.p.h_release_only') : undefined} onClick={() => { release.reset(); setOpen(true); }}>{t('ui.p.h_release')}</Button>
             )}
@@ -137,6 +139,7 @@ export function LotHoldPage() {
             <p className="help" style={{ margin: 0 }}>{t('lots.containmentDecision')}</p>
             {/* while the lot is held, the action is in "What to do next" */}
             <LotNcrs lot={L.code} canOpen={!held} />
+            <LinkedCapas lot={L.code} />
           </div>
         </Section>
         <Section flush no="H" title={t('ui.f4.ho.hist')}>

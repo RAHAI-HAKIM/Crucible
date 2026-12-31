@@ -2,6 +2,7 @@ import '../setup';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { BACKEND_READY } from '@/lib/readiness';
 import { CHARACTERISTIC_KINDS, FREQUENCIES, PLAN_STATUSES, SAMPLING_RULES, STAGES } from '@/features/inspection-plans/types';
 
 /* Reads the backend source, never runs or changes it: the screens must offer exactly what the models accept. */
@@ -38,5 +39,6 @@ test('the production feature holds no mock and no copy of the AQL list', () => {
 });
 
 test('while the backend has no plan endpoint, the address shows the later-release page', { skip: existsSync(`${BACKEND}plans/urls.py`) && 'the plan API exists: connect the routes' }, () => {
-  assert.match(readFileSync('src/app/router.tsx', 'utf8'), /path: 'inspection-plans\/\*', element: <FutureFeature/);
+  assert.equal(BACKEND_READY.plans, false);
+  assert.match(readFileSync('src/app/router.tsx', 'utf8'), /BACKEND_READY\.plans\s+\?/);
 });

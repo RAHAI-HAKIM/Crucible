@@ -47,6 +47,8 @@ export interface CapaListParams {
   owner: string;
   overdue: boolean;
   ncr: string;
+  /** exact lot code; '' for all */
+  lot: string;
   page: number;
 }
 

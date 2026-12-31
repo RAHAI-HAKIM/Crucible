@@ -11,7 +11,7 @@ import { useCapaPeople, useCapas } from '../hooks/useCapa';
 import { localDay } from '../rules';
 import { CAPA_STATUSES, type CapaListParams, type CapaSummary } from '../types';
 
-const INITIAL: CapaListParams = { q: '', status: 'all', owner: 'all', overdue: false, ncr: '', page: 1 };
+const INITIAL: CapaListParams = { q: '', status: 'all', owner: 'all', overdue: false, ncr: '', lot: '', page: 1 };
 
 /** F7: the CAPAs the user may see. The server decides who reads them and gives their order. */
 export function CapaListPage() {

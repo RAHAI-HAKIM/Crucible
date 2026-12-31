@@ -26,7 +26,7 @@ export const capaService = {
   list: (p: CapaListParams, signal?: AbortSignal) =>
     apiClient.get<CapaListResponse>(
       CAPAS,
-      { q: given(p.q), status: given(p.status), owner: given(p.owner), overdue: p.overdue ? 'true' : undefined, ncr: given(p.ncr), page: p.page },
+      { q: given(p.q), status: given(p.status), owner: given(p.owner), overdue: p.overdue ? 'true' : undefined, ncr: given(p.ncr), lot: given(p.lot), page: p.page },
       signal,
     ),
   detail: (ref: string) => apiClient.get<CapaDetail>(capa(ref)),
