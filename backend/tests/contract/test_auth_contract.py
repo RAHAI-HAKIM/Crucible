@@ -21,20 +21,21 @@ INTERFACES = parse_interfaces(
 )
 R = Role
 
-# What each role may do in F4, F5 and F9, as the frontend asks for it (frontend Action names).
+# What each role may do in F2, F4, F5, F6 and F9, as the frontend asks for it (frontend Action names).
 UI_ACTIONS = {
     "dashboard.view", "inspection.view", "inspection.execute", "inspection.sign", "lot.view", "lot.release",
     "defect.view", "defect.report", "defect.triage", "defect.export",
+    "ncr.view", "ncr.open", "ncr.contain", "ncr.disposition", "masterdata.manage",
 }  # fmt: skip
 EXPECTED = {
-    R.ADMINISTRATOR: {"dashboard.view", "defect.export"},
+    R.ADMINISTRATOR: {"dashboard.view", "defect.export", "masterdata.manage"},
     R.QUALITY_MANAGER: UI_ACTIONS,
     R.QUALITY_INSPECTOR: {"dashboard.view", "inspection.view", "inspection.execute", "inspection.sign", "lot.view",
-                          "defect.view", "defect.report"},
+                          "defect.view", "defect.report", "ncr.view", "ncr.open", "ncr.contain"},
     R.PRODUCTION_SUPERVISOR: {"dashboard.view", "inspection.view", "inspection.execute", "lot.view", "defect.view",
-                              "defect.report", "defect.export"},
+                              "defect.report", "defect.export", "ncr.view", "ncr.open", "ncr.contain"},
     R.ACTION_OWNER: {"dashboard.view"},  # own dashboard data (spec §5.2 "Own"); no defect view
-    R.AUDITOR: {"dashboard.view", "inspection.view", "lot.view", "defect.view", "defect.export"},
+    R.AUDITOR: {"dashboard.view", "inspection.view", "lot.view", "defect.view", "defect.export", "ncr.view"},
 }  # fmt: skip
 
 
