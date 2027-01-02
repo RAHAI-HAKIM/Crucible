@@ -37,11 +37,13 @@ HEADERS = [key for key, _ in COLUMNS]
 
 
 def translated(rows, lang):
-    """Period rows with headings and fixed values in the report language."""
+    """Headings and fixed values in the report language. Stored codes without a label stay as they are."""
     t = texts(lang)
-    headers = [t[label_key] for _, label_key in COLUMNS]
     coded = {HEADERS.index(name) for name in ("record_type", "status", "disposition", "closure_status")}
-    return headers, [[t.get(v, v) if i in coded else v for i, v in enumerate(row)] for row in rows]
+    return (
+        [t[label_key] for _, label_key in COLUMNS],
+        [[t.get(value, value) if i in coded else value for i, value in enumerate(row)] for row in rows],
+    )
 
 
 def _date(value, field):
@@ -141,7 +143,7 @@ def period_rows(user, start, end):
     return rows, counts
 
 
-def audit_export(user, filters, counts, file_format, name="period"):
+def audit_export(user, filters, counts, file_format):
     export_id = str(uuid.uuid4())
     sites = {site.pk: site for site in Site.objects.filter(pk__in=user_site_ids(user))}
     with transaction.atomic():
@@ -149,9 +151,9 @@ def audit_export(user, filters, counts, file_format, name="period"):
             record_audit(
                 actor=user,
                 action="EXPORT",
-                entity_type=f"reports.{name}",
+                entity_type="reports.period",
                 entity_id=export_id,
-                entity_ref=f"{name}.{file_format}",
+                entity_ref=f"period.{file_format}",
                 new_values={"export_id": export_id, "filters": filters, "rows": counts.get(site.pk, 0) if site else 0},
                 site=site,
             )
