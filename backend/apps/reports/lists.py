@@ -1,10 +1,12 @@
-"""List exports (spec F11: CSV and Excel of any list). Defects keep their own export in apps.defects."""
+"""List exports (spec F11: CSV and Excel of any list). The defect inbox also has its own CSV button."""
 
 from collections import Counter
 
 from django.utils import timezone
 
+from apps.core.i18n import label
 from apps.core.scoping import scope_to_sites
+from apps.defects import selectors as defect_selectors
 from apps.inspections.selectors import inspections_for_user
 from apps.lots.models import Lot
 from apps.ncr import selectors as ncr_selectors
@@ -38,6 +40,30 @@ def _ncrs(user, params, t):
     )
 
 
+def _defects(user, params, t):
+    keys = ("reference", "defect_code", "title_field", "severity", "quantity", "status", "line", "station", "lot",
+            "detected_at")  # fmt: skip
+    queryset = defect_selectors.filtered(defect_selectors.defects_for_user(user), params)
+    return keys, (
+        (
+            d.site_id,
+            [
+                d.reference,
+                d.defect_code.code,
+                d.title,
+                label(d.severity, lang=t["lang"]),
+                d.quantity,
+                t.get(d.status, d.status),
+                (d.process_area if d.process_area_id else d.line).code,
+                d.station.code if d.station else "",
+                d.lot.code if d.lot else "",
+                _when(d.detected_at),
+            ],
+        )
+        for d in queryset
+    )
+
+
 def _inspections(user, params, t):
     keys = ("reference", "site", "lot", "stage", "decision", "sample", "inspector", "signed_at")
     queryset = inspections_for_user(user).order_by("-started_at", "reference")
@@ -68,11 +94,11 @@ def _lots(user, params, t):
     )
 
 
-LISTS = {"ncrs": _ncrs, "inspections": _inspections, "lots": _lots}
+LISTS = {"defects": _defects, "ncrs": _ncrs, "inspections": _inspections, "lots": _lots}
 
 
 def list_rows(name, user, params, lang):
-    t = texts(lang)
+    t = {**texts(lang), "lang": lang}
     keys, pairs = LISTS[name](user, params, t)
     rows, counts = [], Counter()
     for site_id, row in pairs:

@@ -104,6 +104,11 @@ _TEXTS = {
     "rejected_state": ("Rejeté", "مرفوض", "Rejected"),
     "nonconformity": ("Non-conformité", "عدم مطابقة", "Nonconformity"),
     "NCR": ("RNC", "تقرير عدم المطابقة", "NCR"),
+    # defect list
+    "defect_code": ("Code défaut", "رمز العيب", "Defect code"),
+    "detected_at": ("Date de détection", "تاريخ الاكتشاف", "Detected at"),
+    "NEW": ("Nouveau", "جديد", "New"),
+    "CLASSIFIED": ("Classé", "مُصنَّف", "Classified"),
 }
 
 LANGUAGES = ("fr", "ar", "en")
